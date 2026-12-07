@@ -75,6 +75,10 @@ reglas:
 
 Una migración se aplica en cuanto se fusiona, así que **una escritura sobre la
 base de producción sale de cada merge a `main`**: se revisa antes, no después.
+Revisarla es enseñarle al usuario el SQL y cuántas filas toca, **pero el merge
+no espera su respuesta**: lo pidió así, para esta conversación y las que sigan
+—los cambios se fusionan siempre—. Lo que sí sigue esperando su «sí» es el SQL
+que se corre directamente con el token (abajo).
 
 **Claude también puede correr SQL directamente en producción.** El entorno de
 nube lleva la variable `SUPABASE_ACCESS_TOKEN`, un token personal de Supabase, y
