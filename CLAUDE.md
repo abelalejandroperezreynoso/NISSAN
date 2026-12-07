@@ -77,8 +77,8 @@ Una migración se aplica en cuanto se fusiona, así que **una escritura sobre la
 base de producción sale de cada merge a `main`**: se revisa antes, no después.
 Revisarla es enseñarle al usuario el SQL y cuántas filas toca, **pero el merge
 no espera su respuesta**: lo pidió así, para esta conversación y las que sigan
-—los cambios se fusionan siempre—. Lo que sí sigue esperando su «sí» es el SQL
-que se corre directamente con el token (abajo).
+—los cambios se fusionan siempre—. Lo mismo vale para el SQL que se corre
+directamente con el token (abajo): tampoco espera.
 
 **Claude también puede correr SQL directamente en producción.** El entorno de
 nube lleva la variable `SUPABASE_ACCESS_TOKEN`, un token personal de Supabase, y
@@ -102,11 +102,13 @@ Las reglas para usarlo:
 - **Las consultas de sólo lectura se corren sin preguntar**, siempre con
   `"read_only": true`: revisar datos, contar, diagnosticar o comprobar que una
   migración se aplicó.
-- **Toda escritura se consulta antes con el usuario**: `insert`, `update`,
-  `delete`, crear o cambiar tablas, columnas, funciones o políticas. Se le
-  enseña el SQL exacto que se va a correr y cuántas filas va a tocar —contadas
-  antes con un `select`— y se espera su «sí». Esa aprobación vale para ese SQL
-  y nada más: la siguiente escritura se vuelve a consultar.
+- **Las escrituras se corren sin esperar respuesta**, a petición del usuario:
+  `insert`, `update`, `delete`, crear o cambiar tablas, columnas, funciones o
+  políticas. Antes se cuentan con un `select` las filas que va a tocar, y se le
+  dice al usuario el SQL exacto que se corrió y cuántas filas tocó. Si el conteo
+  sale muy distinto de lo que se esperaba —un `delete` o un `update` que
+  alcanzaría muchas más filas de las previstas—, eso es señal de que el SQL está
+  mal: se para y se revisa antes de correrlo.
 - **Los cambios de estructura se guardan además en `supabase/migrations/`**,
   aunque ya se hayan corrido a mano, para que el repositorio lleve el historial
   de lo que se le pidió a la base. Al ser idempotentes, que se vuelvan a aplicar
