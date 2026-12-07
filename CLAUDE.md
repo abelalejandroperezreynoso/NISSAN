@@ -8941,6 +8941,22 @@ Las reglas para usarlo:
       incidentes se elimina por `eliminarIncidenteCompleto`**, con sus firmas,
       sus fotos y sus archivos, y la tarjeta dice cuántas firmas y fotos se
       lleva: es lo que libera espacio (ver «Eliminar un registro de incidentes»).
+    - **Una persona se da de alta por `alta_de_empleado`, y sólo por ahí**:
+      `crear_registros` se niega con `employees`. Hace lo que la ficha de
+      «Gestionar información»: el número no puede existir ya —tampoco entre las
+      bajas, que se reactivan con `is_active`—; el jefe inmediato tiene que
+      estar en la plantilla y activo; el área se resuelve por su nombre a su
+      `area_id` y no vale una apagada. El departamento, el puesto y los encargos
+      se comparan con los que ya llevan los activos: el que difiere sólo en
+      acentos o mayúsculas se toma con la forma que ya existe —la aplicación
+      compara letra por letra, y «Producción» al lado de «PRODUCCION» parte las
+      estadísticas—, y el que no existe se rechaza con sus parecidos hasta que
+      el administrador diga que es nuevo (parámetro `nuevos`). Un área nueva se
+      crea antes que la ficha. La tarjeta dice lo que se corrigió y cómo
+      entrará la primera vez: con su número si la entrada por número sigue
+      abierta (`acceso_estado`), o con un PIN temporal si no. `hiring_date` es
+      un dato de la ficha: para firmas y encuestas cuenta `created_at`, el día
+      del alta.
     - **Las de leer van a la vez y las que escriben, de una en una y detrás**,
       cada una con su tarjeta. Después de escribir se tiran las cachés
       (`despuesDeEscribir`): el panel, la plantilla y la tarjeta de encuestas.

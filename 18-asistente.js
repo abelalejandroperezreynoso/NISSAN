@@ -168,6 +168,7 @@ Cómo funciona la aplicación:
 - Las respuestas (evaluation_responses) tienen review_status: Pendiente (por calificar), Revisado, Certificada, Mal Revisada o Falsa (anulada).
 - Las encuestas hechas sólo de constancias (foto, firma, asistencia, curso previo) no se califican: entregarlas vale 100.
 - Los empleados se identifican por employee_id (texto); el nombre va como «Apellidos Nombres». supervisor_id es el employee_id de su jefe inmediato.
+- Para dar de alta a una persona nueva usa alta_de_empleado, nunca crear_registros. Pide lo que falte: número de empleado, nombre completo, departamento, puesto y jefe inmediato (área, encargos y fecha de ingreso si los dan). Busca al jefe con buscar_empleados. Si la herramienta rechaza un departamento, puesto, área o encargo porque no existe, enséñale al administrador los parecidos que devuelve y pregúntale si es uno de ésos o uno nuevo; sólo con su «es nuevo» vuelve a llamar con ese campo en nuevos. Si el número ya existe, dilo: si estaba de baja, se reactiva con modificar_registros (is_active = true), no se da de alta otra vez.
 - Los registros de incidentes viven en la tabla incidents, y la columna tipo dice qué son: «Incidente», «Difusión» o «Capacitación» (sin tipo cuenta como Incidente). Una difusión es un registro con tipo = 'Difusión', no una encuesta: para contarlas o buscarlas, filtra incidents por tipo. title es el nombre, date la fecha, grado la severidad de un incidente y linked_incident_id el registro al que está vinculado. Cada uno se firma de enterado (incident_signatures, una fila por persona) y tiene sus fotos en incident_gallery.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). Tú no puedes subir archivos ni abrir enlaces: el material (fotos, PDF, presentaciones) lo sube el administrador desde la hoja de la encuesta.
@@ -360,6 +361,27 @@ window.HERRAMIENTAS_ASISTENTE = [
         }
     },
     {
+        name: 'alta_de_empleado',
+        description: 'Propone dar de alta a una persona nueva en la plantilla. Es la única manera de crear empleados: no uses crear_registros para eso. Comprueba que el número de empleado no exista ya, compara el departamento, el puesto, el área y los encargos con los que ya hay (una diferencia de acentos o mayúsculas se corrige sola a la forma que ya existe) y que el jefe inmediato exista y esté activo. Un valor que no existe todavía se rechaza: enséñale al administrador los parecidos y, sólo si confirma que es nuevo, vuelve a llamar con ese campo en nuevos. No se escribe nada hasta que el administrador lo confirma en pantalla.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                numero: { type: 'string', description: 'El número de empleado (employee_id), tal cual, con sus ceros a la izquierda. Es su usuario para entrar.' },
+                nombre: { type: 'string', description: 'El nombre completo como lo escribe la plantilla: «Apellidos Nombres».' },
+                departamento: { type: 'string' },
+                puesto: { type: 'string' },
+                jefe_id: { type: 'string', description: 'El employee_id del jefe inmediato; búscalo antes con buscar_empleados.' },
+                area: { type: 'string', description: 'El nombre del área.' },
+                encargos: { type: 'array', items: { type: 'string' }, description: 'Encargos extra, si lleva alguno.' },
+                fecha_ingreso: { type: 'string', description: 'Fecha de ingreso a la empresa, YYYY-MM-DD. Es un dato de la ficha: lo que cuenta para firmas y encuestas es el día del alta.' },
+                nuevos: { type: 'array', items: { type: 'string', enum: ['departamento', 'puesto', 'area', 'encargos'] }, description: 'Los campos cuyo valor el administrador confirmó que es nuevo y hay que crear.' },
+                motivo: { type: 'string', description: 'En una frase, por qué se da de alta.' }
+            },
+            required: ['numero', 'nombre', 'departamento', 'puesto', 'motivo'],
+            additionalProperties: false
+        }
+    },
+    {
         name: 'crear_registros',
         description: 'Propone dar de alta registros nuevos en una tabla. No se escribe nada hasta que el administrador lo confirma en pantalla; la herramienta devuelve si lo aprobó y qué quedó guardado. Hasta 50 filas por llamada. Consulta antes las columnas de la tabla para no inventarlas.',
         input_schema: {
@@ -419,7 +441,7 @@ window.ESCRITURA_DEL_ASISTENTE = {
     cursos_previos: 'cmb', evaluaciones_aplica: 'cmb', clasificaciones_revisores: 'cmb', clasificaciones_objetivo: 'cmb'
 };
 window.MAX_FILAS_ESCRITURA = 50;
-window.HERRAMIENTAS_QUE_ESCRIBEN = ['crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'restablecer_pin'];
+window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'restablecer_pin'];
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
     'areas', 'plantas', 'lineas', 'equipos', 'incidents', 'incident_signatures', 'incident_gallery', 'hallazgos', 'objectives',
@@ -459,6 +481,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'crear_encuesta_copiando': return 'Propuso crear «' + (e.titulo || 'una encuesta') + '»';
         case 'estado_de_acceso': return e.empleado_id ? 'Revisó el acceso de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id) : 'Revisó cómo va el acceso con PIN';
         case 'restablecer_pin': return 'Propuso restablecer el PIN de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
+        case 'alta_de_empleado': return 'Propuso dar de alta a ' + (e.nombre || 'una persona');
         case 'crear_registros': return `Propuso un alta en ${tabla}`;
         case 'modificar_registros': return `Propuso un cambio en ${tabla}`;
         case 'borrar_registros': return `Propuso borrar en ${tabla}`;
@@ -877,6 +900,138 @@ window.EJECUTAR_HERRAMIENTA = {
             : { aprobado: true, restablecido: false, error: window.textoDeAcceso(r) };
     },
 
+    // Dar de alta a una persona. Es lo que hace la ficha de «Gestionar
+    // información», con las comprobaciones que allí hace la pantalla: el
+    // departamento, el puesto y el encargo son texto libre y la aplicación los
+    // compara letra por letra, así que «Producción» al lado de «PRODUCCION»
+    // partiría las estadísticas en dos.
+    async alta_de_empleado(e, ctx) {
+        const limpio = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+        const numero = limpio(e.numero);
+        const nombre = limpio(e.nombre);
+        if (!numero || !nombre) return { error: 'Hacen falta el número de empleado y el nombre.' };
+        if (/\s/.test(numero)) return { error: 'El número de empleado no lleva espacios.' };
+        const nuevos = new Set(Array.isArray(e.nuevos) ? e.nuevos : []);
+
+        // El número es único en la base; se mira también entre las bajas, que
+        // a ésas se las reactiva en vez de darlas de alta otra vez.
+        const { data: yaEsta, error: errNum } = await sb.from('employees')
+            .select('employee_id, name, department, is_active').eq('employee_id', numero).maybeSingle();
+        if (errNum) return { error: errNum.message };
+        if (yaEsta) return { error: `El número ${numero} ya es de ${yaEsta.name} (${yaEsta.department || 'sin departamento'})` +
+            (yaEsta.is_active === false ? ', que está dada de baja: para devolverla a la plantilla se reactiva (is_active = true).' : '.') };
+
+        if (!(window.todosLosEmpleadosData || []).length) await window.cargarDatosEmpleados();
+        const gente = window.todosLosEmpleadosData || [];
+        if (!gente.length) return { error: 'No se pudo cargar la plantilla para comprobar los datos.' };
+        const clave = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+        // Un valor de catálogo: el que ya existe clavado, el que se escribe
+        // casi igual (se toma su forma) o uno nuevo, que sólo pasa si el
+        // administrador lo confirmó. Los parecidos son los que comparten alguna
+        // palabra, para que pueda elegir.
+        const resolver = (campo, rotulo, valor, existentes) => {
+            const v = limpio(valor);
+            if (!v) return { valor: null };
+            const lista = Array.from(new Set(existentes.map(limpio).filter(Boolean)));
+            if (lista.includes(v)) return { valor: v };
+            const igual = lista.find(x => clave(x) === clave(v));
+            if (igual) return { valor: igual, corregido: `${rotulo}: «${v}» → «${igual}»` };
+            if (nuevos.has(campo)) return { valor: v, nuevo: true };
+            const palabras = clave(v).split(' ').filter(p => p.length > 2);
+            const parecidos = lista.filter(x => palabras.some(p => clave(x).includes(p)));
+            return { error: `${rotulo} «${v}» no existe todavía.`, parecidos: (parecidos.length ? parecidos : lista).slice(0, 15) };
+        };
+
+        const activos = gente.filter(p => window.empleadoActivo(p));
+        const depto = resolver('departamento', 'Departamento', e.departamento, activos.map(p => p.dept).filter(d => d !== 'General'));
+        const puesto = resolver('puesto', 'Puesto', e.puesto, activos.map(p => p.puesto));
+        const todosLosEncargos = activos.flatMap(p => p.encargos || []);
+        const encargos = (Array.isArray(e.encargos) ? e.encargos : []).map(x => resolver('encargos', 'Encargo', x, todosLosEncargos)).filter(r => r.valor || r.error);
+
+        // El área es una tabla y la ficha guarda su id.
+        let area = { valor: null };
+        if (limpio(e.area)) {
+            const { data: areas, error: errA } = await sb.from('areas').select('id, nombre, activa');
+            if (errA) return { error: errA.message };
+            const v = limpio(e.area);
+            const hallada = (areas || []).find(a => limpio(a.nombre) === v) || (areas || []).find(a => clave(a.nombre) === clave(v));
+            if (hallada && hallada.activa === false) area = { error: `El área «${hallada.nombre}» está apagada.`, parecidos: (areas || []).filter(a => a.activa !== false).map(a => a.nombre).slice(0, 15) };
+            else if (hallada) area = { valor: hallada.nombre, id: hallada.id, corregido: limpio(hallada.nombre) !== v ? `Área: «${v}» → «${hallada.nombre}»` : null };
+            else if (nuevos.has('area')) area = { valor: v, nuevo: true };
+            else area = { error: `El área «${v}» no existe todavía.`, parecidos: (areas || []).filter(a => a.activa !== false).map(a => a.nombre).slice(0, 15) };
+        }
+
+        // El jefe tiene que estar en la plantilla y activo: de él cuelgan quién
+        // califica sus encuestas y a quién le llega lo que le falte.
+        let jefe = null;
+        if (limpio(e.jefe_id)) {
+            jefe = gente.find(p => String(p.id) === limpio(e.jefe_id));
+            if (!jefe) return { error: `No hay nadie con el número ${limpio(e.jefe_id)} para ponerlo de jefe inmediato. Búscalo con buscar_empleados.` };
+            if (!window.empleadoActivo(jefe)) return { error: `${jefe.name} está dado de baja y no puede ser jefe inmediato.` };
+        }
+
+        let fecha = null;
+        if (limpio(e.fecha_ingreso)) {
+            fecha = limpio(e.fecha_ingreso);
+            const [a, m, d] = fecha.split('-').map(Number);
+            const f = new Date(a, m - 1, d);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || f.getFullYear() !== a || f.getMonth() !== m - 1 || f.getDate() !== d) return { error: 'La fecha de ingreso va como YYYY-MM-DD.' };
+        }
+
+        const errores = [depto, puesto, area, ...encargos].filter(r => r.error);
+        if (errores.length) return { error: 'No se escribió nada. Pregúntale al administrador si es alguno de los que ya existen o uno nuevo.',
+            problemas: errores.map(r => ({ problema: r.error, parecidos: r.parecidos })) };
+
+        const nuevoTxt = (r) => r.valor ? r.valor + (r.nuevo ? ' (nuevo)' : '') : null;
+        const corregidos = [depto, puesto, area, ...encargos].map(r => r.corregido).filter(Boolean);
+        const listaEncargos = Array.from(new Set(encargos.map(r => r.valor)));
+
+        // La primera vez se entra con el número mientras la entrada por número
+        // siga abierta; cerrada, hace falta un PIN temporal.
+        const est = window.llamarAcceso ? await window.llamarAcceso('acceso_estado', {}) : null;
+        const abierta = !est || !est.ok || est.acceso_por_numero !== false;
+
+        const aprobado = await ctx.confirmar({
+            accion: 'crear', motivo: e.motivo,
+            titulo: `Dar de alta a «${nombre}»`,
+            campos: [['Número de empleado', numero], ['Departamento', nuevoTxt(depto)], ['Puesto', nuevoTxt(puesto)],
+                ['Jefe inmediato', jefe ? jefe.name : 'Sin jefe'], ['Área', nuevoTxt(area)],
+                ['Encargos', listaEncargos.length ? encargos.map(nuevoTxt).join(', ') : null], ['Ingreso', fecha], ['Motivo', e.motivo]],
+            nota: [corregidos.length ? 'Se toma la forma que ya existe — ' + corregidos.join(' · ') + '.' : '',
+                abierta ? 'Entrará la primera vez con su número y ahí creará su PIN.'
+                    : 'La entrada por número está cerrada: para que entre hará falta darle un PIN temporal.'].filter(Boolean).join(' ')
+        });
+        if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló el alta. No se escribió nada.' };
+
+        // Un área nueva se da de alta antes, que la ficha guarda su id.
+        let areaId = area.id || null;
+        if (area.nuevo) {
+            const { data: a, error: errNueva } = await sb.from('areas').insert([{ nombre: area.valor }]).select('id');
+            if (errNueva || !(a || []).length) {
+                const msg = errNueva ? errNueva.message : 'la base no la guardó';
+                ctx.resultado(false, 'No se pudo crear el área: ' + msg);
+                return { error: 'No se pudo crear el área, y la persona no se dio de alta: ' + msg };
+            }
+            areaId = a[0].id;
+        }
+
+        const fila = { employee_id: numero, name: nombre, department: depto.valor, puesto: puesto.valor,
+            supervisor_id: jefe ? String(jefe.id) : null, area_id: areaId, hiring_date: fecha, is_active: true };
+        if (listaEncargos.length) fila.encargos = listaEncargos;
+        const { data, error } = await sb.from('employees').insert([fila]).select('employee_id, name');
+        if (error || !(data || []).length) {
+            const msg = error ? error.message : 'la base no guardó la fila';
+            ctx.resultado(false, msg);
+            return { error: 'La base no la dio de alta: ' + msg, area_creada: area.nuevo ? area.valor : null };
+        }
+        ctx.resultado(true, `Alta hecha: ${data[0].name} · ${numero}`);
+        despuesDeEscribir('employees');
+        if (area.nuevo) despuesDeEscribir('areas');
+        return { aprobado: true, creada: true, empleado: data[0], corregidos,
+            primer_acceso: abierta ? 'Entra con su número de empleado y crea su PIN.' : 'La entrada por número está cerrada: hace falta restablecer_pin para darle un PIN temporal.' };
+    },
+
     // --- LAS QUE ESCRIBEN ---
     // Las tres siguen el mismo camino: comprobar, enseñar el cambio exacto en
     // una tarjeta de la conversación, esperar el «Confirmar» del administrador y
@@ -887,6 +1042,7 @@ window.EJECUTAR_HERRAMIENTA = {
     async crear_registros(e, ctx) {
         const permiso = permisoDeEscritura(e.tabla, 'c');
         if (permiso) return { error: permiso };
+        if (e.tabla === 'employees') return { error: 'Las personas se dan de alta con alta_de_empleado, que comprueba el número, el jefe y los catálogos.' };
         const filas = Array.isArray(e.filas) ? e.filas.filter(f => f && typeof f === 'object' && !Array.isArray(f)) : [];
         if (!filas.length) return { error: 'No hay ninguna fila que crear.' };
         if (filas.length > window.MAX_FILAS_ESCRITURA) return { error: `Son ${filas.length} filas; el tope es ${window.MAX_FILAS_ESCRITURA} por llamada.` };
