@@ -163,7 +163,7 @@ Las reglas para usarlo:
   window.abrirCambiarMiPin()  window.abrirAccesoAdmin()
   ```
 
-  Ocho cosas que hay que mantener:
+  Lo que hay que mantener:
 
   - **La pantalla de entrar no baja la plantilla ni enseña ningún nombre.**
     `cargarEmpleadosParaLogin` sólo la pide el camino de sin script (abajo).
@@ -181,7 +181,8 @@ Las reglas para usarlo:
   - **La migración**: quien no tiene PIN entra una vez con su número —que era
     la contraseña de antes; el nombre era el usuario y estaba a la vista en la
     lista de sugerencias, así que pedirlo no protege nada— y ahí crea su PIN y
-    deja su **correo** (el de la empresa o uno personal; no se comprueba). Si
+    deja su **correo de la empresa**, o dice «No tengo correo de la empresa» y
+    sigue sin él (abajo). Si
     un teléfono con la versión anterior manda el nombre, `acceso_activar` lo
     sigue comprobando. La entrada
     por número la cierra el administrador desde «Acceso y PINs»; cerrada, quien
@@ -196,6 +197,14 @@ Las reglas para usarlo:
     hoja de cada persona (`abrirStatsEmpleado`), y el asistente lo hace con
     `restablecer_pin`, con su tarjeta de confirmación: **el PIN temporal se
     enseña en la tarjeta y no se le manda al modelo**.
+  - **El correo que se pide es el de la empresa, y se puede seguir sin él.** La
+    pantalla sólo admite `@nissan.com.mx` y `@nissan.com` (`correoValido`), y
+    quien no tiene toca «No tengo correo de la empresa»: a la base le llega
+    vacío y lo apunta en `credenciales.sin_correo_empresa`
+    (`sql/acceso-sin-correo-de-empresa.sql`), que es lo que evita volver a
+    pedírselo en cada entrada. La base sólo comprueba el formato, por los
+    teléfonos con la versión anterior; los correos personales ya guardados se
+    quedan. Un correo puesto después en «Cambiar mi PIN» quita la marca.
   - **El correo vive en `credenciales.correo`, no en `employees`**, que la
     clave `anon` lee entera. Se ve y se descarga en CSV desde «Acceso y PINs».
   - **Una sesión vieja (sin token) sigue valiendo**, pero no puede restablecer
@@ -212,8 +221,7 @@ Las reglas para usarlo:
     el PIN. Eso deja ver el nombre de un número sin PIN a quien lo teclee, lo
     mismo que enseñaba la lista de sugerencias de antes, y se acaba al cerrar
     la entrada por número. Después de «Sí, soy yo» van **dos pantallas más,
-    una para el correo y otra para el PIN**: el correo se pide como **«Correo
-    electrónico»**, con «El de la empresa o uno personal» debajo, y **el
+    una para el correo y otra para el PIN**, y **el
     PIN se escribe una sola vez**, con «Mostrar PIN» para revisarlo
     (`alternarVerPin`). El cambio de un PIN temporal también lo pide una vez;
     «Cambiar mi PIN» del perfil sigue pidiéndolo dos. `acceso_estado()` sigue en

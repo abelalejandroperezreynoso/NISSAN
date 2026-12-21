@@ -1,3 +1,5 @@
+-- OJO: después de este hay que correr sql/acceso-sin-correo-de-empresa.sql, que
+-- cambia cuatro de estas funciones para que se pueda entrar sin correo.
 -- Acceso con número de empleado y PIN
 -- ----------------------------------
 -- Hasta ahora se entraba con el nombre y el número de empleado, y la

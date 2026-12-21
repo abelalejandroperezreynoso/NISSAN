@@ -59,7 +59,9 @@
     };
 
     const soloDigitos = (v) => String(v || '').replace(/\D/g, '');
-    const correoValido = (c) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c);
+    // Sólo el de la empresa; quien no tiene lo dice con su botón. De paso caza
+    // los dominios mal escritos («nissa.com.mx»), que nadie más revisa.
+    const correoValido = (c) => /^[^@\s]+@nissan\.com(\.mx)?$/.test(c);
 
 
     const entrar = (ficha, token) => {
@@ -199,10 +201,11 @@
         if (r.temporal || r.sin_correo) {
             estado.pendiente = r;
             $('login-cambiar-correo-campo').hidden = !r.sin_correo;
+            $('login-cambiar-sin-correo').hidden = !r.sin_correo;
             verPaso('login-paso-cambiar', r.temporal ? 'Crea tu PIN' : 'Deja tu correo',
                 r.temporal
                     ? 'Entraste con un PIN temporal. Crea ahora tu propio PIN de 4 números; el temporal deja de servir.'
-                    : 'Falta tu correo. Escribe el de la empresa o, si no tienes, uno personal, y elige tu PIN.');
+                    : 'Falta tu correo de la empresa. Escríbelo y elige tu PIN.');
             return;
         }
         entrar(r.ficha, r.token);
@@ -290,14 +293,28 @@
             decir('Revisa tu número de empleado y vuelve a escribirlo.');
             return;
         }
+        estado.sinCorreo = false;
         verSubpaso('correo');
-        $('login-explicacion').textContent = 'Deja tu correo electrónico.';
+        $('login-explicacion').textContent = 'Deja tu correo de la empresa.';
         setTimeout(() => $('login-activar-correo').focus(), 60);
     };
 
     window.continuarConCorreo = () => {
         const correo = $('login-activar-correo').value.trim().toLowerCase();
         if (!correoValido(correo)) { decir(window.textoDeAcceso({ motivo: 'correo' })); return; }
+        estado.sinCorreo = false;
+        verPinDeActivar();
+    };
+
+    // «No tengo correo de la empresa»: a la base le llega vacío y lo deja
+    // apuntado, así que no se le vuelve a pedir.
+    window.continuarSinCorreo = () => {
+        $('login-activar-correo').value = '';
+        estado.sinCorreo = true;
+        verPinDeActivar();
+    };
+
+    const verPinDeActivar = () => {
         $('login-activar-pin').value = '';
         ocultarPin('login-activar-pin');
         verSubpaso('pin');
@@ -306,8 +323,9 @@
     };
 
     window.volverAlCorreo = () => {
+        estado.sinCorreo = false;
         verSubpaso('correo');
-        $('login-explicacion').textContent = 'Deja tu correo electrónico.';
+        $('login-explicacion').textContent = 'Deja tu correo de la empresa.';
     };
 
     // El formulario es uno solo: Enter en el correo continúa, en el PIN crea.
@@ -317,9 +335,9 @@
     };
 
     window.activarAcceso = async () => {
-        const correo = $('login-activar-correo').value.trim().toLowerCase();
+        const correo = estado.sinCorreo ? '' : $('login-activar-correo').value.trim().toLowerCase();
         const pin = soloDigitos($('login-activar-pin').value);
-        if (!correoValido(correo)) { window.volverAlCorreo(); decir(window.textoDeAcceso({ motivo: 'correo' })); return; }
+        if (!estado.sinCorreo && !correoValido(correo)) { window.volverAlCorreo(); decir(window.textoDeAcceso({ motivo: 'correo' })); return; }
         if (pin.length !== 4) { decir('El PIN debe ser de 4 números.'); cajasConError('login-activar-pin'); return; }
 
         ocupado('btn-login-activar', true, 'Guardando…');
@@ -335,6 +353,14 @@
     };
 
     // --- Paso 3: cambiar el PIN temporal (o dejar el correo que falta) ---
+    window.cambiarSinCorreo = () => {
+        $('login-cambiar-correo').value = '';
+        $('login-cambiar-correo-campo').hidden = true;
+        $('login-cambiar-sin-correo').hidden = true;
+        decir('');
+        $('login-cambiar-pin').focus();
+    };
+
     window.cambiarPinAlEntrar = async () => {
         const p = estado.pendiente;
         if (!p) { window.volverAEntrar(); return; }
@@ -384,7 +410,7 @@
                     <input type="password" id="inp-mi-pin2" data-cajas-pin inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
                 </div>
                 <div class="form-group">
-                    <label for="inp-mi-correo">Correo <span style="font-weight:400; color:#8e8e93;">(déjalo vacío para no cambiarlo)</span></label>
+                    <label for="inp-mi-correo">Correo de la empresa <span style="font-weight:400; color:#8e8e93;">(déjalo vacío para no cambiarlo)</span></label>
                     <input type="email" id="inp-mi-correo" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
                 </div>
                 <div id="error-cambiar-pin" class="acceso-error" hidden></div>
@@ -582,6 +608,7 @@
         const cuenta = (e) => gente.filter(g => g.estado === e).length;
         const conPin = gente.filter(g => g.pin).length;
         const conCorreo = gente.filter(g => g.correo).length;
+        const sinCorreo = gente.filter(g => g.sin_correo_empresa).length;
         $('subtitulo-acceso').textContent = `${conPin} de ${total} con PIN · ${conCorreo} correos`;
 
         const chips = [['todos', 'Todos', total], ['sin', 'Sin PIN', cuenta('sin')], ['temporal', 'Temporal', cuenta('temporal')],
@@ -600,7 +627,7 @@
         const pct = total ? Math.round(conPin / total * 100) : 0;
         const filas = lista.slice(0, MAX).map(g => {
             const nombre = g.emp ? g.emp.name : `Núm. ${g.id}`;
-            const detalle = [`Núm. ${g.id}`, g.emp && g.emp.dept, g.correo].filter(Boolean).join(' · ');
+            const detalle = [`Núm. ${g.id}`, g.emp && g.emp.dept, g.correo || (g.sin_correo_empresa && 'Sin correo de la empresa')].filter(Boolean).join(' · ');
             return `
             <div class="fila-ios acceso-fila">
                 <span class="fila-ios-texto">
@@ -617,7 +644,7 @@
             <div class="lista-ios persona-seccion acceso-resumen">
                 <div class="acceso-resumen-cifra">${conPin} <span>de ${total} con PIN · ${pct}%</span></div>
                 <div class="acceso-barra"><div style="width:${pct}%"></div></div>
-                <div class="acceso-resumen-detalle">${cuenta('temporal')} con PIN temporal · ${cuenta('bloqueado')} bloqueados · ${conCorreo} correos recogidos</div>
+                <div class="acceso-resumen-detalle">${cuenta('temporal')} con PIN temporal · ${cuenta('bloqueado')} bloqueados · ${conCorreo} correos recogidos · ${sinCorreo} sin correo de la empresa</div>
                 <div class="acceso-ajuste">
                     <span>
                         <b>Entrada por número: ${a.abierto ? 'abierta' : 'cerrada'}</b>
@@ -653,10 +680,10 @@
     window.descargarCorreosAcceso = () => {
         const plantilla = new Map((window.todosLosEmpleadosData || []).map(e => [String(e.id), e]));
         const comillas = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-        const filas = [['Numero', 'Nombre', 'Departamento', 'Puesto', 'Correo', 'Estado']];
+        const filas = [['Numero', 'Nombre', 'Departamento', 'Puesto', 'Correo', 'Sin correo de la empresa', 'Estado']];
         (window.accesoAdmin.personas || []).forEach(p => {
             const e = plantilla.get(String(p.id)) || {};
-            filas.push([p.id, e.name, e.dept, e.puesto, p.correo, ROTULO_ESTADO[estadoDePersona(p)]]);
+            filas.push([p.id, e.name, e.dept, e.puesto, p.correo, p.sin_correo_empresa ? 'Sí' : '', ROTULO_ESTADO[estadoDePersona(p)]]);
         });
         const csv = '﻿' + filas.map(f => f.map(comillas).join(',')).join('\r\n');
         const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
