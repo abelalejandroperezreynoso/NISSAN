@@ -2980,34 +2980,62 @@ window.markdownAsistente = (md) => {
 // ----------------------------------------------------------------
 // LA PUERTA: TRES SEGUNDOS SOBRE EL TÍTULO DEL PANEL
 // ----------------------------------------------------------------
-// El asistente no tiene botón a la vista: se abre manteniendo pulsado
-// el título o el subtítulo del panel (#titulo-panel-admin, que los envuelve a
-// los dos y no deja seleccionar su texto), que sólo ve quien tiene el
-// modo encendido. Es el molde del monitor de datos sobre «Cerrar Sesión»
-// (1-config.js), con tres diferencias: el título no tiene click propio que
-// tragarse; mover el dedo cancela la cuenta —ahí empieza el gesto de
-// deslizar la hoja hacia abajo—; y el `touchend` que sigue al gesto se
-// cancela, o el click sintetizado caería sobre lo que quede debajo al
-// cerrarse el panel. Va delegado en `document` para no depender de cuándo
-// se cargue el marcado.
+// El asistente no tiene botón a la vista: se abre manteniendo pulsado el
+// encabezado del panel (#encabezado-panel-admin), que sólo ve quien tiene el
+// modo encendido. Vale el encabezado entero, de lado a lado y con el tirador,
+// menos la cruz: sólo sobre las letras no se atinaba. Es el molde del monitor
+// de datos sobre «Cerrar Sesión» (1-config.js), con tres diferencias:
+//
+// - El dedo puede moverse un poco (HOLGURA_PUERTA). Ningún dedo se queda
+//   quieto tres segundos, y cancelar al primer `touchmove` hacía que casi nunca
+//   llegara. Más allá de eso ya es el gesto de deslizar la hoja.
+// - Una línea se va llenando al pie del encabezado, que es lo que dice que el
+//   toque entró y cuánto falta.
+// - El `touchend` que sigue al gesto se cancela, o el click sintetizado caería
+//   sobre lo que quede debajo al cerrarse el panel.
+//
+// Va delegado en `document` para no depender de cuándo se cargue el marcado.
 (() => {
     const SEGUNDOS_PUERTA_ASISTENTE = 3;
+    const HOLGURA_PUERTA = 24;
     let relojPuerta = null;
     let saltoPuerta = false;
+    let origenPuerta = null;
 
-    const enTitulo = (ev) => ev.target && ev.target.closest && ev.target.closest('#titulo-panel-admin');
-    const cancelar = () => { if (relojPuerta) { clearTimeout(relojPuerta); relojPuerta = null; } };
+    const encabezado = () => document.getElementById('encabezado-panel-admin');
+    const punto = (ev) => (ev.touches && ev.touches[0]) || ev;
+
+    // El tirador es de la hoja y no del encabezado, así que ahí el toque cae
+    // sobre la hoja misma: se mira la altura y no sólo a quién se tocó.
+    const enPuerta = (ev) => {
+        const t = ev.target, cab = encabezado();
+        if (!cab || !t || !t.closest || t.closest('button')) return false;
+        if (cab.contains(t)) return true;
+        return t === cab.parentElement && punto(ev).clientY <= cab.getBoundingClientRect().bottom;
+    };
+    const cancelar = () => {
+        if (relojPuerta) { clearTimeout(relojPuerta); relojPuerta = null; }
+        const cab = encabezado();
+        if (cab) cab.classList.remove('manteniendo');
+    };
     const agarrar = (ev) => {
-        if (!enTitulo(ev)) return;
         cancelar();
         saltoPuerta = false;
+        if ((ev.touches && ev.touches.length > 1) || !enPuerta(ev)) return;
+        origenPuerta = { x: punto(ev).clientX, y: punto(ev).clientY };
+        encabezado().classList.add('manteniendo');
         relojPuerta = setTimeout(() => {
-            relojPuerta = null;
+            cancelar();
             saltoPuerta = true;
             try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
             if (typeof window.cerrarPanelAdmin === 'function') window.cerrarPanelAdmin();
             window.abrirAsistente();
         }, SEGUNDOS_PUERTA_ASISTENTE * 1000);
+    };
+    const mover = (ev) => {
+        if (!relojPuerta) return;
+        const p = punto(ev);
+        if (Math.hypot(p.clientX - origenPuerta.x, p.clientY - origenPuerta.y) > HOLGURA_PUERTA) cancelar();
     };
     const soltar = (ev) => {
         cancelar();
@@ -3016,11 +3044,11 @@ window.markdownAsistente = (md) => {
     };
 
     document.addEventListener('touchstart', agarrar, { passive: true });
-    document.addEventListener('touchmove', cancelar, { passive: true });
-    document.addEventListener('touchend', soltar);
+    document.addEventListener('touchmove', mover, { passive: true });
+    document.addEventListener('touchend', soltar, { passive: false });
     document.addEventListener('touchcancel', soltar);
     document.addEventListener('mousedown', agarrar);
+    document.addEventListener('mousemove', mover);
     document.addEventListener('mouseup', soltar);
-    document.addEventListener('mouseout', (ev) => { if (enTitulo(ev)) cancelar(); });
-    document.addEventListener('contextmenu', (ev) => { if (enTitulo(ev)) ev.preventDefault(); });
+    document.addEventListener('contextmenu', (ev) => { if (enPuerta(ev)) ev.preventDefault(); });
 })();

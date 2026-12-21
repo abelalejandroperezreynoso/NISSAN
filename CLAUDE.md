@@ -8840,13 +8840,17 @@ Las reglas para usarlo:
 
 - **El asistente habla con Claude desde el navegador, con la clave del
   administrador.** **No tiene botón a la vista**: se abre **manteniendo pulsado
-  tres segundos el título o el subtítulo del panel de administración**
-  (`#titulo-panel-admin`, el `<div>` que envuelve a los dos y no deja
-  seleccionar su texto; el gesto, al final de `18-asistente.js`, delegado en
-  `document`), así que sólo lo
+  tres segundos el encabezado del panel de administración**
+  (`#encabezado-panel-admin`, entero y con el tirador, menos la cruz: sólo
+  sobre las letras no se atinaba; el gesto, al final de `18-asistente.js`,
+  delegado en `document`), así que sólo lo
   alcanza quien tiene el modo encendido; `abrirAsistente` además lo comprueba
   con `checkAdmin`, y `pintarBotonAdmin` cierra la hoja al apagar el modo. Mover
-  el dedo cancela la cuenta —ahí empieza el gesto de deslizar la hoja— y el
+  el dedo más de 24 px cancela la cuenta —ahí empieza el gesto de deslizar la
+  hoja—; menos no, que ningún dedo se queda quieto tres segundos y cancelar al
+  primer `touchmove` hacía que casi nunca llegara. Mientras tanto se llena una
+  línea azul al pie del encabezado (`.manteniendo`), que dice que el toque entró
+  y cuánto falta. El
   `touchend` posterior se cancela para que el click sintetizado no caiga sobre
   lo de debajo. Fue antes un botón suelto en el encabezado y después «✨
   Asistente» dentro del panel; se escondió a petición del usuario. Vive en `18-asistente.js`, en
