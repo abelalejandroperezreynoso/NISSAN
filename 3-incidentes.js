@@ -1012,8 +1012,9 @@ window.modeloDeClasificacion = async (clasificacion, modeloId) => {
 };
 
 // Lo que no se copia del modelo: lo que es de aquella encuesta y no de la forma
-// de las de su clasificación.
-window.COLUMNAS_QUE_NO_SE_COPIAN = ['id', 'created_at', 'relaunched_at', 'assigned_by', 'vigente_desde', 'destacado'];
+// de las de su clasificación. Los enlaces son el reporte de aquel incidente: el
+// primero que se migró salió con el documento de otro.
+window.COLUMNAS_QUE_NO_SE_COPIAN = ['id', 'created_at', 'relaunched_at', 'assigned_by', 'vigente_desde', 'destacado', 'enlaces'];
 
 // Todo lo que dice la tarjeta, sin escribir nada. Lanza si no se puede migrar.
 window.previaDeMigracion = async (id, clasificacion, modeloId) => {

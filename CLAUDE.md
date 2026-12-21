@@ -1653,7 +1653,8 @@ Las reglas para usarlo:
      opciones. De «única vez», con el título y la fecha del registro
      (`tituloDeCopia`) y su fecha en «Aplica desde». No se copia lo que es de
      aquella encuesta y no de su forma (`COLUMNAS_QUE_NO_SE_COPIAN`: el id, el
-     alta, el relanzamiento, el apunte de quién asignó a quién, la vigencia).
+     alta, el relanzamiento, el apunte de quién asignó a quién, la vigencia y los
+     **enlaces**, que son el reporte de aquel incidente).
   2. **Una sola pregunta, la de firma del modelo** (o «Firmo de enterado» si no
      la tiene): las demás preguntas no se pueden contestar por quien firmó
      hace meses.
