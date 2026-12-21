@@ -9057,6 +9057,8 @@ Las reglas para usarlo:
     (`resumenDeEncuestaAdmin`, `promedioDeClasificaciones`) con sólo su gente en
     el padrón. **No es la cifra de la presentación**, que promedia persona por
     persona y en el corte de la semana. Las de modo jefe no entran.
+    Debajo de «Sin jefe inmediato: N personas» van sus nombres, todos
+    (`sin_jefe_quienes`), también en el resumen de la planta.
     El mensaje lleva la cifra, los pendientes sumados y **un renglón por
     supervisor general, por supervisor y por staff** (`mandosDeDepartamento`, un
     árbol: cada quien debajo del mando más cercano; el staff va siempre, tenga

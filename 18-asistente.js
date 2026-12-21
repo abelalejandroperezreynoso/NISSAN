@@ -911,7 +911,7 @@ const cabezaDeMensaje = (titulo, r) => {
         r.firmas && r.firmas.faltan && `Registros por firmar: ${r.firmas.faltan}`,
         r.por_calificar.total && `Respuestas por calificar: ${r.por_calificar.total}`
     ].filter(Boolean)) : bien('Sin pendientes'));
-    if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`));
+    if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`, (r.sin_jefe_quienes || []).map(limpio), Infinity));
     return [`*${limpio(titulo)}* · ${diaDeMensaje(new Date())}`, cabeza.join('\n')];
 };
 
@@ -1016,6 +1016,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
                                              a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
     const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 
+    const sinJefe = gente.filter(x => window.necesitaElegirJefe(x)).map(x => x.name).sort((a, b) => a.localeCompare(b, 'es'));
     const datos = {
         personas: gente.length,
         resultado: window.promedioDeClasificaciones(filas),
@@ -1032,7 +1033,8 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n.size }))
                 .sort((a, b) => b.respuestas - a.respuestas)
         },
-        sin_jefe: gente.filter(x => window.necesitaElegirJefe(x)).length,
+        sin_jefe: sinJefe.length,
+        sin_jefe_quienes: sinJefe,
         personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar).sort((a, b) => b.sin_contestar - a.sin_contestar).slice(0, 40),
         nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
     };
