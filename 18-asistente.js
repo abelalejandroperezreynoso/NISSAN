@@ -468,11 +468,12 @@ window.HERRAMIENTAS_ASISTENTE = [
 // Qué se puede escribir y cómo: c (crear), m (modificar), b (borrar). Quedan
 // fuera las firmas de enterado y las actas de certificación, que son la
 // constancia de lo que hizo una persona y no se fabrican; y nadie crea
-// respuestas de encuesta en nombre de otro.
+// respuestas de encuesta en nombre de otro. Los hallazgos y los objetivos ya no
+// tienen pantalla: sólo se consulta o se borra lo que quedó guardado.
 window.ESCRITURA_DEL_ASISTENTE = {
     evaluations: 'cmb', evaluation_questions: 'cmb', evaluation_responses: 'mb', employees: 'cmb',
-    areas: 'cmb', plantas: 'cmb', lineas: 'cmb', equipos: 'cmb', incidents: 'cmb', hallazgos: 'cmb',
-    objectives: 'cmb', refacciones: 'cmb', scheduled_evaluations: 'cmb', vacaciones: 'cmb',
+    areas: 'cmb', plantas: 'cmb', lineas: 'cmb', equipos: 'cmb', incidents: 'cmb', hallazgos: 'b',
+    objectives: 'b', refacciones: 'cmb', scheduled_evaluations: 'cmb', vacaciones: 'cmb',
     cursos_previos: 'cmb', evaluaciones_aplica: 'cmb', clasificaciones_revisores: 'cmb', clasificaciones_objetivo: 'cmb'
 };
 window.MAX_FILAS_ESCRITURA = 50;

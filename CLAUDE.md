@@ -34,7 +34,7 @@ Los mensajes de commit van en español.
 | `2b-core-dashboard.js` | Dashboard principal |
 | `3-incidentes.js` | Incidentes |
 | `4-evaluaciones-*.js` | Evaluaciones (base, admin, estadísticas) |
-| `5-objetivos.js` … `9-estadisticas.js` | Objetivos, calendario, pendientes, hallazgos, estadísticas |
+| `6-calendario.js`, `7-pendientes.js`, `9-estadisticas.js` | Calendario, pendientes, estadísticas |
 | `10-refacciones.js` | Solo inyecta el botón; la pantalla vive aparte |
 | `12-almacenamiento.js` | Consumo de Supabase: archivos por bucket y peso de la base |
 | `13-gestion.js` | Gestionar información: personal, departamentos, puestos, encargos, áreas, plantas y líneas, y la cadena de mando |
@@ -5338,8 +5338,7 @@ Las reglas para usarlo:
   **«Vacaciones»** del panel, encima de «Cerrar Sesión» —que dice debajo las que
   hay cargadas, «5 – 11 oct · en curso», con `pintarBotonVacaciones`—, y por el
   aviso que sale arriba de «Mis Pendientes» mientras las haya. Va y vuelve con
-  el de cerrar sesión: el calendario esconde los dos por id y objetivos, su
-  contenedor. La hoja vive en `14-vacaciones.js`; las reglas, en `1-config.js`.
+  el de cerrar sesión: el calendario esconde los dos por id. La hoja vive en `14-vacaciones.js`; las reglas, en `1-config.js`.
 
   La regla es una sola: **un periodo de encuesta que cae entero dentro de las
   vacaciones no es de quien se fue, es de su relevo.**
@@ -6587,8 +6586,7 @@ Las reglas para usarlo:
 
   Estas cuatro clases —`.card-header`, `.card-info`, `.card-actions`,
   `.thumb-container`— **sólo las usa `7-pendientes.js`**; `.incident-card` a
-  secas sí la comparten objetivos, hallazgos y el detalle de una respuesta, y
-  ésa no se toca aquí.
+  secas sí la comparte el detalle de una respuesta, y ésa no se toca aquí.
 
   **Y la tarjeta dice qué hay que hacer, no qué clase de cosa es.** Llevaba
   encima tres cosas que no decían nada que no estuviera ya escrito al lado, y
@@ -8525,6 +8523,16 @@ Las reglas para usarlo:
   teléfono en 4G es la manera de que alguna se caiga por tiempo. Lo que llega
   tarde comprueba que la hoja siga en el equipo (`currentStatsEmpId ===
   'EQUIPO'`).
+
+- **Ya no hay hallazgos ni objetivos personales.** Se quitaron los cuadros
+  «Nuevo Hallazgo», «Hallazgos» y «Objetivos» del panel con sus dos módulos
+  (`8-hallazgos.js` y `5-objetivos.js`, de ahí los huecos en la numeración): en
+  meses habían dejado cuatro hallazgos y quince metas de cuatro personas. **Las
+  tablas `hallazgos` y `objectives` se quedan en la base con sus datos**, y por
+  eso siguen en `RASTROS_DEL_EMPLEADO` —mientras existan, borrar una ficha tiene
+  que barrerlas— y en las tablas que el asistente puede consultar y borrar, ya
+  no crear ni modificar. No confundirlos con el **objetivo de cada
+  clasificación** (`clasificaciones_objetivo`), que es otra cosa y sigue.
 
 - **Ya no hay accesos directos.** El panel de inicio llevó una tarjeta
   «🚀 Accesos Directos» con dos cuadros —Encuestas y Capacitaciones— que

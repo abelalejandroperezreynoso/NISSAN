@@ -2120,9 +2120,6 @@ textarea:focus {
 .bg-difusiones { background: linear-gradient(135deg, #93c5fd, #3b82f6); }
 .bg-capacitaciones { background: linear-gradient(135deg, #fcd34d, #f59e0b); }
 .bg-encuestas { background: linear-gradient(135deg, #6ee7b7, #10b981); }
-.bg-hallazgos-nuevo { background: linear-gradient(135deg, #fda4af, #e11d48); }
-.bg-hallazgos-panel { background: linear-gradient(135deg, #f0abfc, #c026d3); }
-.bg-objetivos { background: linear-gradient(135deg, #5eead4, #0f766e); }
 .bg-stats-dif { background: linear-gradient(135deg, #c4b5fd, #8b5cf6); }
 .bg-stats-enc { background: linear-gradient(135deg, #7dd3fc, #0ea5e9); }
 .bg-calendario { background: linear-gradient(135deg, #a5b4fc, #4f46e5); }
