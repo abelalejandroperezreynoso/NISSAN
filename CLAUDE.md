@@ -8990,6 +8990,12 @@ Las reglas para usarlo:
     herramienta por si las pide. Va en un bloque
     ` ```mensaje `, que `markdownAsistente` dibuja como tarjeta con «Copiar» y
     «Compartir» (`tarjetaDeMensaje`); cualquier texto para enviar va igual.
+  - **El de un departamento es `resumen_de_departamento`**, con el mismo
+    formato (`window.mensajeParaDepartamento`): suma los pendientes del panel de
+    cada quien y su resultado es el de la tarjeta de la empresa
+    (`resumenDeEncuestaAdmin`, `promedioDeClasificaciones`) con sólo su gente en
+    el padrón. **No es la cifra de la presentación**, que promedia persona por
+    persona y en el corte de la semana. Las de modo jefe no entran.
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
     (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
     encuentra a «Munguia Reyes, Edgar Omar».
