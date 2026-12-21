@@ -179,8 +179,9 @@ Cómo funciona la aplicación:
 
 ${window.catalogoDeTiposParaAsistente()}
 
-Cuando pidan el resumen, el detalle o los pendientes de una persona o de un departamento (casi siempre es para mandarlo):
+Cuando pidan el resumen, el detalle o los pendientes de una persona, de un departamento o de toda la planta (casi siempre es para mandarlo):
 - Si es un departamento, llama directamente a resumen_de_departamento con lo que dijeron. Si devuelve varios, pregunta cuál. El renglón para el administrador dice el departamento y su responsable. Todo lo demás es igual que con una persona.
+- Si es el resumen general, el de la planta o el de los jefes con sus supervisores generales, llama directamente a resumen_general. El renglón para el administrador dice cuántas personas son. Todo lo demás es igual. Los supervisores y el staff de cada quien están en el resumen de su departamento.
 - Si es una persona, búscala con buscar_empleados: el nombre completo en texto y, si lo dijeron, el departamento. Si sale una sola persona, es ésa: sigue sin preguntar y di su nombre completo. Si salen varias, pregunta cuál con sus nombres y departamentos.
 - Con una persona, llama a resumen_de_persona. Contesta con dos cosas: un solo renglón para el administrador con el nombre completo y el departamento de la persona, y debajo el mensaje. Nada más: ni resumen aparte, ni recomendaciones, ni preguntas al final.
 - El mensaje va en un bloque que empieza con una línea \`\`\`mensaje y termina con una línea \`\`\`; la pantalla lo enseña en una tarjeta con botones para copiarlo y compartirlo. Copia mensaje_para_enviar tal cual, sin cambiar cifras, fechas ni nombres. Sólo cámbialo si el administrador pide otro tono, más corto o quitar algo; entonces devuelve el mensaje entero otra vez en su bloque.
@@ -282,6 +283,11 @@ window.HERRAMIENTAS_ASISTENTE = [
             required: ['departamento'],
             additionalProperties: false
         }
+    },
+    {
+        name: 'resumen_general',
+        description: 'Cómo va la planta entera hoy: el resultado de la empresa y de cada clasificación, los pendientes sumados, el estado de cada jefe (manager) con sus supervisores generales —cada uno con toda su gente, aunque sea de varios departamentos—, el de cada departamento, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala cuando pidan el resumen general, de la planta, de todos o de los jefes.',
+        input_schema: { type: 'object', properties: {}, additionalProperties: false }
     },
     {
         name: 'historial_de_empleado',
@@ -505,6 +511,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'buscar_empleados': return 'Buscó en la plantilla' + (e.texto ? ` «${e.texto}»` : '');
         case 'resumen_de_persona': return 'Revisó cómo va ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'resumen_de_departamento': return 'Revisó cómo va ' + (e.departamento || 'un departamento');
+        case 'resumen_general': return 'Revisó cómo va toda la planta';
         case 'historial_de_empleado': return 'Revisó el historial de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'consultar_tabla': return (e.contar ? 'Contó ' : 'Consultó ') + tabla;
         case 'clasificaciones_de_encuestas': return 'Revisó las clasificaciones';
@@ -828,18 +835,17 @@ const departamentosQueCasan = (texto) => {
 // cercano que tenga encima. Los managers no salen: su cifra es la del
 // departamento.
 const esStaff = (puesto) => String(puesto || '').trim().toUpperCase() === 'STAFF';
-const mandosDeDepartamento = (gente) => {
-    const puesto = (x) => String(x.puesto || '').trim().toUpperCase();
+const puestoEnMayusculas = (x) => String(x.puesto || '').trim().toUpperCase();
+const arbolDeMandos = (gente, mandos) => {
     const porId = new Map(gente.map(x => [String(x.id), x]));
-    const deEl = (x) => gente.filter(y => String(y.supId) === String(x.id));
-    const conPuesto = (x) => ['SUPERVISOR GENERAL', 'SUPERVISOR'].includes(puesto(x)) || esStaff(x.puesto);
-    const mandos = gente.filter(x => !/MANAGER/.test(puesto(x)) && (conPuesto(x) || deEl(x).some(conPuesto)));
+    const directos = {};
+    gente.forEach(y => (directos[String(y.supId)] = directos[String(y.supId)] || []).push(y));
     const ids = new Set(mandos.map(x => String(x.id)));
     // Toda la gente por debajo, y el propio jefe. El Set corta un ciclo en la cadena.
     const rama = (x) => {
         const vistos = new Set([String(x.id)]);
         const cola = [x];
-        while (cola.length) deEl(cola.pop()).forEach(y => { if (!vistos.has(String(y.id))) { vistos.add(String(y.id)); cola.push(y); } });
+        while (cola.length) (directos[String(cola.pop().id)] || []).forEach(y => { if (!vistos.has(String(y.id))) { vistos.add(String(y.id)); cola.push(y); } });
         return vistos;
     };
     const mandoDe = (x) => {
@@ -855,15 +861,47 @@ const mandosDeDepartamento = (gente) => {
     const nodo = new Map(mandos.map(x => [String(x.id), { jefe: x, a_cargo: [] }]));
     const raices = [];
     mandos.forEach(x => { const m = mandoDe(x); (m ? nodo.get(m).a_cargo : raices).push(nodo.get(String(x.id))); });
-    const encabeza = (n) => n.a_cargo.length || puesto(n.jefe) === 'SUPERVISOR GENERAL';
+    return { rama, raices };
+};
+const mandosDeDepartamento = (gente) => {
+    const conPuesto = (x) => ['SUPERVISOR GENERAL', 'SUPERVISOR'].includes(puestoEnMayusculas(x)) || esStaff(x.puesto);
+    const conMandosACargo = new Set(gente.filter(conPuesto).map(x => String(x.supId)));
+    const { rama, raices } = arbolDeMandos(gente, gente.filter(x => !/MANAGER/.test(puestoEnMayusculas(x)) && (conPuesto(x) || conMandosACargo.has(String(x.id)))));
+    const encabeza = (n) => n.a_cargo.length || puestoEnMayusculas(n.jefe) === 'SUPERVISOR GENERAL';
     return { rama, generales: raices.filter(encabeza), sueltos: raices.filter(n => !encabeza(n)) };
 };
+// Los de la planta: los managers y, debajo de cada uno, sus supervisores
+// generales y los 12T, que hacen su papel. Aquí no bajan supervisores ni staff:
+// eso es el resumen de su departamento.
+const mandosDeLaPlanta = (gente) => arbolDeMandos(gente, gente.filter(x => /MANAGER|^SUPERVISOR GENERAL$|^12T$/.test(puestoEnMayusculas(x))));
 
-// Corto: la cifra, lo que se debe y un renglón por mando. El detalle por
-// encuesta y por clasificación se queda en el resultado de la herramienta.
-window.mensajeParaDepartamento = (r) => {
+// Tres palabras del nombre, sin contar las partículas: caben en un renglón y se
+// reconocen, empiece la ficha por los apellidos o por el nombre.
+const nombreCortoDeMando = (t) => {
+    let n = 0;
+    return PIEZAS_DE_MENSAJE.limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
+};
+// Dos renglones por mando: la cifra y, debajo y solo, el nombre. En WhatsApp se
+// cambia por la mención (@), que es más larga y no se parte: detrás de la cifra,
+// o delante, rompía el renglón en un sitio distinto cada vez. Y quien cuelga de
+// otro va como cita («> »), que conserva la sangría al partirse.
+const fichaDeMando = (x, fuerte) => {
+    const puesto = puestoEnMayusculas(x);
+    const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
+    return [
+        `${x.pendientes ? '❌' : '✅'} ` + [x.resultado === null ? null : x.resultado + '%',
+            x.pendientes ? plural(x.pendientes, 'pendiente', 'pendientes') : 'al día', marca].filter(Boolean).join(' · '),
+        fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre)
+    ];
+};
+const bloqueDeMando = (g) => {
+    const deDentro = (x) => x.a_cargo.flatMap(y => [...fichaDeMando(y), ...deDentro(y)]);
+    return [...fichaDeMando(g, true), ...deDentro(g).map(l => '> ' + l)].join('\n');
+};
+// El título, el resultado y los pendientes sumados: igual en un departamento y
+// en la planta.
+const cabezaDeMensaje = (titulo, r) => {
     const { limpio, mal, bien } = PIEZAS_DE_MENSAJE;
-    const partes = [`*${limpio(r.departamento)}* · ${diaDeMensaje(new Date())}`];
     const cabeza = [];
     if (r.resultado !== null) cabeza.push((r.resultado < window.UMBRAL_CERTIFICACION ? mal : bien)(`Resultado: ${r.resultado}%`));
     cabeza.push(r.pendientes ? mal(`Pendientes: ${r.pendientes}`, [
@@ -872,28 +910,132 @@ window.mensajeParaDepartamento = (r) => {
         r.por_calificar.total && `Respuestas por calificar: ${r.por_calificar.total}`
     ].filter(Boolean)) : bien('Sin pendientes'));
     if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`));
-    partes.push(cabeza.join('\n'));
+    return [`*${limpio(titulo)}* · ${diaDeMensaje(new Date())}`, cabeza.join('\n')];
+};
 
-    // Tres palabras del nombre, sin contar las partículas: caben en un renglón y
-    // se reconocen, empiece la ficha por los apellidos o por el nombre.
-    const corto = (t) => {
-        let n = 0;
-        return limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
-    };
-    // Dos renglones por mando: la cifra y, debajo y solo, el nombre. En WhatsApp
-    // se cambia por la mención (@), que es más larga y no se parte: detrás de la
-    // cifra, o delante, rompía el renglón en un sitio distinto cada vez. Y quien
-    // cuelga de otro va como cita («> »), que conserva la sangría al partirse.
-    const ficha = (x, fuerte) => [
-        `${x.pendientes ? '❌' : '✅'} ` + [x.resultado === null ? null : x.resultado + '%',
-            x.pendientes ? plural(x.pendientes, 'pendiente', 'pendientes') : 'al día', esStaff(x.puesto) ? 'staff' : null].filter(Boolean).join(' · '),
-        fuerte ? `*${corto(x.nombre)}*` : corto(x.nombre)
-    ];
-    const deDentro = (x) => x.a_cargo.flatMap(y => [...ficha(y), ...deDentro(y)]);
-    const bloques = r.supervisores_generales.map(g => [...ficha(g, true), ...deDentro(g).map(l => '> ' + l)].join('\n'));
-    if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.flatMap(x => ficha(x))].join('\n'));
+// Corto: la cifra, lo que se debe y un renglón por mando. El detalle por
+// encuesta y por clasificación se queda en el resultado de la herramienta.
+window.mensajeParaDepartamento = (r) => {
+    const partes = cabezaDeMensaje(r.departamento, r);
+    const bloques = r.supervisores_generales.map(bloqueDeMando);
+    if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.flatMap(x => fichaDeMando(x))].join('\n'));
     if (bloques.length) partes.push('*SUPERVISORES Y STAFF*\nCada cifra incluye a su gente', ...bloques);
     return partes.join('\n\n');
+};
+
+window.mensajeParaPlanta = (r) => {
+    const partes = cabezaDeMensaje('Resumen general', r);
+    partes.push('*JEFES Y SUPERVISORES GENERALES*\nCada cifra incluye a su gente', ...r.jefes.map(bloqueDeMando));
+    if (r.sin_jefe_inmediato.length) partes.push(['*Sin jefe inmediato*', ...r.sin_jefe_inmediato.flatMap(x => bloqueDeMando(x).replace(/\*/g, '').split('\n'))].join('\n'));
+    return partes.join('\n\n');
+};
+
+// Cómo va un grupo de gente —un departamento o la planta entera— y cada parte
+// suya, con las reglas del panel. `deTodos` cuenta además lo que contestó quien
+// ya no está en el padrón, como la tarjeta de la empresa: sin eso la cifra de la
+// planta no sería la que se lee ahí.
+const deMasAMenosPendientes = (a, b) => b.pendientes - a.pendientes || (a.resultado ?? 999) - (b.resultado ?? 999);
+const estadoDelGrupo = async (gente, { deTodos } = {}) => {
+    const ids = gente.map(x => String(x.id));
+    const deLosIds = deTodos ? window.todosLosEmpleadosData.map(x => String(x.id)) : ids;
+
+    const activas = await window.encuestasActivasParaTarjeta();
+    if (!activas) throw new Error('No se pudieron leer las encuestas.');
+    const encuestas = activas.filter(ev => ev.mode !== 'boss');
+    recordarEncuestas(encuestas);
+
+    // De treinta en treinta personas y a la vez: en serie, un departamento
+    // grande tarda varias veces más.
+    const campos = await window.camposConApoyo('id, evaluation_id, employee_id, submitted_at, review_status, grades_json');
+    const tramos = [];
+    for (let i = 0; i < deLosIds.length; i += 30) tramos.push(deLosIds.slice(i, i + 30));
+    const [paginas, sinFirmar] = await Promise.all([
+        encuestas.length ? Promise.all(tramos.map(t => todasLasPaginas(() => sb.from('evaluation_responses').select(campos)
+            .in('employee_id', t).in('evaluation_id', encuestas.map(ev => ev.id))))) : [],
+        window.incidentesSinFirmar(ids)
+    ]);
+    const respuestas = paginas.flat();
+    const suyas = {}, deEncuesta = {};
+    respuestas.forEach(x => (deEncuesta[x.evaluation_id] = deEncuesta[x.evaluation_id] || []).push(x));
+    respuestas.forEach(x => (suyas[String(x.employee_id)] = suyas[String(x.employee_id)] || []).push(x));
+
+    const ahora = new Date();
+    const personas = new Map(gente.map(x => [String(x.id), { persona: x.name, jefe: window.jefeInmediatoDe(x.id) ? x.sup : 'Sin jefe inmediato', sin_contestar: 0 }]));
+    const filas = encuestas.map(ev => {
+        const padron = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id)));
+        if (!padron.length) return null;
+        let faltan = 0;
+        padron.forEach(x => {
+            const id = String(x.id);
+            if (!window.seExigeLaEncuesta(ev, id)) return;
+            if (!window.esEvaluacionPendiente(suyas[id] || [], ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, true, null, id).mostrar) return;
+            faltan++;
+            personas.get(id).sin_contestar++;
+        });
+        const enPadron = new Set(padron.map(x => String(x.id)));
+        const delPadron = (deEncuesta[ev.id] || []).filter(x => enPadron.has(String(x.employee_id)));
+        const resumen = window.resumenDeEncuestaAdmin(ev, deTodos ? (deEncuesta[ev.id] || []) : delPadron, ahora, padron);
+        return { ev, resumen, faltan, padron, delPadron };
+    }).filter(Boolean);
+
+    const grupos = {};
+    filas.forEach(f => (grupos[window.normalizarClasificacion(f.ev.category)] = grupos[window.normalizarClasificacion(f.ev.category)] || []).push(f));
+
+    // A quién le toca calificar lo que espera: sus revisores o, sin ellos,
+    // el jefe inmediato. Una respuesta con dos revisores es de los dos.
+    const porId = new Map(encuestas.map(ev => [String(ev.id), ev]));
+    const esperan = respuestas.filter(x => personas.has(String(x.employee_id)) && (x.review_status === 'Pendiente' || x.review_status === 'Mal Revisada'));
+    const deQuien = {};
+    esperan.forEach(x => {
+        let quienes = window.revisoresDeLaRespuesta(porId.get(String(x.evaluation_id)), x.employee_id);
+        if (!quienes.length) { const j = window.jefeInmediatoDe(x.employee_id); quienes = [j ? j.id : '']; }
+        quienes.forEach(q => (deQuien[q] = deQuien[q] || new Set()).add(x.id));
+    });
+
+    // El estado de una parte del grupo —la rama de un mando, un departamento—,
+    // con las mismas reglas que el del grupo. Lo que dos de la misma parte
+    // pueden calificar se cuenta una vez.
+    const estadoDe = (rama) => {
+        const suyasFilas = filas.map(f => {
+            const padron = f.padron.filter(y => rama.has(String(y.id)));
+            return padron.length ? { ev: f.ev, resumen: window.resumenDeEncuestaAdmin(f.ev, f.delPadron.filter(y => rama.has(String(y.employee_id))), ahora, padron) } : null;
+        }).filter(Boolean);
+        let contestar = 0, firmar = 0;
+        const calificar = new Set();
+        rama.forEach(id => {
+            contestar += personas.get(id).sin_contestar;
+            firmar += ((sinFirmar && sinFirmar.get(id)) || []).length;
+            (deQuien[id] || []).forEach(z => calificar.add(z));
+        });
+        return { personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
+                 pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
+    };
+    const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
+                                             a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
+    const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
+
+    const datos = {
+        personas: gente.length,
+        resultado: window.promedioDeClasificaciones(filas),
+        clasificaciones: Object.values(grupos).map(g => {
+            const t = window.totalDeEncuestasAdmin(g);
+            return { clasificacion: g[0].ev.category || 'General', resultado: t.promedio, contestaron: t.contestaron, de: t.total };
+        }).sort((a, b) => (a.resultado ?? 999) - (b.resultado ?? 999)),
+        encuestas_sin_contestar: filas.reduce((t, f) => t + f.faltan, 0),
+        por_encuesta: filas.map(f => ({ encuesta: f.ev.title, sin_contestar: f.faltan, le_toca_a: f.resumen.total, resultado: f.resumen.promedio }))
+            .sort((a, b) => b.sin_contestar - a.sin_contestar),
+        firmas: sinFirmar ? { faltan: conFirmas.reduce((t, l) => t + l.length, 0), personas: conFirmas.length } : null,
+        por_calificar: {
+            total: esperan.length,
+            quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n.size }))
+                .sort((a, b) => b.respuestas - a.respuestas)
+        },
+        sin_jefe: gente.filter(x => window.necesitaElegirJefe(x)).length,
+        personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar).sort((a, b) => b.sin_contestar - a.sin_contestar).slice(0, 40),
+        nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
+    };
+    datos.pendientes = datos.encuestas_sin_contestar + (datos.firmas ? datos.firmas.faltan : 0) + datos.por_calificar.total;
+    return { datos, estadoDe, estadoConSuGente };
 };
 
 window.EJECUTAR_HERRAMIENTA = {
@@ -1106,110 +1248,47 @@ window.EJECUTAR_HERRAMIENTA = {
             : { error: 'No hay ningún departamento así. Los que hay: ' + nombres.join(', ') };
         const depto = casan[0];
         const gente = window.todosLosEmpleadosData.filter(x => x.dept === depto && window.empleadoActivo(x));
-        const ids = gente.map(x => String(x.id));
-
-        const activas = await window.encuestasActivasParaTarjeta();
-        if (!activas) throw new Error('No se pudieron leer las encuestas.');
-        const encuestas = activas.filter(ev => ev.mode !== 'boss');
-        recordarEncuestas(encuestas);
-
-        // De treinta en treinta personas y a la vez: en serie, un departamento
-        // grande tarda varias veces más.
-        const campos = await window.camposConApoyo('id, evaluation_id, employee_id, submitted_at, review_status, grades_json');
-        const tramos = [];
-        for (let i = 0; i < ids.length; i += 30) tramos.push(ids.slice(i, i + 30));
-        const [paginas, sinFirmar] = await Promise.all([
-            encuestas.length ? Promise.all(tramos.map(t => todasLasPaginas(() => sb.from('evaluation_responses').select(campos)
-                .in('employee_id', t).in('evaluation_id', encuestas.map(ev => ev.id))))) : [],
-            window.incidentesSinFirmar(ids)
-        ]);
-        const respuestas = paginas.flat();
-        const suyas = {};
-        respuestas.forEach(x => (suyas[String(x.employee_id)] = suyas[String(x.employee_id)] || []).push(x));
-
-        const ahora = new Date();
-        const personas = new Map(gente.map(x => [String(x.id), { persona: x.name, jefe: window.jefeInmediatoDe(x.id) ? x.sup : 'Sin jefe inmediato', sin_contestar: 0 }]));
-        const filas = encuestas.map(ev => {
-            const padron = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id)));
-            if (!padron.length) return null;
-            let faltan = 0;
-            padron.forEach(x => {
-                const id = String(x.id);
-                if (!window.seExigeLaEncuesta(ev, id)) return;
-                if (!window.esEvaluacionPendiente(suyas[id] || [], ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, true, null, id).mostrar) return;
-                faltan++;
-                personas.get(id).sin_contestar++;
-            });
-            const enPadron = new Set(padron.map(x => String(x.id)));
-            const resumen = window.resumenDeEncuestaAdmin(ev, respuestas.filter(x => enPadron.has(String(x.employee_id))), ahora, padron);
-            return { ev, resumen, faltan, padron, enPadron };
-        }).filter(Boolean);
-
-        const grupos = {};
-        filas.forEach(f => (grupos[window.normalizarClasificacion(f.ev.category)] = grupos[window.normalizarClasificacion(f.ev.category)] || []).push(f));
-
-        // A quién le toca calificar lo que espera: sus revisores o, sin ellos,
-        // el jefe inmediato. Una respuesta con dos revisores es de los dos.
-        const porId = new Map(encuestas.map(ev => [String(ev.id), ev]));
-        const esperan = respuestas.filter(x => x.review_status === 'Pendiente' || x.review_status === 'Mal Revisada');
-        const deQuien = {};
-        esperan.forEach(x => {
-            let quienes = window.revisoresDeLaRespuesta(porId.get(String(x.evaluation_id)), x.employee_id);
-            if (!quienes.length) { const j = window.jefeInmediatoDe(x.employee_id); quienes = [j ? j.id : '']; }
-            quienes.forEach(q => (deQuien[q] = deQuien[q] || new Set()).add(x.id));
-        });
-
-        // El estado de un mando es el de toda su rama, con las mismas reglas que
-        // el del departamento. Lo que dos de la misma rama pueden calificar se
-        // cuenta una vez.
+        const g = await estadoDelGrupo(gente);
         const mandos = mandosDeDepartamento(gente);
-        const estadoDe = (x) => {
-            const rama = mandos.rama(x);
-            const suyasFilas = filas.map(f => {
-                const padron = f.padron.filter(y => rama.has(String(y.id)));
-                return padron.length ? { ev: f.ev, resumen: window.resumenDeEncuestaAdmin(f.ev, respuestas.filter(y => rama.has(String(y.employee_id)) && f.enPadron.has(String(y.employee_id))), ahora, padron) } : null;
-            }).filter(Boolean);
-            let contestar = 0, firmar = 0;
-            const calificar = new Set();
-            rama.forEach(id => {
-                contestar += personas.get(id).sin_contestar;
-                firmar += ((sinFirmar && sinFirmar.get(id)) || []).length;
-                (deQuien[id] || []).forEach(z => calificar.add(z));
-            });
-            return { nombre: x.name, puesto: x.puesto, personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
-                     pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
-        };
-        const deMasAMenos = (a, b) => b.pendientes - a.pendientes || (a.resultado ?? 999) - (b.resultado ?? 999);
-        const estadoConSuGente = (n) => ({ ...estadoDe(n.jefe), a_cargo: n.a_cargo.map(estadoConSuGente).sort(deMasAMenos) });
+        const conSuGente = (n) => g.estadoConSuGente(n, mandos.rama);
         const responsable = window.responsableDeDepartamento ? window.responsableDeDepartamento(depto) : null;
-        const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 
         const resumen = {
             departamento: depto,
             responsable: responsable ? responsable.name : null,
-            personas: gente.length,
-            resultado: window.promedioDeClasificaciones(filas),
-            clasificaciones: Object.values(grupos).map(g => {
-                const t = window.totalDeEncuestasAdmin(g);
-                return { clasificacion: g[0].ev.category || 'General', resultado: t.promedio, contestaron: t.contestaron, de: t.total };
-            }).sort((a, b) => (a.resultado ?? 999) - (b.resultado ?? 999)),
-            encuestas_sin_contestar: filas.reduce((t, f) => t + f.faltan, 0),
-            por_encuesta: filas.map(f => ({ encuesta: f.ev.title, sin_contestar: f.faltan, le_toca_a: f.resumen.total, resultado: f.resumen.promedio }))
-                .sort((a, b) => b.sin_contestar - a.sin_contestar),
-            firmas: sinFirmar ? { faltan: conFirmas.reduce((t, l) => t + l.length, 0), personas: conFirmas.length } : null,
-            por_calificar: {
-                total: esperan.length,
-                quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n.size }))
-                    .sort((a, b) => b.respuestas - a.respuestas)
-            },
-            supervisores_generales: mandos.generales.map(estadoConSuGente).sort(deMasAMenos),
-            otros_supervisores: mandos.sueltos.map(estadoConSuGente).sort(deMasAMenos),
-            sin_jefe: gente.filter(x => window.necesitaElegirJefe(x)).length,
-            personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar).sort((a, b) => b.sin_contestar - a.sin_contestar).slice(0, 40),
-            nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
+            ...g.datos,
+            supervisores_generales: mandos.generales.map(conSuGente).sort(deMasAMenosPendientes),
+            otros_supervisores: mandos.sueltos.map(conSuGente).sort(deMasAMenosPendientes)
         };
-        resumen.pendientes = resumen.encuestas_sin_contestar + (resumen.firmas ? resumen.firmas.faltan : 0) + resumen.por_calificar.total;
         return { mensaje_para_enviar: window.mensajeParaDepartamento(resumen), ...resumen };
+    },
+
+    async resumen_general() {
+        await window.prepararDatosDelAsistente();
+        const gente = window.todosLosEmpleadosData.filter(x => window.empleadoActivo(x));
+        const g = await estadoDelGrupo(gente, { deTodos: true });
+        const { rama, raices } = mandosDeLaPlanta(gente);
+        const esManager = (n) => /MANAGER/.test(puestoEnMayusculas(n.jefe));
+        // Un bloque por jefe: el que cuelga de otro (los Jr Manager del Sr) sale
+        // al mismo nivel, y dentro de cada uno quedan sólo sus supervisores
+        // generales. La cifra sigue siendo la de toda su rama.
+        const jefes = [];
+        const recorrer = (n) => {
+            jefes.push({ jefe: n.jefe, a_cargo: n.a_cargo.filter(x => !esManager(x)) });
+            n.a_cargo.filter(esManager).forEach(recorrer);
+        };
+        raices.filter(esManager).forEach(recorrer);
+        const conSuGente = (n) => g.estadoConSuGente(n, rama);
+        const esSr = (x) => /^SR/i.test(String(x.puesto).trim()) ? 1 : 0;
+        const deptos = [...new Set(gente.map(x => x.dept))];
+
+        const resumen = {
+            ...g.datos,
+            jefes: jefes.map(conSuGente).sort((a, b) => esSr(b) - esSr(a) || deMasAMenosPendientes(a, b)),
+            sin_jefe_inmediato: raices.filter(n => !esManager(n)).map(conSuGente).sort(deMasAMenosPendientes),
+            departamentos: deptos.map(d => ({ departamento: d, ...g.estadoDe(new Set(gente.filter(x => x.dept === d).map(x => String(x.id)))) })).sort(deMasAMenosPendientes)
+        };
+        return { mensaje_para_enviar: window.mensajeParaPlanta(resumen), ...resumen };
     },
 
     async historial_de_empleado(e) {

@@ -9013,6 +9013,17 @@ Las reglas para usarlo:
     el resultado y los pendientes de toda su rama; ahí ❌ es que hay pendientes,
     no que esté abajo de 80%. El desglose por encuesta se queda en el resultado
     de la herramienta.
+  - **El de toda la planta es `resumen_general`** (`window.mensajeParaPlanta`):
+    la cifra de la tarjeta de la empresa, los pendientes sumados y **un bloque
+    por jefe —los managers— con sus supervisores generales y 12T** como citas
+    (`mandosDeLaPlanta`); los que no tienen manager encima van en «Sin jefe
+    inmediato». Sin supervisores ni staff, que están en el de su departamento.
+    Un Jr Manager sale en su propio bloque aunque cuelgue del Sr, cuya cifra
+    incluye la de todos. **Las ramas cruzan departamentos**, así que la cifra de
+    un mando puede no ser la del resumen de su departamento, que cuenta sólo a su
+    gente de ahí. Los dos resúmenes salen del mismo cálculo (`estadoDelGrupo`);
+    el de la planta va con `deTodos`, que suma a quien contestó y ya no está en
+    el padrón, o no daría la cifra de la tarjeta.
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
     (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
     encuentra a «Munguia Reyes, Edgar Omar».
