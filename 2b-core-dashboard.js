@@ -1184,15 +1184,10 @@ window.cuerpoTarjetaEncuestas = (filas, esAdmin, topeRespuestas) => {
         porClave[clave].filas.push(f);
     });
 
-    // La más reciente primero, que es la que se acaba de lanzar y la que se
-    // viene a mirar: una clasificación que se repite cada mes acumula copias
-    // y la nueva quedaba la última. Lo dice el alta de la encuesta, y a igual
-    // alta el id, que también crece con el tiempo.
-    const reciente = (a, b) => {
-        const ta = Date.parse(a.ev.created_at) || 0;
-        const tb = Date.parse(b.ev.created_at) || 0;
-        return (tb - ta) || ((Number(b.ev.id) || 0) - (Number(a.ev.id) || 0));
-    };
+    // La más reciente primero: una clasificación que se repite cada mes acumula
+    // copias y la nueva quedaba la última. Va por la fecha de la encuesta y no
+    // por su alta, que un evento viejo se puede dar de alta hoy.
+    const reciente = (a, b) => window.porEncuestaMasReciente(a.ev, b.ev);
 
     // Dentro del grupo: administrando, la más reciente primero —ahí no hay
     // nada que urja de quien mira—, con lo que en el periodo elegido todavía
@@ -3289,7 +3284,7 @@ window.cargarEncuestasQueReviso = async (userId) => {
 
         // `frequency` es para el ritmo que dice cada renglón, como en la
         // tarjeta de las asignadas.
-        const campos = await window.camposConRevisores('id, title, category, frequency');
+        const campos = await window.camposConVigencia(await window.camposConRevisores('id, title, category, frequency, created_at'));
         const { data: encuestas, error } = await sb.from('evaluations')
             .select(campos)
             .eq('active', true);
@@ -3339,11 +3334,12 @@ window.cargarEncuestasQueReviso = async (userId) => {
         });
 
         // Dentro del grupo manda lo que más espera; entre grupos, el que más
-        // debe. Con el mismo número, por nombre, para que la tarjeta no baile
-        // de una carga a otra.
+        // debe. Con el mismo número, la encuesta más reciente primero y las
+        // clasificaciones por nombre, para que la tarjeta no baile de una
+        // carga a otra.
         grupos.forEach(g => {
             g.filas.sort((a, b) => b.porCalificar - a.porCalificar
-                || String(a.ev.title || '').localeCompare(String(b.ev.title || ''), 'es'));
+                || window.porEncuestaMasReciente(a.ev, b.ev));
             g.porCalificar = g.filas.reduce((n, f) => n + f.porCalificar, 0);
         });
         grupos.sort((a, b) => b.porCalificar - a.porCalificar
@@ -4542,8 +4538,7 @@ window.listaDeEncuestasDePersona = (filas, esYo) => {
         return ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
     };
     const peso = (f) => (!f.vencimiento.mostrar ? 2 : (f.vencimiento.vencida ? 0 : 1));
-    const reciente = (a, b) => ((Date.parse(b.ev.created_at) || 0) - (Date.parse(a.ev.created_at) || 0))
-        || ((Number(b.ev.id) || 0) - (Number(a.ev.id) || 0));
+    const reciente = (a, b) => window.porEncuestaMasReciente(a.ev, b.ev);
     const color = (p) => (p !== null && typeof window.getColorScore === 'function') ? window.getColorScore(p) : '#64748b';
     // Los estados hablan en segunda persona —«lo programa tu jefe»—, que de
     // otra persona no se entiende.

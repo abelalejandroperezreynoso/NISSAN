@@ -217,7 +217,7 @@ window.resultadoDePlantaEn = (referencia) => {
         // su cifra, la misma del renglón de la tarjeta.
         const encuestas = g.filas.map(f => ({
             id: String(f.ev.id), nombre: String(f.ev.title || 'Sin título').trim(), promedio: f.resumen.promedio,
-            alta: window.fechaDeLaFila(f.ev),
+            alta: window.fechaDeEncuesta(f.ev),
             contestaron: f.resumen.contestaron, total: f.resumen.total
         })).sort((a, b) => (b.promedio === null ? -1 : b.promedio) - (a.promedio === null ? -1 : a.promedio)
             || a.nombre.localeCompare(b.nombre, 'es'));
@@ -246,19 +246,6 @@ window.resultadoDePlantaEn = (referencia) => {
 // misma forma: la cifra, las respuestas, cuántas encuestas y las filas de la
 // columna del centro —las clasificaciones de la planta, o las encuestas de una
 // clasificación—. Una clasificación que en ese instante no existía da null.
-// Cuándo es una encuesta, para ordenar una serie de eventos: la fecha que
-// lleva el título entre paréntesis —la que le pone `tituloDeCopia`, que es la
-// del evento— y, sin ella, desde cuándo aplica. El alta no basta: la junta del
-// 1 de septiembre se dio de alta el 11 y se colaba encima de la del 8.
-window.fechaDeLaFila = (ev) => {
-    const m = String((ev && ev.title) || '').match(/\((\d{2})\/(\d{2})\/(\d{2})\)\s*$/);
-    if (m) {
-        const d = new Date(2000 + Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-        if (!isNaN(d)) return +d;
-    }
-    return +(window.inicioDeEncuesta(ev) || 0) || 0;
-};
-
 window.vistaDe = (r, clave) => {
     if (!r) return null;
     if (!clave) {

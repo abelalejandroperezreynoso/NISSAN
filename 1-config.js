@@ -20,7 +20,7 @@ window.TAMANO_PAGINA = 5;
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-21-13';
+window.VERSION_APP = '2026-12-21-14';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -3414,6 +3414,27 @@ window.inicioDeEncuesta = (ev) => {
     const alta = ev.created_at ? new Date(ev.created_at) : null;
     return (alta && !isNaN(alta)) ? alta : null;
 };
+
+// Cuándo es una encuesta, para ordenarlas: la fecha que lleva el título entre
+// paréntesis —la que le pone `tituloDeCopia`, que es la del evento— y, sin ella,
+// desde cuándo aplica. El alta no basta: la junta del 1 de septiembre se dio de
+// alta el 11 y se colaba encima de la del 8, y un incidente viejo pasado a
+// encuesta hoy salía el primero de su clasificación.
+window.fechaDeEncuesta = (ev) => {
+    const m = String((ev && ev.title) || '').match(/\((\d{2})\/(\d{2})\/(\d{2})\)\s*$/);
+    if (m) {
+        const d = new Date(2000 + Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        if (!isNaN(d)) return +d;
+    }
+    return +(window.inicioDeEncuesta(ev) || 0) || 0;
+};
+
+// Para un `.sort()` de encuestas: la más reciente primero. Dos del mismo día se
+// desempatan por el alta y después por el id, que también crece con el tiempo.
+window.porEncuestaMasReciente = (a, b) =>
+    (window.fechaDeEncuesta(b) - window.fechaDeEncuesta(a))
+    || ((Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0))
+    || ((Number(b.id) || 0) - (Number(a.id) || 0));
 
 // Lo mismo en 'YYYY-MM-DD', que es como el panel de pendientes fecha sus
 // tarjetas. Sin ninguna de las dos, hoy: esa fecha es de ordenar una lista y no

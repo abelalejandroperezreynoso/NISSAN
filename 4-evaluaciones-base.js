@@ -960,10 +960,9 @@ window.cargarVistaEvaluaciones = async () => {
         });
 
         // Dentro del grupo manda lo que urge; entre grupos, el que peor está.
-        // Con el mismo estado, por título —o la lista bailaría de una carga a
-        // otra—.
-        g.filas.sort((a, b) => (a.peso - b.peso)
-            || String(a.ev.title || '').localeCompare(String(b.ev.title || ''), 'es'));
+        // Con el mismo estado, la más reciente primero, igual que la tarjeta
+        // del inicio.
+        g.filas.sort((a, b) => (a.peso - b.peso) || window.porEncuestaMasReciente(a.ev, b.ev));
 
         g.pendientes = g.filas.filter(f => f.pendiente).length;
         g.porCalificar = g.filas.reduce((suma, f) => suma + f.porCalificar, 0);

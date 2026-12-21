@@ -5748,7 +5748,7 @@ Las reglas para usarlo:
   cada encuesta es un evento —una copia de la anterior con su fecha— y su cifra
   es la participación, así que ordenar por ella mezclaba las fechas. Cuándo es
   cada una lo dice **la fecha que lleva el título** entre paréntesis
-  (`window.fechaDeLaFila`, la de `tituloDeCopia`) y, sin ella,
+  (`window.fechaDeEncuesta`, la de `tituloDeCopia`) y, sin ella,
   `inicioDeEncuesta`: el alta no basta, que la junta del 1 de septiembre se dio
   de alta el 11 y se colaba encima de la del 8. Las que sí puntúan siguen de la
   mejor cifra a la peor.
@@ -7652,7 +7652,13 @@ Las reglas para usarlo:
   vencido primero, lo que aún tiene plazo después y lo que está al día al final;
   entre grupos, el que peor está, y con el mismo estado por nombre —o la tarjeta
   bailaría de una carga a otra—. A igual estado, **la encuesta más reciente
-  primero** (por `created_at`, y a igual alta por `id`).
+  primero**, con `window.porEncuestaMasReciente(a, b)` (en `1-config.js`), que
+  usan también la lista de la hoja de evaluaciones, «Encuestas que revisas» y la
+  hoja de una persona. Va
+  por **la fecha de la encuesta y no por su alta** (`window.fechaDeEncuesta`): la
+  que lleva el título entre paréntesis y, sin ella, `inicioDeEncuesta`; el alta
+  y el `id` sólo desempatan. Por el alta, un incidente de agosto pasado a
+  encuesta en diciembre salía el primero de su clasificación.
 
   **Administrando, dentro del grupo manda la más reciente y nada más**: ahí
   todos los renglones llevan el neutro, así que no hay urgencia que ordenar, y
