@@ -8955,7 +8955,7 @@ Las reglas para usarlo:
     al llamarlas: dibujan en la conversación una tarjeta con el cambio exacto
     (tabla, filtros, las filas que toca contadas antes y los valores nuevos) y
     esperan a que se pulse «Aplicar» o «Cancelar»
-    (`turno.contextoDeEscritura()`); sin esa tarjeta no escriben nunca.
+    (el `ctx` que da `turno.loteDeEscrituras()`); sin esa tarjeta no escriben nunca.
     Detener la respuesta cancela la que esté esperando.
 
     ```js
@@ -9002,9 +9002,31 @@ Las reglas para usarlo:
       abierta (`acceso_estado`), o con un PIN temporal si no. `hiring_date` es
       un dato de la ficha: para firmas y encuestas cuenta `created_at`, el día
       del alta.
-    - **Las de leer van a la vez y las que escriben, de una en una y detrás**,
-      cada una con su tarjeta. Después de escribir se tiran las cachés
-      (`despuesDeEscribir`): el panel, la plantilla y la tarjeta de encuestas.
+    - **Las de leer van a la vez; las que escriben, detrás, con todas sus
+      tarjetas juntas** (`turno.loteDeEscrituras(cuantas)`). Salían de una en
+      una —la siguiente no aparecía hasta terminar de escribir la anterior— y
+      pasar varios incidentes era quedarse esperando. Hoy se preparan de cuatro
+      en cuatro, salen en su orden y con dos o más va debajo la barra
+      **«Confirmar todo» / «Cancelar todo»**, que aparece con todas ya listas y
+      dice cuántas eliminan datos; cada tarjeta conserva sus dos botones. Las
+      instrucciones le piden al modelo hacer juntas las llamadas que no
+      dependan una de otra, y migrar en tandas de 15. Lo que hay que mantener:
+      - **Se escribe de uno en uno**, en el orden en que se confirmó: `confirmar`
+        no se cumple hasta que le toca su turno, y el turno lo suelta
+        `ctx.terminar()`, haya salido bien o no. Un fallo no detiene a los demás.
+      - **Una difusión que usa las fotos de su incidente va antes que él**
+        (`registro` y `usaFotosDe` en `confirmar`): «Confirmar todo» las
+        adelanta, el incidente no se deja confirmar mientras la otra espere, y si
+        la difusión falla el incidente no se migra, que se llevaría sus fotos.
+      - **Detener deja terminar la que se está escribiendo** y no empieza las
+        demás.
+      - **Lo comprobado al preparar pudo cambiar** con la tarjeta anterior: el
+        alta de una persona vuelve a mirar el número y el área nueva antes de
+        escribir.
+      - Después de escribir se tiran las cachés (`despuesDeEscribir`): el panel,
+        la plantilla y la tarjeta de encuestas, **una sola vez por tanda**
+        (`asistente.refrescos`), que esa tarjeta baja las respuestas de toda la
+        empresa. Por eso `migrarIncidenteAEncuesta` lleva `sinRefrescar`.
 
     Las instrucciones del modelo le piden escribir sólo cuando se le pida,
     consultar antes los ids y las columnas, preferir dar de baja y apagar antes

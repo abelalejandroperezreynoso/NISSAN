@@ -7870,6 +7870,25 @@ html.fondo-anclado body {
 .asistente-cambio.esta-aplicado .asistente-cambio-estado { color: #15803d; }
 .asistente-cambio.fallo .asistente-cambio-estado { color: #b42318; }
 .asistente-cambio.esta-cancelado { opacity: 0.7; }
+.asistente-cambio-botones[hidden] { display: none; }
+/* Varios cambios a la vez: la barra de «Confirmar todo», pegada abajo mientras
+   se recorren sus tarjetas. */
+.asistente-hueco:empty { display: none; }
+.asistente-hueco { margin-bottom: 6px; }
+.asistente-lote {
+    position: sticky;
+    bottom: -8px;
+    z-index: 1;
+    background: white;
+    border: 1px solid #ebe8e2;
+    border-radius: 24px;
+    padding: 14px 16px;
+    box-shadow: 0 6px 24px rgba(28, 28, 30, 0.16);
+}
+.asistente-lote[hidden] { display: none; }
+.asistente-lote-texto { text-align: center; font-size: 0.92rem; color: #6b6b6b; }
+.asistente-lote .asistente-cambio-botones { margin-top: 12px; }
+.asistente-lote .asistente-cambio-botones button { flex: 1; padding: 12px 8px; }
 
 .asistente-nota { font-size: 0.85rem; color: #64748b; }
 .asistente-nota.es-error { color: #b91c1c; }

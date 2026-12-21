@@ -159,6 +159,7 @@ Para cambiar datos:
 - Escribe sólo cuando el administrador lo pida. Si no queda claro qué quiere cambiar, pregunta antes.
 - Consulta primero los registros y sus columnas reales, y filtra por id siempre que puedas. No inventes ids ni nombres de columna.
 - Cada cambio se le enseña al administrador en una tarjeta y no se escribe hasta que pulsa «Confirmar»: no le pidas que confirme por escrito, la tarjeta ya lo hace. Si lo cancela, no insistas ni lo intentes de otra manera.
+- Si te piden varios cambios que no dependen uno de otro, haz todas las llamadas en el mismo turno: las tarjetas salen juntas y el administrador las confirma de una vez. No esperes a que termine una para pedir la siguiente.
 - Prefiere lo que tiene vuelta atrás: dar de baja a una persona (is_active = false) antes que borrarla, y apagar una encuesta (active = false) antes que borrarla con todo lo contestado.
 - Después de escribir, di lo que de verdad devolvió la herramienta (cuántas filas cambiaron), no lo que se esperaba. Si cambiaron menos de las esperadas, dilo.
 
@@ -173,7 +174,7 @@ Cómo funciona la aplicación:
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). Tú no puedes subir archivos ni abrir enlaces: el material (fotos, PDF, presentaciones) lo sube el administrador desde la hoja de la encuesta.
 - El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Una imagen pegada en la conversación no se guarda en ningún lado: si debe quedar como material de una encuesta, se sube desde su hoja.
-- El sistema de incidentes ya es obsoleto: hoy se cargan como encuestas de firma en una clasificación propia. Para pasar uno viejo a encuesta usa migrar_incidente_a_encuesta. «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación», «transfiérelo a encuesta» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Si el administrador no dice a cuál, consulta clasificaciones_de_encuestas y usa la de incidentes sin preguntar: llama a migrar_incidente_a_encuesta en el mismo turno, que su tarjeta dice la clasificación y no escribe nada hasta que la confirma. Pregunta sólo si no hay ninguna de incidentes o hay dos que podrían serlo. «El 1» o «el tercero» es el de tu última lista: usa su id y no lo vuelvas a preguntar. Busca antes el id del registro en incidents por su título o su fecha. Al migrar, sus fotos pasan al material, cada firma de alguien que sigue activo pasa como respuesta firmada con su fecha, las de gente dada de baja o que ya no está en la plantilla se eliminan, y el registro deja de salir en el listado de incidentes. Para migrar varios, uno por llamada, y las difusiones vinculadas a un incidente antes que el incidente: usan sus fotos.
+- El sistema de incidentes ya es obsoleto: hoy se cargan como encuestas de firma en una clasificación propia. Para pasar uno viejo a encuesta usa migrar_incidente_a_encuesta. «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación», «transfiérelo a encuesta» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Si el administrador no dice a cuál, consulta clasificaciones_de_encuestas y usa la de incidentes sin preguntar: llama a migrar_incidente_a_encuesta en el mismo turno, que su tarjeta dice la clasificación y no escribe nada hasta que la confirma. Pregunta sólo si no hay ninguna de incidentes o hay dos que podrían serlo. «El 1» o «el tercero» es el de tu última lista: usa su id y no lo vuelvas a preguntar. Busca antes el id del registro en incidents por su título o su fecha. Al migrar, sus fotos pasan al material, cada firma de alguien que sigue activo pasa como respuesta firmada con su fecha, las de gente dada de baja o que ya no está en la plantilla se eliminan, y el registro deja de salir en el listado de incidentes. Para migrar varios, uno por llamada pero con todas las llamadas juntas en el mismo turno (hasta 15), y las difusiones vinculadas a un incidente antes que el incidente: usan sus fotos. Si son más de 15, sigue con la siguiente tanda en cuanto termine la anterior, sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
 - Borrar un registro de incidentes con borrar_registros lo elimina por completo: sus firmas, sus fotos y los archivos de ambas en Storage, que es lo que libera espacio (cerca de 1 MB de firmas por registro). Los registros vinculados a él no se borran: se quedan sin vínculo. Las firmas no se borran sueltas.
 
@@ -339,7 +340,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'migrar_incidente_a_encuesta',
-        description: 'Propone convertir un registro de incidentes (incidente, difusión o capacitación) en una encuesta de firma de la clasificación elegida, copiando la forma de otra encuesta de esa clasificación (el modelo): sus fotos pasan al material, cada firma pasa como respuesta firmada con su fecha y el registro sale del listado de incidentes. No se escribe nada hasta que el administrador lo confirma en pantalla. Un registro por llamada.',
+        description: 'Propone convertir un registro de incidentes (incidente, difusión o capacitación) en una encuesta de firma de la clasificación elegida, copiando la forma de otra encuesta de esa clasificación (el modelo): sus fotos pasan al material, cada firma pasa como respuesta firmada con su fecha y el registro sale del listado de incidentes. No se escribe nada hasta que el administrador lo confirma en pantalla. Un registro por llamada; para varios, haz todas las llamadas en el mismo turno.',
         input_schema: {
             type: 'object',
             properties: {
@@ -1364,6 +1365,9 @@ window.EJECUTAR_HERRAMIENTA = {
               + (previa.pendientes ? ` · ${previa.pendientes} sin firmar quedarán pendientes` : '');
         const aprobado = await ctx.confirmar({
             accion: 'migrar', motivo: e.motivo,
+            // Una difusión puede tomar prestadas las fotos de su incidente: va
+            // antes que él (ver `loteDeEscrituras`).
+            registro: previa.inc.id, usaFotosDe: previa.inc.linked_incident_id || null,
             titulo: `Migrar «${previa.inc.title}» a encuesta`,
             campos: [
                 ['Registro', `${previa.tipo} · ${fecha}`],
@@ -1379,11 +1383,11 @@ window.EJECUTAR_HERRAMIENTA = {
                 + (d ? ` Las ${d === 1 ? 'de la persona' : d + ' de las personas'} que ya no ${d === 1 ? 'está' : 'están'} se borran con su imagen y no se pueden recuperar.` : '')
                 + (previa.vinculados ? ` ${previa.vinculados === 1 ? 'Un registro vinculado' : previa.vinculados + ' registros vinculados'} a éste se quedará${previa.vinculados === 1 ? '' : 'n'} sin vínculo y sin las fotos que tomaba${previa.vinculados === 1 ? '' : 'n'} de él: conviene migrarlo${previa.vinculados === 1 ? '' : 's'} antes.` : '')
         });
-        if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló. No se migró nada.' };
+        if (!aprobado) return { aprobado: false, resultado: ctx.porQueNo || 'El administrador canceló. No se migró nada.' };
 
-        const r = await window.migrarIncidenteAEncuesta(previa, (t) => window.pintarEstadoAsistente(true, t));
+        const r = await window.migrarIncidenteAEncuesta(previa, (t) => window.pintarEstadoAsistente(true, t), { sinRefrescar: true });
         ctx.resultado(r.ok, r.ok ? `Migrado · ${r.respuestas} firmas · ${r.fotos} fotos` : 'No se migró');
-        if (r.ok) despuesDeEscribir('evaluations');
+        if (r.ok) { despuesDeEscribir('evaluations'); despuesDeEscribir('incidents'); }
         return { aprobado: true, migrado: r.ok, encuesta_id: r.evaluationId || null, firmas: r.respuestas, fotos: r.fotos,
             firmas_eliminadas: r.ok ? (r.descartadas || 0) : 0, detalle: window.textoDeMigracion(r) };
     },
@@ -1626,8 +1630,15 @@ window.EJECUTAR_HERRAMIENTA = {
         if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló el alta. No se escribió nada.' };
 
         // Un área nueva se da de alta antes, que la ficha guarda su id.
+        // Con varias altas confirmadas juntas pudo crearla la anterior: se mira
+        // otra vez, o quedarían dos áreas con el mismo nombre.
         let areaId = area.id || null;
         if (area.nuevo) {
+            const { data: hay } = await sb.from('areas').select('id, nombre');
+            const ya = (hay || []).find(x => clave(x.nombre) === clave(area.valor));
+            if (ya) areaId = ya.id;
+        }
+        if (area.nuevo && !areaId) {
             const { data: a, error: errNueva } = await sb.from('areas').insert([{ nombre: area.valor }]).select('id');
             if (errNueva || !(a || []).length) {
                 const msg = errNueva ? errNueva.message : 'la base no la guardó';
@@ -1640,6 +1651,11 @@ window.EJECUTAR_HERRAMIENTA = {
         const fila = { employee_id: numero, name: nombre, department: depto.valor, puesto: puesto.valor,
             supervisor_id: jefe ? String(jefe.id) : null, area_id: areaId, hiring_date: fecha, is_active: true };
         if (listaEncargos.length) fila.encargos = listaEncargos;
+        const { data: repetido } = await sb.from('employees').select('name').eq('employee_id', numero).limit(1);
+        if ((repetido || []).length) {
+            ctx.resultado(false, 'Ese número ya existe');
+            return { error: `El número ${numero} ya es de ${repetido[0].name}: no se dio de alta.` };
+        }
         const { data, error } = await sb.from('employees').insert([fila]).select('employee_id, name');
         if (error || !(data || []).length) {
             const msg = error ? error.message : 'la base no guardó la fila';
@@ -1923,12 +1939,24 @@ function lineaDeFila(obj) {
 }
 
 // Lo escrito cambia lo que enseñan las demás pantallas.
+// Con varias escrituras seguidas se apuntan y se hacen una sola vez al final:
+// la tarjeta de encuestas vuelve a bajar las respuestas de la empresa entera, y
+// repetirlo por cada incidente migrado se comería la cuota de datos.
 function despuesDeEscribir(tabla) {
+    if (window.asistente.refrescos) { window.asistente.refrescos.add(tabla); return; }
+    refrescarTras([tabla]);
+}
+
+function refrescarTras(tablas) {
     if (window.invalidarCacheDashboard) window.invalidarCacheDashboard();
-    if (tabla === 'employees' && window.cargarDatosEmpleados) window.cargarDatosEmpleados();
-    if (['evaluations', 'evaluation_questions'].includes(tabla)) {
+    if (tablas.includes('employees') && window.cargarDatosEmpleados) window.cargarDatosEmpleados();
+    if (tablas.includes('evaluations') || tablas.includes('evaluation_questions')) {
         window.evalCache = null;
         if (window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
+    }
+    if (tablas.includes('incidents') && window.recargarListadoCompleto) {
+        const lista = document.getElementById('container-incidentes');
+        if (lista && lista.offsetParent !== null) window.recargarListadoCompleto();
     }
 }
 
@@ -2038,18 +2066,33 @@ window.preguntarAlAsistente = async (texto, imagenes = []) => {
             const usos = respuesta.content.filter(b => b.type === 'tool_use');
             window.pintarEstadoAsistente(true, 'Consultando datos…');
             const chips = usos.map(u => turno.herramienta(window.rotuloDeHerramienta(u.name, u.input)));
-            // Las de leer van a la vez; las que escriben, de una en una y
-            // detrás, cada una con su tarjeta: dos confirmaciones a la vez se
-            // leen mal, y lo que se lea en la misma vuelta ya está.
+            // Las de leer van a la vez. Las que escriben van detrás: sus
+            // tarjetas se preparan y salen todas juntas, y lo que se confirma
+            // se escribe de uno en uno (`loteDeEscrituras`).
             const resultados = new Array(usos.length);
             await Promise.all(usos.map(async (u, i) => {
                 if (!window.HERRAMIENTAS_QUE_ESCRIBEN.includes(u.name)) resultados[i] = await window.ejecutarHerramientaAsistente(u);
             }));
-            for (let i = 0; i < usos.length; i++) {
-                if (resultados[i]) continue;
-                resultados[i] = a.detenido
-                    ? { type: 'tool_result', tool_use_id: usos[i].id, content: 'Detenido por el administrador: no se escribió nada.', is_error: true }
-                    : await window.ejecutarHerramientaAsistente(usos[i], turno.contextoDeEscritura());
+            const escriben = usos.map((_, i) => i).filter(i => !resultados[i]);
+            if (escriben.length) {
+                const lote = turno.loteDeEscrituras(escriben.length);
+                a.refrescos = new Set();
+                try {
+                    await Promise.all(escriben.map(async (i) => {
+                        const ctx = lote.contexto();
+                        await ctx.empezar();
+                        const r = a.detenido
+                            ? { type: 'tool_result', tool_use_id: usos[i].id, content: 'Detenido por el administrador: no se escribió nada.', is_error: true }
+                            : await window.ejecutarHerramientaAsistente(usos[i], ctx);
+                        ctx.terminar(!r.is_error);
+                        resultados[i] = r;
+                    }));
+                } finally {
+                    lote.cerrar();
+                    const tablas = [...a.refrescos];
+                    a.refrescos = null;
+                    if (tablas.length) refrescarTras(tablas);
+                }
                 window.pintarEstadoAsistente(true, 'Consultando datos…');
             }
             resultados.forEach((r, i) => chips[i].terminar(!r.is_error));
@@ -2807,65 +2850,205 @@ window.nuevoTurnoAsistente = (apunte) => {
                 }
             };
         },
-        // La tarjeta de un cambio: dice exactamente qué se va a escribir y no
-        // deja que pase nada hasta que se pulse «Confirmar». Devuelve lo que
-        // necesita la herramienta: `confirmar` (una promesa con la decisión) y
-        // `resultado`, que escribe en la tarjeta lo que de verdad quedó.
-        contextoDeEscritura() {
-            let tarjeta = null;
-            let parte = null;
-            return {
-                confirmar(p) {
-                    const esc = window.sanitizeForHTML;
-                    parte = apuntar({ tipo: 'cambio', titulo: p.titulo, campos: (p.campos || []).filter(Boolean).map(c => [c[0], c[1] == null ? '' : String(c[1])]),
-                        filas: (p.filas || []).map(String), resto: p.resto || 0, nota: p.nota || '', estado: 'Esperando confirmación' });
-                    tarjeta = document.createElement('div');
-                    tarjeta.className = 'asistente-cambio' + (p.accion === 'borrar' ? ' es-borrado' : '');
-                    // Una ficha: el título, y debajo cada dato como «Rótulo: valor»,
-                    // que es como se lee de un vistazo qué se va a escribir.
-                    const campos = (p.campos || []).filter(c => c && c[1] !== undefined && c[1] !== null && c[1] !== '')
-                        .map(([r, v]) => `<div class="asistente-cambio-campo"><span class="asistente-cambio-campo-rotulo">${esc(r)}:</span> <span class="asistente-cambio-campo-valor">${esc(String(v))}</span></div>`).join('');
-                    const lista = (p.filas || []).map(f => `<li>${esc(f)}</li>`).join('')
-                        + (p.resto > 0 ? `<li class="asistente-cambio-resto">y ${p.resto} más</li>` : '');
-                    tarjeta.innerHTML = `
-                        <div class="asistente-cambio-titulo">${esc(p.titulo)}</div>
-                        ${campos ? `<div class="asistente-cambio-campos">${campos}</div>` : ''}
-                        ${lista ? `<ul class="asistente-cambio-lista">${lista}</ul>` : ''}
-                        ${p.nota ? `<div class="asistente-cambio-nota">${esc(p.nota)}</div>` : ''}
-                        <div class="asistente-cambio-botones">
-                            <button type="button" class="asistente-cambio-cancelar">Cancelar</button>
-                            <button type="button" class="asistente-cambio-aplicar">${p.accion === 'borrar' ? 'Eliminar' : 'Confirmar'}</button>
-                        </div>
-                        <div class="asistente-cambio-estado" hidden></div>`;
-                    nodo.appendChild(tarjeta);
-                    bajarAlFinal();
-                    window.pintarEstadoAsistente(true, 'Esperando tu confirmación…');
-                    const a = window.asistente;
-                    return new Promise(resolve => {
-                        const decidir = (si) => {
-                            a.confirmaciones = a.confirmaciones.filter(r => r !== decidir);
-                            tarjeta.querySelector('.asistente-cambio-botones').remove();
-                            const estado = tarjeta.querySelector('.asistente-cambio-estado');
-                            estado.hidden = false;
-                            estado.textContent = si ? 'Aplicando…' : 'Cancelado';
-                            parte.estado = si ? 'Confirmado' : 'Cancelado';
-                            if (!si) tarjeta.classList.add('esta-cancelado');
-                            window.pintarEstadoAsistente(true, si ? 'Escribiendo en la base…' : 'Pensando…');
-                            resolve(si);
-                        };
-                        a.confirmaciones.push(decidir);
-                        tarjeta.querySelector('.asistente-cambio-cancelar').onclick = () => decidir(false);
-                        tarjeta.querySelector('.asistente-cambio-aplicar').onclick = () => decidir(true);
-                    });
-                },
-                resultado(ok, texto) {
-                    if (!tarjeta) return;
-                    if (parte) parte.estado = (ok ? 'Hecho: ' : 'Falló: ') + texto;
-                    const estado = tarjeta.querySelector('.asistente-cambio-estado');
-                    if (estado) { estado.hidden = false; estado.textContent = texto; }
-                    tarjeta.classList.add(ok ? 'esta-aplicado' : 'fallo');
+        // Los cambios que pide el modelo en una misma vuelta. Las tarjetas se
+        // preparan a la vez (de cuatro en cuatro, que cada una consulta la base)
+        // y salen todas juntas y en su orden; con dos o más, debajo va la barra
+        // de «Confirmar todo». Lo confirmado se escribe **de uno en uno**, en el
+        // orden en que se confirmó: `cola` es el turno de cada quien.
+        loteDeEscrituras(cuantas) {
+            const a = window.asistente;
+            const tarjetas = [];            // { p, pendiente, decidir }
+            const sinFotos = new Set();     // registros de los que dependía algo que falló
+            let cola = Promise.resolve();
+            let listas = 0, aprobadas = 0, hechas = 0;
+            let libres = 4;
+            const esperanHueco = [];
+            const pendientes = () => tarjetas.filter(t => t.pendiente);
+
+            let barra = null;
+            if (cuantas > 1) {
+                barra = document.createElement('div');
+                barra.className = 'asistente-lote';
+                barra.innerHTML = `<div class="asistente-lote-texto"></div>
+                    <div class="asistente-cambio-botones">
+                        <button type="button" class="asistente-cambio-cancelar">Cancelar todo</button>
+                        <button type="button" class="asistente-cambio-aplicar">Confirmar todo</button>
+                    </div>`;
+                barra.querySelector('.asistente-cambio-cancelar').onclick = () => pendientes().forEach(t => t.decidir(false));
+                // Primero lo que toma fotos de otro registro, que al migrarse
+                // ése se las lleva.
+                barra.querySelector('.asistente-cambio-aplicar').onclick = () => {
+                    const p = pendientes();
+                    [...p.filter(t => t.p.usaFotosDe), ...p.filter(t => !t.p.usaFotosDe)].forEach(t => t.decidir(true));
+                };
+            }
+            const pintar = () => {
+                const quedan = pendientes().length;
+                if (!aprobadas || hechas >= aprobadas) {
+                    window.pintarEstadoAsistente(true, quedan ? 'Esperando tu confirmación…' : (listas < cuantas ? 'Preparando los cambios…' : 'Pensando…'));
                 }
+                if (!barra) return;
+                const preparando = listas < cuantas;
+                const borran = pendientes().filter(t => t.p.accion === 'borrar').length;
+                const partes = [];
+                if (preparando) partes.push(`Preparando las tarjetas… ${listas} de ${cuantas}`);
+                else if (quedan) partes.push(`${quedan} por confirmar${borran ? ` · ${borran === quedan ? 'eliminan datos' : borran + (borran === 1 ? ' elimina' : ' eliminan') + ' datos'}` : ''}`);
+                if (aprobadas) partes.push(hechas < aprobadas ? `Aplicando ${hechas + 1} de ${aprobadas}` : `${hechas} de ${aprobadas} terminados`);
+                barra.querySelector('.asistente-lote-texto').textContent = partes.join(' · ');
+                barra.querySelector('.asistente-cambio-botones').hidden = preparando || quedan < 2;
+                barra.hidden = !partes.length || (!preparando && !aprobadas && quedan < 2);
             };
+            // Una tarjeta más preparada (o descartada antes de salir).
+            const lista = () => {
+                listas++;
+                libres++;
+                if (esperanHueco.length) esperanHueco.shift()();
+                pintar();
+                // Al salir todas se va a la primera, que es por donde se empieza
+                // a leer: la barra se queda pegada abajo.
+                const cont = document.getElementById('asistente-mensajes');
+                const primera = nodo.querySelector('.asistente-cambio .asistente-cambio-botones');
+                if (cuantas > 1 && listas === cuantas && cont && primera && !aprobadas) {
+                    cont.scrollTop += primera.closest('.asistente-cambio').getBoundingClientRect().top - cont.getBoundingClientRect().top - 90;
+                } else if (cuantas === 1) bajarAlFinal();
+            };
+            const contexto = () => {
+                const hueco = document.createElement('div');
+                hueco.className = 'asistente-hueco';
+                nodo.appendChild(hueco);
+                if (barra) nodo.appendChild(barra);
+                return contextoDeEscritura(hueco, {
+                    async empezar() {
+                        if (libres <= 0) await new Promise(r => esperanHueco.push(r));
+                        libres--;
+                    },
+                    lista,
+                    apuntarTarjeta(t) { tarjetas.push(t); },
+                    // La que tiene que confirmarse antes que ésta, si la hay.
+                    antesQue: (p) => p.registro ? pendientes().find(t => t.p.usaFotosDe && String(t.p.usaFotosDe) === String(p.registro)) : null,
+                    perdioFotos: (p) => !!p.registro && sinFotos.has(String(p.registro)),
+                    pedirTurno() {
+                        aprobadas++;
+                        const anterior = cola;
+                        let soltar;
+                        cola = new Promise(r => { soltar = r; });
+                        return { anterior, soltar };
+                    },
+                    acabada(p, ok) { hechas++; if (!ok && p.usaFotosDe) sinFotos.add(String(p.usaFotosDe)); pintar(); },
+                    pintar
+                });
+            };
+            pintar();
+            bajarAlFinal();
+            return { contexto, cerrar() { if (barra) barra.remove(); } };
+
+            // La tarjeta de un cambio: dice exactamente qué se va a escribir y no
+            // deja que pase nada hasta que se pulse «Confirmar». Devuelve lo que
+            // necesita la herramienta: `confirmar` (una promesa con la decisión,
+            // que se cumple cuando le toca el turno de escribir) y `resultado`,
+            // que escribe en la tarjeta lo que de verdad quedó.
+            function contextoDeEscritura(hueco, lote) {
+                let tarjeta = null, parte = null, datos = null, turnoMio = null;
+                let preparada = false, escrito = false;
+                const yaLista = () => { if (!preparada) { preparada = true; lote.lista(); } };
+                const decirEstado = (texto) => {
+                    const estado = tarjeta.querySelector('.asistente-cambio-estado');
+                    estado.hidden = false;
+                    estado.textContent = texto;
+                };
+                const ctx = {
+                    porQueNo: '',
+                    empezar: lote.empezar,
+                    confirmar(p) {
+                        if (a.detenido) { ctx.porQueNo = 'Detenido por el administrador: no se escribió nada.'; return Promise.resolve(false); }
+                        const esc = window.sanitizeForHTML;
+                        datos = p;
+                        parte = apuntar({ tipo: 'cambio', titulo: p.titulo, campos: (p.campos || []).filter(Boolean).map(c => [c[0], c[1] == null ? '' : String(c[1])]),
+                            filas: (p.filas || []).map(String), resto: p.resto || 0, nota: p.nota || '', estado: 'Esperando confirmación' });
+                        tarjeta = document.createElement('div');
+                        tarjeta.className = 'asistente-cambio' + (p.accion === 'borrar' ? ' es-borrado' : '');
+                        // Una ficha: el título, y debajo cada dato como «Rótulo: valor»,
+                        // que es como se lee de un vistazo qué se va a escribir.
+                        const campos = (p.campos || []).filter(c => c && c[1] !== undefined && c[1] !== null && c[1] !== '')
+                            .map(([r, v]) => `<div class="asistente-cambio-campo"><span class="asistente-cambio-campo-rotulo">${esc(r)}:</span> <span class="asistente-cambio-campo-valor">${esc(String(v))}</span></div>`).join('');
+                        const filas = (p.filas || []).map(f => `<li>${esc(f)}</li>`).join('')
+                            + (p.resto > 0 ? `<li class="asistente-cambio-resto">y ${p.resto} más</li>` : '');
+                        tarjeta.innerHTML = `
+                            <div class="asistente-cambio-titulo">${esc(p.titulo)}</div>
+                            ${campos ? `<div class="asistente-cambio-campos">${campos}</div>` : ''}
+                            ${filas ? `<ul class="asistente-cambio-lista">${filas}</ul>` : ''}
+                            ${p.nota ? `<div class="asistente-cambio-nota">${esc(p.nota)}</div>` : ''}
+                            <div class="asistente-cambio-botones">
+                                <button type="button" class="asistente-cambio-cancelar">Cancelar</button>
+                                <button type="button" class="asistente-cambio-aplicar">${p.accion === 'borrar' ? 'Eliminar' : 'Confirmar'}</button>
+                            </div>
+                            <div class="asistente-cambio-estado" hidden></div>`;
+                        hueco.appendChild(tarjeta);
+                        return new Promise(resolve => {
+                            const yo = { p, pendiente: true, decidir: null };
+                            const quitarAviso = () => { a.confirmaciones = a.confirmaciones.filter(r => r !== yo.decidir); };
+                            yo.decidir = (si) => {
+                                if (!yo.pendiente) return;
+                                const antes = si ? lote.antesQue(p) : null;
+                                if (antes) { decirEstado(`Decide antes «${antes.p.titulo}»: usa las fotos de este registro.`); return; }
+                                yo.pendiente = false;
+                                quitarAviso();
+                                tarjeta.querySelector('.asistente-cambio-botones').remove();
+                                parte.estado = si ? 'Confirmado' : 'Cancelado';
+                                decirEstado(si ? 'En espera de su turno…' : 'Cancelado');
+                                if (!si) {
+                                    tarjeta.classList.add('esta-cancelado');
+                                    lote.pintar();
+                                    resolve(false);
+                                    return;
+                                }
+                                turnoMio = lote.pedirTurno();
+                                lote.pintar();
+                                turnoMio.anterior.then(() => {
+                                    // Se detuvo mientras esperaba, o falló algo que
+                                    // necesitaba las fotos que éste se llevaría.
+                                    if (a.detenido) ctx.porQueNo = 'Detenido por el administrador: no se escribió nada.';
+                                    else if (lote.perdioFotos(p)) ctx.porQueNo = 'No se migró: falló un registro vinculado que usa sus fotos, y se habrían perdido. Hay que resolver antes ése.';
+                                    if (ctx.porQueNo) {
+                                        parte.estado = ctx.porQueNo;
+                                        decirEstado(a.detenido ? 'No se aplicó: se detuvo' : 'No se migró: falló un registro que usa sus fotos');
+                                        tarjeta.classList.add('esta-cancelado');
+                                        escrito = true;
+                                        resolve(false);
+                                        return;
+                                    }
+                                    decirEstado('Aplicando…');
+                                    lote.pintar();
+                                    window.pintarEstadoAsistente(true, 'Escribiendo en la base…');
+                                    resolve(true);
+                                });
+                            };
+                            lote.apuntarTarjeta(yo);
+                            a.confirmaciones.push(yo.decidir);
+                            tarjeta.querySelector('.asistente-cambio-cancelar').onclick = () => yo.decidir(false);
+                            tarjeta.querySelector('.asistente-cambio-aplicar').onclick = () => yo.decidir(true);
+                            yaLista();
+                        });
+                    },
+                    resultado(ok, texto) {
+                        if (!tarjeta) return;
+                        escrito = true;
+                        ctx.fallo = !ok;
+                        parte.estado = (ok ? 'Hecho: ' : 'Falló: ') + texto;
+                        decirEstado(texto);
+                        tarjeta.classList.add(ok ? 'esta-aplicado' : 'fallo');
+                    },
+                    // Al acabar la herramienta, haya escrito o no: suelta el turno.
+                    terminar(ok) {
+                        yaLista();
+                        if (!turnoMio) return;
+                        if (!escrito) ctx.resultado(ok, ok ? 'Hecho' : 'No se aplicó');
+                        lote.acabada(datos, ok && !ctx.fallo && !ctx.porQueNo);
+                        turnoMio.soltar();
+                    }
+                };
+                return ctx;
+            }
         },
         nota(texto, esError) {
             apuntar({ tipo: 'nota', texto, error: !!esError });

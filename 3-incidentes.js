@@ -1124,7 +1124,9 @@ window.previaDeMigracion = async (id, clasificacion, modeloId) => {
         urls, fila, titulo, fecha: fechaValida ? fecha : null, padron, pendientes, vinculados: vinculados || 0 };
 };
 
-window.migrarIncidenteAEncuesta = async (previa, avisar) => {
+// `sinRefrescar`: quien migra varios seguidos rehace las pantallas una sola vez,
+// al terminar el último.
+window.migrarIncidenteAEncuesta = async (previa, avisar, { sinRefrescar } = {}) => {
     const decir = (t) => { try { if (avisar) avisar(t); } catch (e) { /* sólo informa */ } };
     const r = { ok: false, titulo: previa.titulo, respuestas: 0, fotos: 0, avisos: [] };
     const creado = { evId: null, archivos: [] };
@@ -1218,7 +1220,7 @@ window.migrarIncidenteAEncuesta = async (previa, avisar) => {
         }
     }
 
-    if (r.ok) {
+    if (r.ok && !sinRefrescar) {
         if (window.invalidarCacheDashboard) window.invalidarCacheDashboard();
         window.evalCache = null;
         if (window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
