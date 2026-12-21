@@ -1605,7 +1605,9 @@ Las reglas para usarlo:
     rutas de las firmas se sacan de `signature_data`; listar la carpeta sólo
     suma lo que se dejó atrás antes —borrar una firma suelta se lleva la fila y
     no el archivo—. Todo paginado de mil en mil.
-  - **Sólo se borra lo de su carpeta** (`signatures/<id>/`, `gallery/<id>/`).
+  - **Sólo se borra lo suyo** (`signatures/<id>/`, `gallery/<id>/` y, en los
+    registros más viejos, la foto suelta `migrated/<id>_….jpg`, que durante un
+    tiempo se quedaba atrás).
     Una difusión sin fotos propias guarda en `image_url` la primera foto del
     registro al que está vinculada, y borrarla dejaría a aquél sin foto.
   - **Antes de tocar nada se prueba que Storage deje borrar**

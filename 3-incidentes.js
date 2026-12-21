@@ -830,6 +830,10 @@ window.eliminarIncidenteCompleto = async (id, avisar, opciones = {}) => {
         archivosPedidos: 0, archivosPendientes: [], vinculadosDesligados: 0, avisos: [] };
     const bF = window.BUCKET_FIRMAS_INCIDENTES, bI = window.BUCKET_IMAGENES_INCIDENTES;
     const carpetaFirmas = `signatures/${id}/`, carpetaFotos = `gallery/${id}/`;
+    // Las fotos de los registros más viejos no están en su carpeta sino sueltas
+    // en `migrated/`, con el id del registro al principio del nombre.
+    const fotoSuelta = `migrated/${id}_`;
+    const esFotoSuya = (p) => p.startsWith(carpetaFotos) || p.startsWith(fotoSuelta);
 
     try {
         decir('Buscando sus archivos…');
@@ -843,9 +847,9 @@ window.eliminarIncidenteCompleto = async (id, avisar, opciones = {}) => {
 
         const rutasFirmas = new Set(), rutasFotos = new Set();
         firmas.forEach(f => { const p = window.rutaDeArchivoIncidente(f.signature_data, bF); if (p.startsWith(carpetaFirmas)) rutasFirmas.add(p); });
-        fotos.forEach(f => { const p = window.rutaDeArchivoIncidente(f.image_url, bI); if (p.startsWith(carpetaFotos)) rutasFotos.add(p); });
+        fotos.forEach(f => { const p = window.rutaDeArchivoIncidente(f.image_url, bI); if (esFotoSuya(p)) rutasFotos.add(p); });
         const portada = window.rutaDeArchivoIncidente(inc.image_url, bI);
-        if (portada.startsWith(carpetaFotos)) rutasFotos.add(portada);
+        if (esFotoSuya(portada)) rutasFotos.add(portada);
         // Lo que se dejó atrás antes —una firma borrada de una en una se lleva
         // la fila y no el archivo— sólo se encuentra listando la carpeta.
         (await window.archivosDeCarpeta(bF, carpetaFirmas.slice(0, -1))).forEach(p => rutasFirmas.add(p));
@@ -899,13 +903,15 @@ window.eliminarIncidenteCompleto = async (id, avisar, opciones = {}) => {
         const { data: vinc } = await sb.from('incidents').select('id, image_url').eq('linked_incident_id', id);
         for (const v of (vinc || [])) {
             const cambios = { linked_incident_id: null };
-            if (window.rutaDeArchivoIncidente(v.image_url, bI).startsWith(carpetaFotos)) cambios.image_url = null;
+            if (esFotoSuya(window.rutaDeArchivoIncidente(v.image_url, bI))) cambios.image_url = null;
             const { data } = await sb.from('incidents').update(cambios).eq('id', v.id).select('id');
             r.vinculadosDesligados += (data || []).length;
         }
         // Y los que ya no lo apuntan pero siguen con su foto (la base pudo
         // poner el vínculo a null por su cuenta).
-        await sb.from('incidents').update({ image_url: null }).like('image_url', `%/${bI}/${carpetaFotos}%`);
+        for (const inicio of [carpetaFotos, fotoSuelta]) {
+            await sb.from('incidents').update({ image_url: null }).like('image_url', `%/${bI}/${inicio}%`);
+        }
 
         // Los archivos, de cien en cien, contando lo que de verdad se fue: una
         // política que no deje borrar no da error, sólo devuelve una lista vacía.
