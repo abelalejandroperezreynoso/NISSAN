@@ -7837,6 +7837,31 @@ html.fondo-anclado body {
 .asistente-consulta.esta-consultando::before { background: #d97757; animation: asistente-latido 1s ease-in-out infinite; }
 .asistente-consulta.fallo::before { background: #ef4444; }
 
+/* Un texto para mandárselo a alguien: el bloque ```mensaje del asistente. Los
+   botones no salen mientras se escribe, que copiarían un mensaje a medias. */
+.asistente-mensaje {
+    background: white;
+    border-radius: 20px;
+    padding: 16px;
+    margin: 0 0 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+.asistente-mensaje-rotulo { font-size: 0.8rem; color: #6b7280; margin-bottom: 8px; }
+.asistente-mensaje-texto { white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.45; }
+.asistente-mensaje-botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.asistente-turno.esta-escribiendo .asistente-mensaje-botones { display: none; }
+.asistente-mensaje-botones button {
+    border-radius: 999px;
+    padding: 11px 22px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    background: white;
+    border: 1.5px solid #d6d3cc;
+    color: #1c1c1e;
+}
+.asistente-mensaje-botones .es-principal { background: #3a3a3a; border-color: #3a3a3a; color: white; }
+
 /* La tarjeta de un cambio que propone el asistente: una ficha con el título y
    cada dato como «Rótulo: valor», y los dos botones a la derecha. Nada se
    escribe sin el «Confirmar». */

@@ -179,6 +179,13 @@ Cómo funciona la aplicación:
 
 ${window.catalogoDeTiposParaAsistente()}
 
+Cuando pidan el resumen, el detalle o los pendientes de una persona (casi siempre es para mandárselo):
+- Búscala con buscar_empleados: el nombre completo en texto y, si lo dijeron, el departamento. Si sale una sola persona, es ésa: sigue sin preguntar y di su nombre completo. Si salen varias, pregunta cuál con sus nombres y departamentos.
+- Llama a resumen_de_persona y contesta con dos cosas: primero una o dos frases para el administrador (quién es, cuántos pendientes tiene y qué es lo más urgente), y después el mensaje para esa persona.
+- El mensaje va en un bloque que empieza con una línea \`\`\`mensaje y termina con una línea \`\`\`; la pantalla lo enseña en una tarjeta con botones para copiarlo y compartirlo. Copia mensaje_para_enviar tal cual, sin cambiar cifras, fechas ni nombres. Sólo cámbialo si el administrador pide otro tono, más corto o quitar algo; entonces devuelve el mensaje entero otra vez en su bloque.
+- Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
+- Usa ese mismo bloque para cualquier otro texto que te pidan redactar para enviarlo a alguien. Tú no puedes enviarlo: lo copia o comparte el administrador.
+
 Cómo responder (se lee en un teléfono de unos 375 px de ancho):
 - Corto y al grano, como un analista: primero la respuesta en una o dos frases, después el detalle que importe (quién falta, qué departamento va peor, qué pregunta baja el resultado).
 - Habla con las palabras de la pantalla, no con las de la base: «las preguntas», no evaluation_questions; «Rango numérico», no range; «por calificar», no review_status. No enseñes nombres de tablas, de columnas ni valores internos, ni ids, salvo que te los pidan.
@@ -246,7 +253,7 @@ window.HERRAMIENTAS_ASISTENTE = [
         input_schema: {
             type: 'object',
             properties: {
-                texto: { type: 'string', description: 'Parte del nombre o el número de empleado.' },
+                texto: { type: 'string', description: 'El nombre o el número de empleado. Vale una parte del nombre, en cualquier orden y aunque esté mal escrito («Omar Mungia»): mándalo completo, no palabra por palabra.' },
                 departamento: { type: 'string' },
                 puesto: { type: 'string' },
                 incluir_bajas: { type: 'boolean', description: 'También la gente dada de baja. Por defecto, no.' }
@@ -255,8 +262,18 @@ window.HERRAMIENTAS_ASISTENTE = [
         }
     },
     {
+        name: 'resumen_de_persona',
+        description: 'Cómo va una persona hoy, con las reglas de su propio panel: qué encuestas le faltan y desde cuándo, qué registros no ha firmado, qué respuestas esperan su calificación, qué le falta a su equipo directo, sus resultados bajos con las preguntas que los bajaron, y un mensaje ya redactado para mandárselo (mensaje_para_enviar). Úsala siempre que pidan el resumen, el detalle, los pendientes o el estado de alguien.',
+        input_schema: {
+            type: 'object',
+            properties: { empleado_id: { type: 'string', description: 'El employee_id; búscalo antes con buscar_empleados.' } },
+            required: ['empleado_id'],
+            additionalProperties: false
+        }
+    },
+    {
         name: 'historial_de_empleado',
-        description: 'Las respuestas más recientes de una persona: encuesta, fecha, estado de revisión y puntaje.',
+        description: 'Las respuestas más recientes de una persona: encuesta, fecha, estado de revisión y puntaje. Dice lo que ya contestó, no lo que le falta: para saber cómo va usa resumen_de_persona.',
         input_schema: {
             type: 'object',
             properties: {
@@ -474,6 +491,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         }
         case 'panorama_de_encuestas': return 'Comparó las encuestas activas' + (e.clasificacion ? ` de ${e.clasificacion}` : '');
         case 'buscar_empleados': return 'Buscó en la plantilla' + (e.texto ? ` «${e.texto}»` : '');
+        case 'resumen_de_persona': return 'Revisó cómo va ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'historial_de_empleado': return 'Revisó el historial de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'consultar_tabla': return (e.contar ? 'Contó ' : 'Consultó ') + tabla;
         case 'clasificaciones_de_encuestas': return 'Revisó las clasificaciones';
@@ -527,6 +545,235 @@ const referenciaDeFecha = (fecha) => {
 const periodoEnTexto = (ev, referencia) => {
     const p = window.periodoDeEncuesta(ev, referencia);
     return { nombre: p.nombre, desde: p.inicio && p.inicio.getTime() > 0 ? diaDe(p.inicio) : null, hasta: p.fin ? diaDe(new Date(p.fin.getTime() - 1)) : null };
+};
+
+// A una persona se la nombra como se habla —«Omar Mungia»—, y la plantilla la
+// guarda como «Munguia Reyes, Edgar Omar». Por eso se busca palabra por
+// palabra y en cualquier orden; y sólo si así no sale nadie, se perdona una
+// letra de más, de menos o cambiada (dos en las palabras largas).
+const distanciaDeLetras = (a, b) => {
+    let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const nueva = [i];
+        for (let j = 1; j <= b.length; j++) {
+            nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        fila = nueva;
+    }
+    return fila[b.length];
+};
+const palabrasDeNombre = (t) => sinAcentos(t).split(/[^a-z0-9]+/).filter(p => p && !/^(de|del|la|las|los|y)$/.test(p));
+function buscarPorNombre(gente, texto) {
+    const buscadas = palabrasDeNombre(texto);
+    if (!buscadas.length) return { lista: gente, aproximada: false };
+    const numero = String(texto).trim();
+    const exactas = gente.filter(emp => {
+        if (String(emp.id) === numero) return true;
+        const suyas = palabrasDeNombre(emp.name);
+        return buscadas.every(b => suyas.some(p => p.includes(b)));
+    });
+    if (exactas.length) return { lista: exactas, aproximada: false };
+    const seParece = (b, p) => p.startsWith(b) || (b.length >= 4 && distanciaDeLetras(b, p) <= (b.length >= 8 ? 2 : 1));
+    const parecidas = gente.filter(emp => {
+        const suyas = palabrasDeNombre(emp.name);
+        return buscadas.every(b => suyas.some(p => seParece(b, p)));
+    });
+    return { lista: parecidas, aproximada: parecidas.length > 0 };
+}
+
+// --- EL RESUMEN DE UNA PERSONA ---
+// Qué le falta y cómo va, con las reglas de su propio panel, y el mensaje ya
+// escrito para mandárselo. El mensaje lo arma el código y no el modelo: son las
+// cifras de alguien y salen hacia esa persona, así que no se redactan de memoria.
+
+const MESES_DE_MENSAJE = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const diaDeMensaje = (f) => {
+    const d = new Date(f);
+    if (!f || isNaN(d)) return '';
+    return `${d.getDate()} ${MESES_DE_MENSAJE[d.getMonth()]}` + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '');
+};
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// «Munguia Reyes, Edgar Omar» y «Ruiz Gil Juan Carlos»: con coma, lo de detrás;
+// sin ella, lo que sigue a los dos apellidos.
+const nombreDePila = (nombre) => {
+    const t = String(nombre || '').trim();
+    if (t.includes(',')) return t.split(',').slice(1).join(' ').trim() || t;
+    const partes = t.split(/\s+/).filter(x => !/^(de|del|la|las|los|y)$/i.test(x));
+    return partes.length >= 3 ? partes.slice(2).join(' ') : t;
+};
+
+// Por qué está pendiente una encuesta, dicho a quien la tiene que contestar.
+const motivoDePendiente = (v) => {
+    const partes = [];
+    const racha = v.periodosOmitidos > 0 && window.textoOmisiones ? window.textoOmisiones(v.frecuencia, v.periodosOmitidos) : '';
+    const vence = v.diasFaltantes <= 0 ? 'vence hoy' : (v.diasFaltantes === 1 ? 'vence mañana' : `vence en ${v.diasFaltantes} días`);
+    switch (v.tipoAviso) {
+        case 'nunca': partes.push(racha || 'sin contestar'); break;
+        case 'vencida': partes.push(racha || 'vencida'); break;
+        case 'mal_revisada': partes.push('quedó mal revisada, hay que volver a contestarla'); break;
+        case 'anulada': partes.push('se anuló tu respuesta, hay que volver a contestarla'); break;
+        case 'relanzada': partes.push('se volvió a pedir'); break;
+        case 'reintento': partes.push(`sacaste ${Math.round(v.reintento.puntaje)}% y el mínimo es ${window.UMBRAL_CERTIFICACION}%, hay que repetirla`
+            + (v.vencida ? ` (el plazo venció el ${diaDeMensaje(v.reintento.vence)})` : ` antes del ${diaDeMensaje(v.reintento.vence)}`)); break;
+        default: partes.push(`falta la de este periodo, ${vence}`);
+    }
+    if (v.ultimaFecha) partes.push(`última vez: ${diaDeMensaje(v.ultimaFecha)}`);
+    return partes.join(' · ');
+};
+
+// PostgREST corta en mil filas sin avisar, y con una respuesta de menos una
+// encuesta contestada saldría como pendiente.
+const todasLasPaginas = async (armar) => {
+    const filas = [];
+    for (let desde = 0; ; desde += 1000) {
+        const { data, error } = await armar().order('id', { ascending: false }).range(desde, desde + 999);
+        if (error) throw new Error(error.message);
+        filas.push(...(data || []));
+        if (!data || data.length < 1000) return filas;
+    }
+};
+
+// Los registros de incidentes que le faltan por firmar, con su nombre. null si
+// no se pudo saber, que no es lo mismo que ninguno.
+const registrosSinFirmar = async (emp) => {
+    if (window.esPuestoExentoDeFirmar(emp.puesto)) return { cuantos: 0, lista: [] };
+    const { data, error } = await sb.rpc('incidentes_sin_firmar', {
+        p_empleados: [String(emp.id)], p_desdes: [window.diaLocal(window.fechaDeAltaEmpleado(emp))]
+    });
+    if (error || !Array.isArray(data)) return null;
+    if (!data.length) return { cuantos: 0, lista: [] };
+    const { data: registros, error: fallo } = await sb.from('incidents').select('id, title, tipo, date')
+        .in('id', data.slice(0, 100).map(f => f.incident_id)).order('date', { ascending: false });
+    if (fallo) return null;
+    return { cuantos: data.length, lista: (registros || []).map(i => ({ titulo: i.title, tipo: i.tipo || 'Incidente', fecha: i.date })) };
+};
+
+// Lo que tiene que resolver por otros: respuestas que esperan su calificación,
+// gente de su equipo directo que no ha contestado, evaluaciones de modo jefe y
+// cursos por programar.
+const trabajoConSuGente = async (emp, encuestas) => {
+    const id = String(emp.id);
+    const equipo = (window.todosLosEmpleadosData || []).filter(x => String(x.supId) === id && window.empleadoActivo(x));
+    const idsEquipo = equipo.map(x => x.id);
+    const porId = new Map(encuestas.map(ev => [String(ev.id), ev]));
+    const queRevisa = window.encuestasQueRevisa(encuestas, id);
+
+    // Por id de respuesta: la de alguien de su equipo en una encuesta que
+    // además revisa llega por las dos consultas.
+    const esperan = new Map();
+    const juntar = (filas) => filas.forEach(r => {
+        const ev = porId.get(String(r.evaluation_id));
+        if (ev && window.leTocaRevisar(ev, r.employee_id, id)) esperan.set(r.id, String(r.evaluation_id));
+    });
+    const sinRevisar = () => sb.from('evaluation_responses').select('id, employee_id, evaluation_id').in('review_status', ['Pendiente', 'Mal Revisada']);
+    const campos = await window.camposConApoyo('id, evaluation_id, employee_id, submitted_at, review_status, grades_json');
+    const [nombradas, delEquipo, respuestas] = await Promise.all([
+        queRevisa.length ? todasLasPaginas(() => sinRevisar().in('evaluation_id', queRevisa.map(ev => ev.id)).neq('employee_id', id)) : [],
+        equipo.length ? todasLasPaginas(() => sinRevisar().in('employee_id', idsEquipo)) : [],
+        equipo.length ? todasLasPaginas(() => sb.from('evaluation_responses').select(campos).in('employee_id', idsEquipo)) : []
+    ]);
+    juntar(nombradas);
+    juntar(delEquipo);
+    const porEncuesta = {};
+    esperan.forEach(ev => { porEncuesta[ev] = (porEncuesta[ev] || 0) + 1; });
+
+    const sinContestar = [];
+    const porEvaluar = [];
+    equipo.forEach(sub => {
+        const suyas = respuestas.filter(r => String(r.employee_id) === String(sub.id));
+        const tieneEquipo = window.tieneEquipoDirecto(sub.id);
+        let cuantas = 0;
+        encuestas.forEach(ev => {
+            // En modo jefe la encuesta es de éste sobre su gente.
+            const jefe = ev.mode === 'boss';
+            if (!window.leTocaEstaEncuesta(ev, sub, jefe || tieneEquipo) || !window.seExigeLaEncuesta(ev, sub.id)) return;
+            const v = window.esEvaluacionPendiente(suyas, ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, jefe, null, String(sub.id));
+            if (!v.mostrar) return;
+            if (jefe) porEvaluar.push({ encuesta: ev.title, persona: sub.name });
+            else cuantas++;
+        });
+        if (cuantas) sinContestar.push({ persona: sub.name, encuestas: cuantas });
+    });
+
+    const cursos = !window.CURSOS_PREVIOS ? [] : encuestas.filter(ev => ev.mode !== 'boss').map(ev => ({
+        curso: window.cursoDeEncuesta(ev.id, ev),
+        personas: equipo.filter(sub => {
+            const fila = window.filaDeCursoPrevio(ev.id, sub.id);
+            return fila && fila.estado === 'esperando' && window.leTocaEstaEncuesta(ev, sub, window.tieneEquipoDirecto(sub.id));
+        }).length
+    })).filter(c => c.personas);
+
+    return {
+        personas_a_cargo: equipo.length,
+        por_calificar: Object.entries(porEncuesta).map(([ev, n]) => ({ encuesta: porId.get(ev).title, respuestas: n })).sort((a, b) => b.respuestas - a.respuestas),
+        sin_contestar: sinContestar.sort((a, b) => b.encuestas - a.encuestas),
+        por_evaluar: porEvaluar,
+        cursos_por_programar: cursos
+    };
+};
+
+// Los resultados por debajo del mínimo: la última calificada de cada encuesta
+// suya, con las preguntas que más la bajaron.
+const resultadosPorMejorar = async (filas, respuestas) => {
+    const bajas = filas.map(({ ev }) => {
+        const ultima = window.respuestasPropias(respuestas)
+            .filter(r => String(r.evaluation_id) === String(ev.id) && window.puntajeDeRespuesta(r) !== null)
+            .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+        const puntaje = ultima ? window.puntajeDeRespuesta(ultima) : null;
+        return puntaje !== null && puntaje < window.UMBRAL_CERTIFICACION ? { ev, ultima, puntaje } : null;
+    }).filter(Boolean).sort((a, b) => a.puntaje - b.puntaje);
+    if (!bajas.length) return [];
+    const { data } = await sb.from('evaluation_questions').select('id, question_text').in('evaluation_id', bajas.map(b => b.ev.id));
+    const textos = new Map((data || []).map(q => [String(q.id), q.question_text]));
+    return bajas.map(({ ev, ultima, puntaje }) => {
+        let notas = ultima.grades_json;
+        if (typeof notas === 'string') { try { notas = JSON.parse(notas); } catch (err) { notas = {}; } }
+        const preguntas = Object.entries(notas || {})
+            .map(([q, g]) => ({ pregunta: String(textos.get(q) || (g && g.question) || '').replace(/\s+/g, ' ').trim(), puntaje: Math.round(window.pctDeCalificacion(g) ?? 100) }))
+            .filter(p => p.pregunta && p.puntaje < window.UMBRAL_CERTIFICACION)
+            .sort((a, b) => a.puntaje - b.puntaje);
+        return { encuesta: ev.title, fecha: diaDe(ultima.submitted_at), puntaje, preguntas_mas_bajas: preguntas.slice(0, 3) };
+    });
+};
+
+// El mensaje, en el formato de WhatsApp: negritas con un solo asterisco y
+// viñetas de verdad. Una sección sin nada que decir no se escribe.
+window.mensajeParaPersona = (r) => {
+    const recorte = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
+    const limpio = (t) => String(t || '').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim();
+    const seccion = (titulo, lineas, tope = 10) => lineas.length
+        ? `*${titulo}*\n` + lineas.slice(0, tope).map(l => '• ' + l).join('\n') + (lineas.length > tope ? `\n• y ${lineas.length - tope} más` : '') : '';
+    const deEncuesta = (x) => `${limpio(x.encuesta)} (${x.frecuencia.toLowerCase()}): ${x.motivo}`;
+    const p = r.pendientes;
+    const g = r.con_su_gente;
+    const firmas = p.registros_por_firmar;
+    const nFirmas = firmas ? firmas.cuantos : 0;
+    const porCalificar = g.por_calificar.reduce((t, x) => t + x.respuestas, 0);
+    const delEquipo = g.sin_contestar.reduce((t, x) => t + x.encuestas, 0);
+    const propios = p.encuestas.length + p.decir_si_le_aplica.length + p.apoyos.length + nFirmas + (p.elegir_jefe ? 1 : 0);
+    const alguno = propios + porCalificar + delEquipo + g.por_evaluar.length + g.cursos_por_programar.length > 0;
+
+    const partes = [`Hola, ${limpio(nombreDePila(r.persona.nombre))}. Te comparto cómo vas en la aplicación de mantenimiento al ${diaDeMensaje(new Date())}.`];
+    partes.push(propios ? `Tienes *${plural(propios, 'pendiente', 'pendientes')}* a tu nombre.`
+        : (firmas ? 'No tienes nada pendiente a tu nombre. ¡Gracias!' : 'No tienes encuestas pendientes.'));
+    partes.push(seccion(`Encuestas por contestar (${p.encuestas.length})`, p.encuestas.map(deEncuesta), 15));
+    partes.push(seccion('Dinos si te aplican', p.decir_si_le_aplica.map(limpio)));
+    partes.push(seccion('Por cubrir (vacaciones)', p.apoyos.map(x => `${limpio(x.encuesta)}, de ${limpio(x.persona)}`)));
+    partes.push(seccion(`Registros por firmar (${nFirmas})`, (firmas ? firmas.lista : []).map(x => `${limpio(x.titulo)} (${diaDeMensaje(window.fechaDeRegistro(x.fecha))})`), 5));
+    if (p.elegir_jefe) partes.push('*Falta elegir a tu jefe inmediato*');
+    partes.push(seccion(`Respuestas que esperan tu calificación (${porCalificar})`, g.por_calificar.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
+    partes.push(seccion(`Encuestas sin contestar de tu equipo (${delEquipo})`, g.sin_contestar.map(x => `${limpio(x.persona)}: ${x.encuestas}`), 15));
+    partes.push(seccion('Te falta evaluar a', g.por_evaluar.map(x => `${limpio(x.persona)} (${limpio(x.encuesta)})`)));
+    partes.push(seccion('Cursos por programar a tu equipo', g.cursos_por_programar.map(x => `${limpio(x.curso)}: ${plural(x.personas, 'persona', 'personas')}`)));
+    partes.push(seccion('Resultados por mejorar', r.por_mejorar.map(x => {
+        const bajas = x.preguntas_mas_bajas.map(q => `\n   - ${recorte(limpio(q.pregunta), 90)}: ${q.puntaje}%`).join('');
+        return `${limpio(x.encuesta)}: *${x.puntaje}%* (${diaDeMensaje(window.fechaDeRegistro(x.fecha))})${bajas ? '. Lo más bajo:' + bajas : ''}`;
+    }), 5));
+    partes.push(seccion('En espera, no tienes que hacer nada', p.en_espera.map(x => `${limpio(x.encuesta)}: ${x.motivo}`)));
+    partes.push(seccion('Opcionales', p.opcionales.map(deEncuesta)));
+    if (alguno) partes.push('Lo encuentras en la aplicación, en *Mis Pendientes*. Si tienes alguna duda, avísame.');
+    return partes.filter(Boolean).join('\n\n');
 };
 
 window.EJECUTAR_HERRAMIENTA = {
@@ -657,18 +904,77 @@ window.EJECUTAR_HERRAMIENTA = {
 
     async buscar_empleados(e) {
         if (!(window.todosLosEmpleadosData || []).length) await window.cargarDatosEmpleados();
-        const texto = sinAcentos(e.texto);
         const depto = sinAcentos(e.departamento);
         const puesto = sinAcentos(e.puesto);
-        const lista = (window.todosLosEmpleadosData || []).filter(emp =>
+        const candidatos = (window.todosLosEmpleadosData || []).filter(emp =>
             (e.incluir_bajas || window.empleadoActivo(emp)) &&
-            (!texto || sinAcentos(emp.name).includes(texto) || String(emp.id) === String(e.texto).trim()) &&
             (!depto || sinAcentos(emp.dept).includes(depto)) &&
             (!puesto || sinAcentos(emp.puesto).includes(puesto)));
+        const { lista, aproximada } = buscarPorNombre(candidatos, e.texto);
         return {
             total: lista.length,
+            nota: aproximada ? 'Nadie se escribe exactamente así: son los nombres más parecidos.' : null,
             personas: lista.slice(0, 60).map(emp => ({ ...fichaCorta(emp), area: emp.area, activo: window.empleadoActivo(emp), alta: diaDe(emp.date) }))
         };
+    },
+
+    async resumen_de_persona(e) {
+        await window.prepararDatosDelAsistente();
+        const id = String(e.empleado_id).trim();
+        const emp = (window.todosLosEmpleadosData || []).find(x => String(x.id) === id);
+        if (!emp) return { error: 'No hay nadie con ese número en la plantilla. Búscalo con buscar_empleados.' };
+        const persona = { ...fichaCorta(emp), area: emp.area || null, activo: window.empleadoActivo(emp) };
+        if (!persona.activo) return { persona, nota: 'Está de baja: no se le pide nada y no hay mensaje que mandarle.' };
+
+        const encuestas = await window.encuestasActivasParaTarjeta();
+        if (!encuestas) throw new Error('No se pudieron leer las encuestas.');
+        recordarEncuestas(encuestas);
+        const tieneEquipo = window.tieneEquipoDirecto(id);
+        // null es «ninguna» y también «no se pudo»: sólo lo primero vale aquí.
+        const propias = await window.filasDeEncuestasDeEmpleado(emp, encuestas);
+        if (!propias && encuestas.some(ev => window.leTocaEstaEncuesta(ev, emp, tieneEquipo))) throw new Error('No se pudieron leer sus respuestas.');
+        // Las de modo jefe las contesta sobre su gente: van aparte.
+        const filas = ((propias && propias.filas) || []).filter(f => f.ev.mode !== 'boss');
+        const respuestas = (propias && propias.respuestas) || [];
+
+        const pendientes = filas.filter(f => f.vencimiento.mostrar)
+            .sort((a, b) => (b.vencimiento.vencida - a.vencimiento.vencida) || (b.vencimiento.periodosOmitidos - a.vencimiento.periodosOmitidos));
+        const renglon = (f) => ({ encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento) });
+
+        const ahora = new Date();
+        let apoyos = window.apoyosPendientes && window.VACACIONES ? window.apoyosPendientes(id, encuestas, [], ahora) : [];
+        if (apoyos.length) {
+            const { data, error } = await sb.from('evaluation_responses').select(await window.camposConApoyo('evaluation_id, submitted_at'))
+                .eq('employee_id', id).in('evaluation_id', apoyos.map(a => a.ev.id)).order('submitted_at', { ascending: false }).limit(1000);
+            if (error) throw new Error(error.message);
+            apoyos = window.apoyosPendientes(id, encuestas, data || [], ahora);
+        }
+
+        const [firmas, gente, porMejorar] = await Promise.all([
+            registrosSinFirmar(emp), trabajoConSuGente(emp, encuestas), resultadosPorMejorar(filas, respuestas)
+        ]);
+
+        const resumen = {
+            persona,
+            encuestas_asignadas: filas.length,
+            promedio_del_periodo: window.promedioPorClasificacion(filas),
+            pendientes: {
+                // Las opcionales no cuentan en su panel, así que aquí tampoco.
+                encuestas: pendientes.filter(f => window.seExigeLaEncuesta(f.ev, id)).map(renglon),
+                opcionales: pendientes.filter(f => !window.seExigeLaEncuesta(f.ev, id)).map(renglon),
+                decir_si_le_aplica: encuestas.filter(ev => window.leTocaDecidirSiAplica(ev, emp, tieneEquipo)).map(ev => ev.title),
+                apoyos: apoyos.map(a => ({ encuesta: a.ev.title, persona: a.ausente.name })),
+                registros_por_firmar: firmas,
+                elegir_jefe: !!(window.necesitaElegirJefe && window.necesitaElegirJefe(emp)),
+                en_espera: filas.filter(f => ['esperando_curso', 'curso_programado', 'relevada'].includes(f.vencimiento.tipoAviso))
+                    .map(f => ({ encuesta: f.ev.title, motivo: f.estado.texto }))
+            },
+            con_su_gente: gente,
+            por_mejorar: porMejorar,
+            nota: firmas ? null : 'No se pudo comprobar qué registros le faltan por firmar: dilo.'
+        };
+        // El mensaje, el primero: un resultado recortado no se lo lleva.
+        return { mensaje_para_enviar: window.mensajeParaPersona(resumen), ...resumen };
     },
 
     async historial_de_empleado(e) {
@@ -1512,7 +1818,7 @@ window.textoDeConversacionAsistente = () => {
                 return;
             }
             soltarConsultas();
-            if (p.tipo === 'texto') { if (p.texto && p.texto.trim()) trozos.push(p.texto.trim()); }
+            if (p.tipo === 'texto') { if (p.texto && p.texto.trim()) trozos.push(p.texto.trim().replace(/^```\s*mensaje\s*$/gim, '[Mensaje para enviar]').replace(/^```\s*$/gm, '').trim()); }
             else if (p.tipo === 'cambio') {
                 const lineas = ['[Tarjeta] ' + p.titulo];
                 (p.campos || []).forEach(([rot, v]) => { if (v !== undefined && v !== null && v !== '') lineas.push(`  ${rot}: ${v}`); });
@@ -2265,6 +2571,30 @@ window.nuevoTurnoAsistente = (apunte) => {
 // Lo justo para leer una respuesta: títulos, negritas, cursivas, código,
 // listas y tablas. Se escapa todo antes de dar formato, así que nada de lo que
 // escriba el modelo —ni de lo que lea de la base— llega como HTML.
+//
+// Y el bloque ```mensaje, que es un texto para mandárselo a alguien: va en su
+// tarjeta, con las negritas de WhatsApp a la vista y el texto tal cual en
+// `data-mensaje`, que es lo que se copia y se comparte.
+const tarjetaDeMensaje = (texto) => {
+    const esc = (t) => window.sanitizeForHTML(String(t).replace(/&/g, '&amp;'));
+    const vista = esc(texto).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+    return `<div class="asistente-mensaje" data-mensaje="${esc(texto).replace(/\n/g, '&#10;')}">`
+        + '<div class="asistente-mensaje-rotulo">Mensaje para enviar</div>'
+        + `<div class="asistente-mensaje-texto">${vista}</div>`
+        + '<div class="asistente-mensaje-botones">'
+        + (navigator.share ? '<button type="button" onclick="window.compartirMensajeAsistente(this)">Compartir</button>' : '')
+        + '<button type="button" class="es-principal" onclick="window.copiarMensajeAsistente(this)">Copiar</button>'
+        + '</div></div>';
+};
+window.copiarMensajeAsistente = async (btn) => {
+    const ok = await window.copiarAlPortapapeles(btn.closest('.asistente-mensaje').dataset.mensaje);
+    btn.textContent = ok ? 'Copiado' : 'No se pudo copiar';
+    setTimeout(() => { btn.textContent = 'Copiar'; }, 1800);
+};
+// Cerrar la hoja de compartir sin elegir también rechaza la promesa: no es un fallo.
+window.compartirMensajeAsistente = (btn) =>
+    navigator.share({ text: btn.closest('.asistente-mensaje').dataset.mensaje }).catch(() => {});
+
 window.markdownAsistente = (md) => {
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -2283,7 +2613,8 @@ window.markdownAsistente = (md) => {
             i++;
             while (i < lineas.length && !/^```/.test(lineas[i])) bloque.push(lineas[i++]);
             i++;
-            salida.push(`<pre>${esc(bloque.join('\n'))}</pre>`);
+            salida.push(/^```\s*mensaje\b/i.test(l) ? tarjetaDeMensaje(bloque.join('\n').trim())
+                : `<pre>${esc(bloque.join('\n'))}</pre>`);
             continue;
         }
         if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lineas.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(lineas[i + 1])) {

@@ -8975,6 +8975,20 @@ Las reglas para usarlo:
     `respuestasDelPeriodoDeTodos`), con las mismas columnas y cachés
     (`prepararDatosDelAsistente`). Una herramienta que calcule por su cuenta
     acabaría dando otro número del que se lee en pantalla.
+  - **El resumen de una persona sale de `resumen_de_persona`, y trae el mensaje
+    para mandárselo.** Antes sólo estaba `historial_de_empleado`, que dice lo
+    que ya contestó y no lo que le falta: de alguien con nueve semanas sin
+    contestar se leía «100, 100, 100». Hoy usa las reglas del panel de esa
+    persona (`filasDeEncuestasDeEmpleado`, `seExigeLaEncuesta`,
+    `incidentes_sin_firmar`, `leTocaRevisar`…), así que no puede discrepar de
+    él; las opcionales van aparte porque el badge no las cuenta. **El mensaje lo
+    arma el código** (`window.mensajeParaPersona`), en segunda persona y con el
+    formato de WhatsApp, y el modelo lo copia tal cual. Va en un bloque
+    ` ```mensaje `, que `markdownAsistente` dibuja como tarjeta con «Copiar» y
+    «Compartir» (`tarjetaDeMensaje`); cualquier texto para enviar va igual.
+  - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
+    (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
+    encuentra a «Munguia Reyes, Edgar Omar».
   - **La conversación se copia desde el menú del «…», entera**
     (`window.copiarConversacionAsistente`): sale de `asistente.registro`, que
     apunta todo lo que se vio y en su orden —«Tú:» y «Asistente:» con el
