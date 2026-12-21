@@ -835,7 +835,7 @@ window.responderSiAplica = async (evalId, aplica) => {
         return;
     }
     if (window.mostrandoPendientes && window.cargarVistaPendientes) {
-        await window.cargarVistaPendientes('PROPIOS');
+        await window.cargarVistaPendientes();
     }
 };
 
@@ -3385,14 +3385,13 @@ window.guardarCalificacionAdmin = async () => {
         alert("Calificación guardada correctamente.");
         window.evalCache = null;
 
-        if (window.mostrandoPendientes === true || window.mostrandoPendientesEquipo === true) {
+        if (window.mostrandoPendientes === true) {
             document.getElementById('modal-responder-eval').style.display = 'none';
             document.body.style.overflow = '';
             window.targetUserForEval = null;
             
-            const modoActual = window.mostrandoPendientesEquipo ? 'EQUIPO' : 'PROPIOS';
             setTimeout(() => {
-                if (window.cargarVistaPendientes) window.cargarVistaPendientes(modoActual);
+                if (window.cargarVistaPendientes) window.cargarVistaPendientes();
             }, 300);
             
         } else {
@@ -3421,14 +3420,13 @@ window.borrarRespuestaIndividual = async (id) => {
             window.respuestasCacheActual = window.respuestasCacheActual.filter(r => String(r.id) !== String(id));
         }
 
-        if (window.mostrandoPendientes === true || window.mostrandoPendientesEquipo === true) {
+        if (window.mostrandoPendientes === true) {
              document.getElementById('modal-responder-eval').style.display = 'none';
              document.body.style.overflow = '';
              window.targetUserForEval = null;
              
-             const modoActual = window.mostrandoPendientesEquipo ? 'EQUIPO' : 'PROPIOS';
              setTimeout(() => {
-                 if (window.cargarVistaPendientes) window.cargarVistaPendientes(modoActual);
+                 if (window.cargarVistaPendientes) window.cargarVistaPendientes();
              }, 300);
              
         } else {
@@ -3513,10 +3511,9 @@ window.cambiarEstadoRespuesta = async (id, nuevoEstado) => {
         // mismo que hace «Guardar Revisión», y el badge de la foto con ella.
         const quienMira = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
         if (quienMira && window.calcularPendientesBatch) window.calcularPendientesBatch([quienMira.id]);
-        if (window.mostrandoPendientes === true || window.mostrandoPendientesEquipo === true) {
+        if (window.mostrandoPendientes === true) {
             window.targetUserForEval = null;
-            const modoActual = window.mostrandoPendientesEquipo ? 'EQUIPO' : 'PROPIOS';
-            if (window.cargarVistaPendientes) window.cargarVistaPendientes(modoActual);
+            if (window.cargarVistaPendientes) window.cargarVistaPendientes();
         }
 
     } catch (e) {

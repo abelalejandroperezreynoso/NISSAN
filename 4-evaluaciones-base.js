@@ -2089,7 +2089,7 @@ window.salirDeLaEncuesta = () => {
     // dejó de ser su pendiente y pasó a su jefe.
     if (window.cursoRegistradoEnLaHoja) {
         window.cursoRegistradoEnLaHoja = false;
-        if (window.mostrandoPendientes && window.cargarVistaPendientes) window.cargarVistaPendientes('PROPIOS');
+        if (window.mostrandoPendientes && window.cargarVistaPendientes) window.cargarVistaPendientes();
         if (window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
     }
 };
@@ -2391,7 +2391,7 @@ window.cancelarRespuesta = (mode = 'history') => {
     const aPresentacion = marca && String(marca.respuesta) === String(window.gradingResponseId) ? marca : null;
     if (aPresentacion) {
         if (aPresentacion.completa && window.abrirPresentacionCompleta) window.abrirPresentacionCompleta();
-    } else if (window.mostrandoPendientes || window.mostrandoPendientesEquipo) {
+    } else if (window.mostrandoPendientes) {
         // No hacemos nada con el panel flotante porque no estábamos ahí.
         // El modal de pendientes ya debería estar de fondo.
     } else {
@@ -2818,9 +2818,7 @@ window.enviarRespuestasEval = async () => {
                 // Si veníamos del panel de pendientes, regresamos allá y refrescamos.
                 // Si no, volvemos a la cuadrícula normal de aplicaciones de iOS.
                 if (window.mostrandoPendientes) {
-                    if (window.cargarVistaPendientes) window.cargarVistaPendientes('PROPIOS');
-                } else if (window.mostrandoPendientesEquipo) {
-                    if (window.cargarVistaPendientes) window.cargarVistaPendientes('EQUIPO');
+                    if (window.cargarVistaPendientes) window.cargarVistaPendientes();
                 } else {
                     window.cargarVistaEvaluaciones();
                 }

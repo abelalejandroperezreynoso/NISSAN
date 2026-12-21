@@ -27,7 +27,6 @@ window.invalidarCacheDashboard = () => {
 
 // Variables Globales
 window.currentTypeFilter = "";
-window.mostrandoPendientesEquipo = false;
 window.statsPendientes = {};
 window.currentStatsEmpId = null;
 window.radarChartInstances = [];
@@ -108,7 +107,6 @@ window.ocultarElementosNav = () => {
 // --- NAVEGACIÓN PRINCIPAL ---
 window.cargarVistaTipo = (tipo) => {
     window.mostrandoPendientes = false;
-    window.mostrandoPendientesEquipo = false;
     window.currentTypeFilter = tipo;
     window.paginaActual = 0;
     window.tempIdFiltro = null;
@@ -181,25 +179,11 @@ document.getElementById('btn-ver-pendientes-init').onclick = () => {
     document.getElementById('init-load-container').style.display = 'none';
     
     if(window.cargarVistaPendientes) {
-        window.cargarVistaPendientes('PROPIOS');
+        window.cargarVistaPendientes();
     } else {
         alert("Error: Módulo de pendientes no cargado.");
     }
 };
-
-const btnEquipo = document.getElementById('btn-ver-pendientes-equipo');
-if(btnEquipo) {
-    btnEquipo.onclick = () => {
-        window.ocultarElementosNav();
-        document.getElementById('init-load-container').style.display = 'none';
-        
-        if(window.cargarVistaPendientes) {
-            window.cargarVistaPendientes('EQUIPO');
-        } else {
-            alert("Error: Módulo de pendientes no cargado.");
-        }
-    };
-}
 
 // Va colgada de window y se invoca desde el onclick del botón, como el resto.
 // Antes se enganchaba al cargarse el archivo con un getElementById sin

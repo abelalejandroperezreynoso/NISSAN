@@ -427,9 +427,7 @@ window.guardarFirma = async () => {
             window.cerrarFirma();
             
             if (window.mostrandoPendientes) {
-                 if(window.cargarVistaPendientes) window.cargarVistaPendientes('PROPIOS');
-            } else if (window.mostrandoPendientesEquipo) {
-                 if(window.cargarVistaPendientes) window.cargarVistaPendientes('EQUIPO');
+                 if(window.cargarVistaPendientes) window.cargarVistaPendientes();
             } else {
                  const btnSign = document.getElementById(`btn-sign-${window.idFirmando}`);
                  if (btnSign) btnSign.outerHTML = `<button class="btn-firmar btn-firmado" disabled>✅ Enterado</button>`;

@@ -492,7 +492,7 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
         return { mostrar: true, diasFaltantes: diasRestantes, vencida: false, tipoAviso: 'falta_periodo', nombrePeriodo: periodo.nombre, ultimaFecha: ultima, periodosOmitidos: 0, frecuencia: frecuencia };
     };
 
-    window.cargarVistaPendientes = async (modo = 'PROPIOS') => {
+    window.cargarVistaPendientes = async () => {
     
     if (document.getElementById('init-load-container')) document.getElementById('init-load-container').style.display = 'block';
     if (document.getElementById('top-pendientes-container')) document.getElementById('top-pendientes-container').style.display = 'flex';
@@ -521,8 +521,7 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
         }
     }, 50);
 
-    window.mostrandoPendientes = (modo === 'PROPIOS');
-    window.mostrandoPendientesEquipo = (modo === 'EQUIPO');
+    window.mostrandoPendientes = true;
 
     const modal = document.getElementById('modal-pendientes');
     const container = document.getElementById('contenido-modal-pendientes');
@@ -542,12 +541,6 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
 
     const user = JSON.parse(localStorage.getItem("usuarioLogueado"));
     
-    // El color del círculo de la cuenta, que es lo único que distingue de un
-    // vistazo la hoja de los pendientes propios de la del equipo. El fondo y el
-    // borde claros que lo acompañaban eran de las tres chapas que se quitaron.
-    const colorTheme = modo === 'EQUIPO' ? '#7c3aed' : '#ea580c';
-        const tituloTexto = modo === 'EQUIPO' ? 'Pendientes de mi Equipo' : 'Mis Pendientes';
-
         // Cuántos hay se dice **en un círculo al lado del título**, como el que
         // lleva la foto del panel, y no en tres chapas debajo. Eran «Total»,
         // «Vencidos / Urgentes» y «Anticipados», tres renglones de color para
@@ -561,20 +554,18 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
         // el «Todo al día» del cuerpo—.
         tituloContenedor.innerHTML = `
             <div class="pendientes-titulo-fila">
-                <h2 class="hoja-titulo">${tituloTexto}</h2>
-                <span id="badge-total" class="pendientes-cuenta" style="background:${colorTheme};" hidden></span>
+                <h2 class="hoja-titulo">Mis Pendientes</h2>
+                <span id="badge-total" class="pendientes-cuenta" style="background:#ea580c;" hidden></span>
             </div>
         `;
 
         let items = [];
 
-        // Las vacaciones, antes de decidir nada: las dos pantallas —la propia y
-        // la del equipo— preguntan sin poder esperar qué semanas están
-        // relevadas, y la del relevo, qué le toca cubrir.
+        // Las vacaciones, antes de decidir nada: se pregunta sin poder esperar
+        // qué semanas están relevadas y, a quien releva, qué le toca cubrir.
         if (window.cargarVacaciones) await window.cargarVacaciones();
 
             try {
-                if (modo === 'PROPIOS') {
             const myPuesto = user.puesto ? user.puesto.trim().toUpperCase() : "SIN PUESTO";
             const miFicha = window.todosLosEmpleadosData.find(e => String(e.id) === String(user.id));
             const exentoDeFirmar = window.esPuestoExentoDeFirmar(myPuesto) || !window.empleadoActivo(miFicha);
@@ -1007,115 +998,11 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 agregarPendientesDeRevision(porNombramiento);
             }
 
-        } else {
-            if(window.obtenerJerarquiaCompleta) {
-                const hierarchyIds = window.obtenerJerarquiaCompleta(user.id);
-                const teamIds = Array.from(hierarchyIds).filter(id => id !== String(user.id));
-                
-                if (teamIds.length > 0) {
-                    const { data: idsPendientes } = await sb.rpc('obtener_ids_pendientes_equipo', { lista_equipo_ids: teamIds });
-                    if (idsPendientes && idsPendientes.length > 0) {
-                        const { data: teamIncidents } = await sb.from('incidents')
-                            .select('*, incident_signatures(employee_id)')
-                            .in('id', idsPendientes)
-                            .order('date', { ascending: false });
-                        
-                        if(teamIncidents) {
-                            const validTeamIncidents = teamIncidents.filter(inc => {
-                                const incDate = window.fechaDeRegistro(inc.date);
-                                if (!incDate) return false;
-
-                                const equipoElegible = window.todosLosEmpleadosData.filter(e =>
-                                    teamIds.includes(String(e.id)) && window.leTocaFirmar(e, incDate));
-
-                                if(equipoElegible.length === 0) return false;
-                                const signedIds = inc.incident_signatures ? inc.incident_signatures.map(s => String(s.employee_id)) : [];
-                                const faltanFirmas = equipoElegible.some(e => !signedIds.includes(String(e.id)));
-                                return faltanFirmas;
-                            });
-
-                            items = validTeamIncidents;
-                        }
-                    }
-
-                    // Agregado 'created_at'
-                    const { data: activeEvalsDb } = await sb.from('evaluations')
-                        .select('id, title, target_positions, target_departments, frequency, mode, is_obligatory, created_at')
-                        .eq('active', true);
-                    
-                    const selfEvals = activeEvalsDb ? activeEvalsDb.filter(ev => (ev.mode || 'self') === 'self' && ev.is_obligatory !== false && String(ev.is_obligatory) !== 'false') : [];
-
-                    if (selfEvals.length > 0) {
-                        // `review_status` hace falta: una anulada vuelve a ser
-                        // pendiente, y sin la columna se leería como contestada.
-                        const { data: teamResponses } = await sb.from('evaluation_responses')
-                            .select(await window.camposConApoyo('evaluation_id, employee_id, submitted_at, review_status'))
-                            .in('employee_id', teamIds);
-
-                        const myFullTeam = window.todosLosEmpleadosData.filter(e => teamIds.includes(String(e.id)));
-
-                        selfEvals.forEach(ev => {
-                                                                            let targetEmps = ev.target_employees;
-                                                                            if (typeof targetEmps === 'string') { try { targetEmps = JSON.parse(targetEmps); } catch(e) { targetEmps = ['ALL']; } }
-                                                                            if (!Array.isArray(targetEmps)) targetEmps = ['ALL'];
-
-                                                                            let targetsPuestos = ev.target_positions;
-                                                                            if (typeof targetsPuestos === 'string') { try { targetsPuestos = JSON.parse(targetsPuestos); } catch(e) { targetsPuestos = ['ALL']; } }
-                                                                            if (!Array.isArray(targetsPuestos)) targetsPuestos = ['ALL'];
-                                                                            const targetsNormPuestos = targetsPuestos.map(t => String(t).toUpperCase().trim());
-
-                                                                            let targetsDeptos = ev.target_departments;
-                                                                            if (typeof targetsDeptos === 'string') { try { targetsDeptos = JSON.parse(targetsDeptos); } catch(e) { targetsDeptos = ['ALL']; } }
-                                                                            if (!Array.isArray(targetsDeptos)) targetsDeptos = ['ALL'];
-                                                                            const targetsNormDeptos = targetsDeptos.map(t => String(t).toUpperCase().trim());
-
-                                                                            myFullTeam.forEach(sub => {
-                                                                                // Un subordinado dado de baja ya no va a responder:
-                                                                                // no se le arrastra como encuesta atrasada.
-                                                                                if (!window.empleadoActivo(sub)) return;
-
-                                                                                let aplicaSub = false;
-
-                                                                                if (targetEmps.length > 0 && !targetEmps.includes('ALL')) {
-                                                                                    aplicaSub = targetEmps.includes(String(sub.id));
-                                                                                } else {
-                                                                                    const subPuesto = (sub.puesto || "").trim().toUpperCase();
-                                                                                    const subDepto = (sub.department || sub.dept || "GENERAL").trim().toUpperCase();
-
-                                                                                    const aplicaPuesto = targetsNormPuestos.length === 0 || targetsNormPuestos.includes('ALL') || targetsNormPuestos.includes(subPuesto);
-                                                                                    const aplicaDepto = targetsNormDeptos.length === 0 || targetsNormDeptos.includes('ALL') || targetsNormDeptos.includes(subDepto);
-
-                                                                                    aplicaSub = aplicaPuesto && aplicaDepto;
-                                                                                }
-
-                                                                                if (aplicaSub) {
-                                                            const subResps = teamResponses ? teamResponses.filter(r => String(r.employee_id) === String(sub.id)) : [];
-                                                                                    const requiresResponse = window.esEvaluacionPendiente(subResps, ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, false, null, sub.id);
-                                                            
-                                                            if (requiresResponse.mostrar) {
-                                                                items.push({
-                                                                    id: `hierarchy_missing_${ev.id}_${sub.id}`,
-                                                                    title: ev.title,
-                                                                    real_eval_id: ev.id, sub_id: sub.id,
-                                                                    date: window.diaDeInicioDeEncuesta(ev),
-                                                                    tipo: 'Encuesta Atrasada', grado: 'Atrasada', sub_name: sub.name,
-                                                                    sub_puesto: sub.puesto || 'Colaborador', virtual_type: 'team_missing_survey',
-                                                                    vencimiento: requiresResponse
-                                                                });
-                                                            }
-                                                        }
-                                                    });
-                                                });
-                    }
-                }
-            }
-        }
-
         container.innerHTML = '';
 
         // Las vacaciones cargadas, arriba de todo: es donde se ve que
         // quedaron puestas y por dónde revertirlas.
-        if (modo === 'PROPIOS' && window.bannerDeVacaciones) {
+        if (window.bannerDeVacaciones) {
             container.insertAdjacentHTML('beforeend', window.bannerDeVacaciones(user.id));
         }
 
@@ -1702,35 +1589,10 @@ if (item.virtual_type === 'waiting_boss') {
                     <img src="${nombreIcono}" class="thumb-img" style="object-fit: contain; padding: 2px;">
                 </div>`;
 
-            let isSigned = false;
-            if (modo === 'PROPIOS') {
-                isSigned = item.incident_signatures ? item.incident_signatures.some(s => String(s.employee_id) === String(user.id)) : false;
-                if (isSigned) return null;
-            }
+            const firmado = (item.incident_signatures || []).some(s => String(s.employee_id) === String(user.id));
+            if (firmado) return null;
 
-            let btnHtml = isSigned
-                            ? `<button class="btn-firmar btn-firmado" disabled>Enterado</button>`
-                            : `<button class="btn-firmar" id="btn-sign-${item.id}" onclick="window.abrirDetalleIndependiente('${item.id}')" style="background:#f0fdf4; color:#166534; border-color:#4ade80; font-weight:bold;">Ver y Firmar</button>`;
-
-                        let progressHtml = '';
-                        if (modo === 'EQUIPO') {
-                            const hierarchyIds = window.obtenerJerarquiaCompleta(user.id);
-                            const myFullTeam = window.todosLosEmpleadosData.filter(e => hierarchyIds.has(String(e.id)));
-                            
-                            const fechaInc = window.fechaDeRegistro(item.date);
-
-                            const eligibleTeam = myFullTeam.filter(e => window.leTocaFirmar(e, fechaInc));
-
-                            const totalTarget = eligibleTeam.length;
-                            let signedCount = 0;
-                            if (totalTarget > 0 && item.incident_signatures) {
-                                const signaturesSet = new Set(item.incident_signatures.map(s => String(s.employee_id)));
-                                signedCount = eligibleTeam.filter(e => signaturesSet.has(String(e.id))).length;
-                            }
-                            const pct = totalTarget > 0 ? Math.round((signedCount / totalTarget) * 100) : 0;
-                            
-                            progressHtml = `<div class="progress-section"><div class="progress-info"><span>Mi Estructura: ${signedCount} / ${totalTarget}</span><strong>${pct}%</strong></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
-                        }
+            const btnHtml = `<button class="btn-firmar" id="btn-sign-${item.id}" onclick="window.abrirDetalleIndependiente('${item.id}')" style="background:#f0fdf4; color:#166534; border-color:#4ade80; font-weight:bold;">Ver y Firmar</button>`;
 
                         return `
                         <div class="incident-card ${colorClase}" id="card-${item.id}" style="border-left: none;">
@@ -1743,7 +1605,6 @@ if (item.virtual_type === 'waiting_boss') {
                             ${gradoHtml} • ${item.date}
                             ${badgeTiempoHtml}
                         </div>
-                        ${progressHtml}
                     </div>
                     <div class="card-actions">
                         ${btnHtml}
@@ -1869,7 +1730,6 @@ window.pintarCuentaPendientes = (cuantos) => {
 window.cerrarModalPendientes = () => {
     document.getElementById('modal-pendientes').style.display = 'none';
     window.mostrandoPendientes = false;
-    window.mostrandoPendientesEquipo = false;
 
     // 🔥 FIX: USAMOS BLOCK EN LUGAR DE FLEX PARA PRESERVAR EL DISEÑO
     const header = document.getElementById('main-user-header');

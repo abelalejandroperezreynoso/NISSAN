@@ -943,35 +943,6 @@ button.btn-login:disabled {
     margin-bottom: 2px;
 }
 
-.progress-section {
-    margin-top: 8px;
-    width: 100%;
-    max-width: 320px;
-}
-
-.progress-info {
-    font-size: 0.7rem;
-    color: #64748b;
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 3px;
-    font-weight: 500;
-}
-
-.progress-track {
-    background-color: #f1f5f9;
-    border-radius: 10px;
-    height: 5px;
-    overflow: hidden;
-    width: 100%;
-}
-
-.progress-fill {
-    height: 100%;
-    background: #34C759;
-    width: 0%;
-    transition: width 0.5s ease-out;
-}
 
 .card-actions {
     display: flex;
@@ -2145,7 +2116,6 @@ textarea:focus {
 }
 
 /* Colores/Gradientes específicos para cada "App" */
-.bg-equipo { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
 .bg-incidentes { background: linear-gradient(135deg, #fca5a5, #ef4444); }
 .bg-difusiones { background: linear-gradient(135deg, #93c5fd, #3b82f6); }
 .bg-capacitaciones { background: linear-gradient(135deg, #fcd34d, #f59e0b); }

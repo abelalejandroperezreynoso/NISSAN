@@ -661,7 +661,6 @@ if (!window.empleadosLoginCache || window.empleadosLoginCache.length === 0) {
     if(btnMas) btnMas.style.display = 'none';
     
     window.mostrandoPendientes = false;
-    window.mostrandoPendientesEquipo = false;
     window.tempIdFiltro = null;
     
     setTimeout(() => {
@@ -3732,12 +3731,6 @@ window.renderizarVistaRapidaEquipo = (forzarRender = false) => {
         container.appendChild(btnTodos);
     }
     
-    const btnEquipo = document.getElementById('btn-ver-pendientes-equipo');
-    if (btnEquipo) {
-        if (misDirectos.length > 0 || window.modoAdminActivo) btnEquipo.style.display = 'flex';
-        else btnEquipo.style.display = 'none';
-    }
-
     setTimeout(() => {
         window.calcularPendientesBatch(idsParaCalculo);
     }, 500);

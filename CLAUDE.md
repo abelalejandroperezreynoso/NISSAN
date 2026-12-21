@@ -3342,7 +3342,7 @@ Las reglas para usarlo:
   «Revisión: …» y lo anulaba volvía a una hoja de pendientes que seguía
   enseñando esa tarjeta —ya no esperaba calificación de nadie— hasta cerrarla y
   volver a abrirla. Hoy hace lo mismo que «Guardar Revisión»: si la hoja de
-  pendientes está abierta (`mostrandoPendientes` o `mostrandoPendientesEquipo`)
+  pendientes está abierta (`mostrandoPendientes`)
   la vuelve a cargar, y recalcula el badge de quien mira con
   `calcularPendientesBatch`.
 
@@ -5315,10 +5315,9 @@ Las reglas para usarlo:
 
   **Y el item de la tarjeta lleva `real_eval_id` y `sub_id`.** El `id` de un
   `team_missing_survey` es compuesto (`missing_survey_<ev>_<sub>`), así que de
-  ahí no se puede sacar a quién ni de qué encuesta. Los ponen **los dos**
-  sitios que arman esa tarjeta —el del equipo directo, en «Mis Pendientes», y
-  el de la jerarquía completa, en «Pendientes de mi Equipo»—, y sin ellos **no
-  se dibuja botón**: uno que no sabe a quién le abre la encuesta es peor que
+  ahí no se puede sacar a quién ni de qué encuesta. Los pone el
+  sitio que arma esa tarjeta —el del equipo directo, en «Mis Pendientes»—, y sin
+  ellos **no se dibuja botón**: uno que no sabe a quién le abre la encuesta es peor que
   ninguno.
 
   El nombre no viaja en el `onclick`: se guarda por índice en
@@ -6332,8 +6331,14 @@ Las reglas para usarlo:
   un número que casi siempre cae entero en la segunda: lo normal es que todo lo
   que hay ahí esté vencido, así que las tres decían lo mismo tres veces. Hoy es
   **un círculo con la cifra al lado del título**, como el que lleva la foto del
-  panel, del color de la hoja —naranja los propios, morado los del equipo, que
-  es lo único que las distingue de un vistazo—.
+  panel, en naranja.
+
+  **La hoja es una sola, la de los pendientes propios.** Hubo otra, «Pendientes
+  de mi Equipo», con su cuadro «Mi Equipo» en la rejilla del inicio: una tarjeta
+  por persona y encuesta de toda la cadena, y se quitó a petición del usuario.
+  Lo del equipo directo sigue saliendo en «Mis Pendientes», y cómo va cada quien,
+  en el «Mi Equipo» de las fotos (`abrirStatsEquipo`), que es otra pantalla y se
+  queda.
 
   ```js
   window.pintarCuentaPendientes(cuantos)   // el círculo; en cero no se dibuja

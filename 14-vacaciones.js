@@ -435,7 +435,7 @@ window.alCambiarVacaciones = () => {
     window.pintarBotonVacaciones();
     const hojaPendientes = document.getElementById('modal-pendientes');
     if (hojaPendientes && hojaPendientes.style.display !== 'none' && window.mostrandoPendientes) {
-        window.cargarVistaPendientes('PROPIOS');
+        window.cargarVistaPendientes();
     }
     if (window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
     if (yo && window.calcularPendientesBatch) window.calcularPendientesBatch([yo.id]);
