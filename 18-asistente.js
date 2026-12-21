@@ -275,7 +275,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'resumen_de_departamento',
-        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, registros por firmar, respuestas por calificar y de quién son, el estado de cada supervisor general y de sus supervisores (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
+        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, registros por firmar, respuestas por calificar y de quién son, el estado de cada supervisor general, supervisor y staff (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
         input_schema: {
             type: 'object',
             properties: { departamento: { type: 'string', description: 'El nombre o una parte: «ensamble» encuentra M150 ENSAMBLE.' } },
@@ -822,18 +822,19 @@ const departamentosQueCasan = (texto) => {
     return { casan: palabras.length ? nombres.filter(n => palabras.every(x => sinAcentos(n).split(/\s+/).some(y => y.startsWith(x)))) : [], nombres };
 };
 
-// Quién encabeza a quién: arriba los supervisores generales —y quien haga ese
-// papel con otro puesto, que en Fundición y Motor 2 hay supervisores a cargo de
-// un 12T o un Staff—, y debajo de cada uno, sus supervisores. Los managers no
-// salen: su cifra es la del departamento.
+// Quién encabeza a quién, en árbol: supervisores generales, supervisores y staff
+// —tenga gente a cargo o no—, y quien haga de jefe de alguno de ellos con otro
+// puesto, como los 12T de Fundición y Motor 2. Cada uno cuelga del mando más
+// cercano que tenga encima. Los managers no salen: su cifra es la del
+// departamento.
+const esStaff = (puesto) => String(puesto || '').trim().toUpperCase() === 'STAFF';
 const mandosDeDepartamento = (gente) => {
     const puesto = (x) => String(x.puesto || '').trim().toUpperCase();
-    const esManager = (x) => /MANAGER/.test(puesto(x));
-    const esSupervisor = (x) => puesto(x) === 'SUPERVISOR';
+    const porId = new Map(gente.map(x => [String(x.id), x]));
     const deEl = (x) => gente.filter(y => String(y.supId) === String(x.id));
-    const generales = gente.filter(x => !esManager(x) && !esSupervisor(x) &&
-        (puesto(x) === 'SUPERVISOR GENERAL' || deEl(x).some(esSupervisor)));
-    const idsGenerales = new Set(generales.map(x => String(x.id)));
+    const conPuesto = (x) => ['SUPERVISOR GENERAL', 'SUPERVISOR'].includes(puesto(x)) || esStaff(x.puesto);
+    const mandos = gente.filter(x => !/MANAGER/.test(puesto(x)) && (conPuesto(x) || deEl(x).some(conPuesto)));
+    const ids = new Set(mandos.map(x => String(x.id)));
     // Toda la gente por debajo, y el propio jefe. El Set corta un ciclo en la cadena.
     const rama = (x) => {
         const vistos = new Set([String(x.id)]);
@@ -841,11 +842,21 @@ const mandosDeDepartamento = (gente) => {
         while (cola.length) deEl(cola.pop()).forEach(y => { if (!vistos.has(String(y.id))) { vistos.add(String(y.id)); cola.push(y); } });
         return vistos;
     };
-    return {
-        rama,
-        generales: generales.map(x => ({ jefe: x, supervisores: deEl(x).filter(esSupervisor) })),
-        sueltos: gente.filter(x => esSupervisor(x) && !idsGenerales.has(String(x.supId)))
+    const mandoDe = (x) => {
+        const vistos = new Set([String(x.id)]);
+        let y = porId.get(String(x.supId));
+        while (y && !vistos.has(String(y.id))) {
+            if (ids.has(String(y.id))) return String(y.id);
+            vistos.add(String(y.id));
+            y = porId.get(String(y.supId));
+        }
+        return '';
     };
+    const nodo = new Map(mandos.map(x => [String(x.id), { jefe: x, a_cargo: [] }]));
+    const raices = [];
+    mandos.forEach(x => { const m = mandoDe(x); (m ? nodo.get(m).a_cargo : raices).push(nodo.get(String(x.id))); });
+    const encabeza = (n) => n.a_cargo.length || puesto(n.jefe) === 'SUPERVISOR GENERAL';
+    return { rama, generales: raices.filter(encabeza), sueltos: raices.filter(n => !encabeza(n)) };
 };
 
 // Corto: la cifra, lo que se debe y un renglón por mando. El detalle por
@@ -869,11 +880,12 @@ window.mensajeParaDepartamento = (r) => {
         let n = 0;
         return limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
     };
-    const renglon = (x, fuerte) => `${x.pendientes ? '❌' : '✅'} ${fuerte ? `*${corto(x.nombre)}*` : corto(x.nombre)}: `
+    const renglon = (x, fuerte) => `${x.pendientes ? '❌' : '✅'} ${fuerte ? `*${corto(x.nombre)}*` : corto(x.nombre)}${esStaff(x.puesto) ? ' (staff)' : ''}: `
         + [x.resultado === null ? null : x.resultado + '%', x.pendientes || 'al día'].filter(Boolean).join(' · ');
-    const bloques = r.supervisores_generales.map(g => [renglon(g, true), ...g.supervisores.map(x => '   ' + renglon(x))].join('\n'));
-    if (r.otros_supervisores.length) bloques.push(['*Otros supervisores*', ...r.otros_supervisores.map(x => renglon(x))].join('\n'));
-    if (bloques.length) partes.push('*SUPERVISORES*\nResultado · pendientes de toda su gente', ...bloques);
+    const deDentro = (x, nivel) => x.a_cargo.flatMap(y => ['   '.repeat(nivel) + renglon(y), ...deDentro(y, nivel + 1)]);
+    const bloques = r.supervisores_generales.map(g => [renglon(g, true), ...deDentro(g, 1)].join('\n'));
+    if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.map(x => renglon(x))].join('\n'));
+    if (bloques.length) partes.push('*SUPERVISORES Y STAFF*\nResultado · pendientes de toda su gente', ...bloques);
     return partes.join('\n\n');
 };
 
@@ -1161,6 +1173,7 @@ window.EJECUTAR_HERRAMIENTA = {
                      pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
         };
         const deMasAMenos = (a, b) => b.pendientes - a.pendientes || (a.resultado ?? 999) - (b.resultado ?? 999);
+        const estadoConSuGente = (n) => ({ ...estadoDe(n.jefe), a_cargo: n.a_cargo.map(estadoConSuGente).sort(deMasAMenos) });
         const responsable = window.responsableDeDepartamento ? window.responsableDeDepartamento(depto) : null;
         const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 
@@ -1182,8 +1195,8 @@ window.EJECUTAR_HERRAMIENTA = {
                 quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n.size }))
                     .sort((a, b) => b.respuestas - a.respuestas)
             },
-            supervisores_generales: mandos.generales.map(g => ({ ...estadoDe(g.jefe), supervisores: g.supervisores.map(estadoDe).sort(deMasAMenos) })).sort(deMasAMenos),
-            otros_supervisores: mandos.sueltos.map(estadoDe).sort(deMasAMenos),
+            supervisores_generales: mandos.generales.map(estadoConSuGente).sort(deMasAMenos),
+            otros_supervisores: mandos.sueltos.map(estadoConSuGente).sort(deMasAMenos),
             sin_jefe: gente.filter(x => window.necesitaElegirJefe(x)).length,
             personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar).sort((a, b) => b.sin_contestar - a.sin_contestar).slice(0, 40),
             nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'

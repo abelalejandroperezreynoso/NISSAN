@@ -8997,7 +8997,9 @@ Las reglas para usarlo:
     el padrón. **No es la cifra de la presentación**, que promedia persona por
     persona y en el corte de la semana. Las de modo jefe no entran.
     El mensaje lleva la cifra, los pendientes sumados y **un renglón por
-    supervisor general y por supervisor** (`mandosDeDepartamento`), cada uno con
+    supervisor general, por supervisor y por staff** (`mandosDeDepartamento`, un
+    árbol: cada quien debajo del mando más cercano; el staff va siempre, tenga
+    gente a cargo o no, y se marca «(staff)»), cada uno con
     el resultado y los pendientes de toda su rama; ahí ❌ es que hay pendientes,
     no que esté abajo de 80%. El desglose por encuesta se queda en el resultado
     de la herramienta.
