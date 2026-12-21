@@ -1641,6 +1641,11 @@ Las reglas para usarlo:
   await window.modeloDeClasificacion(clasificacion, modeloId)    // la más reciente, o la pedida
   ```
 
+  Las instrucciones le dicen que «evaluación» y «encuesta» son lo mismo y que,
+  habiendo una sola clasificación de incidentes, llame a la herramienta sin
+  preguntar: «transfiere el 1 a evaluación» lo tomaba por el nombre de una
+  clasificación y preguntaba lo que la tarjeta ya deja confirmar.
+
   Lo que hace, en este orden:
 
   1. **Crea la encuesta copiando el «modelo»** —la más reciente de la

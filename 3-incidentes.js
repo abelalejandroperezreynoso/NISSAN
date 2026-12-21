@@ -1095,7 +1095,9 @@ window.previaDeMigracion = async (id, clasificacion, modeloId) => {
     fila.title = titulo;
     fila.frequency = 'once';
     fila.active = true;
-    const detalle = [tipo, inc.grado, inc.origen].filter(t => t && String(t).trim()).join(' · ');
+    // El grado ya empieza por «Incidente»: no se dice dos veces.
+    const grado = String(inc.grado || '').trim();
+    const detalle = [grado.startsWith(tipo) ? '' : tipo, grado, inc.origen].filter(t => t && String(t).trim()).join(' · ');
     fila.description = [detalle, 'Migrado del registro de incidentes.'].filter(Boolean).join('\n');
     if (fechaValida && window.hayColumnaVigencia && await window.hayColumnaVigencia()) fila.vigente_desde = fecha.toISOString();
 
