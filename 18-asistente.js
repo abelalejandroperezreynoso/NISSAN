@@ -2978,25 +2978,24 @@ window.markdownAsistente = (md) => {
 };
 
 // ----------------------------------------------------------------
-// LA PUERTA: TRES SEGUNDOS SOBRE EL TÍTULO DEL PANEL
+// LA PUERTA: DOS SEGUNDOS SOBRE EL ENCABEZADO DEL PANEL
 // ----------------------------------------------------------------
 // El asistente no tiene botón a la vista: se abre manteniendo pulsado el
 // encabezado del panel (#encabezado-panel-admin), que sólo ve quien tiene el
 // modo encendido. Vale el encabezado entero, de lado a lado y con el tirador,
 // menos la cruz: sólo sobre las letras no se atinaba. Es el molde del monitor
-// de datos sobre «Cerrar Sesión» (1-config.js), con tres diferencias:
+// de datos sobre «Cerrar Sesión» (1-config.js), con dos diferencias, y
+// sin enseñar nada mientras se mantiene: la puerta está escondida a propósito.
 //
 // - El dedo puede moverse un poco (HOLGURA_PUERTA). Ningún dedo se queda
-//   quieto tres segundos, y cancelar al primer `touchmove` hacía que casi nunca
+//   quieto dos segundos, y cancelar al primer `touchmove` hacía que casi nunca
 //   llegara. Más allá de eso ya es el gesto de deslizar la hoja.
-// - Una línea se va llenando al pie del encabezado, que es lo que dice que el
-//   toque entró y cuánto falta.
 // - El `touchend` que sigue al gesto se cancela, o el click sintetizado caería
 //   sobre lo que quede debajo al cerrarse el panel.
 //
 // Va delegado en `document` para no depender de cuándo se cargue el marcado.
 (() => {
-    const SEGUNDOS_PUERTA_ASISTENTE = 3;
+    const SEGUNDOS_PUERTA_ASISTENTE = 2;
     const HOLGURA_PUERTA = 24;
     let relojPuerta = null;
     let saltoPuerta = false;
@@ -3015,15 +3014,12 @@ window.markdownAsistente = (md) => {
     };
     const cancelar = () => {
         if (relojPuerta) { clearTimeout(relojPuerta); relojPuerta = null; }
-        const cab = encabezado();
-        if (cab) cab.classList.remove('manteniendo');
     };
     const agarrar = (ev) => {
         cancelar();
         saltoPuerta = false;
         if ((ev.touches && ev.touches.length > 1) || !enPuerta(ev)) return;
         origenPuerta = { x: punto(ev).clientX, y: punto(ev).clientY };
-        encabezado().classList.add('manteniendo');
         relojPuerta = setTimeout(() => {
             cancelar();
             saltoPuerta = true;

@@ -8136,21 +8136,3 @@ a.fila-ios { text-decoration: none; color: inherit; }
 /* Mantenerlo pulsado abre el asistente: sin esto, iOS saca su menú de
    copiar y la selección del texto encima del gesto. */
 #encabezado-panel-admin, #encabezado-panel-admin * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-#encabezado-panel-admin { position: relative; }
-/* La línea que se llena mientras se mantiene pulsado. Espera un instante para
-   que un toque suelto no la enseñe; con la espera suma los tres segundos de
-   SEGUNDOS_PUERTA_ASISTENTE. */
-#encabezado-panel-admin::after {
-    content: '';
-    position: absolute;
-    left: 0; right: 0; bottom: -1px;
-    height: 3px;
-    background: #007aff;
-    transform: scaleX(0);
-    transform-origin: left;
-    pointer-events: none;
-}
-#encabezado-panel-admin.manteniendo::after {
-    transform: scaleX(1);
-    transition: transform 2.75s linear 0.25s;
-}
