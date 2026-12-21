@@ -880,12 +880,19 @@ window.mensajeParaDepartamento = (r) => {
         let n = 0;
         return limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
     };
-    const renglon = (x, fuerte) => `${x.pendientes ? '❌' : '✅'} ${fuerte ? `*${corto(x.nombre)}*` : corto(x.nombre)}${esStaff(x.puesto) ? ' (staff)' : ''}: `
-        + [x.resultado === null ? null : x.resultado + '%', x.pendientes || 'al día'].filter(Boolean).join(' · ');
-    const deDentro = (x, nivel) => x.a_cargo.flatMap(y => ['   '.repeat(nivel) + renglon(y), ...deDentro(y, nivel + 1)]);
-    const bloques = r.supervisores_generales.map(g => [renglon(g, true), ...deDentro(g, 1)].join('\n'));
-    if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.map(x => renglon(x))].join('\n'));
-    if (bloques.length) partes.push('*SUPERVISORES Y STAFF*\nResultado · pendientes de toda su gente', ...bloques);
+    // Dos renglones por mando: la cifra y, debajo y solo, el nombre. En WhatsApp
+    // se cambia por la mención (@), que es más larga y no se parte: detrás de la
+    // cifra, o delante, rompía el renglón en un sitio distinto cada vez. Y quien
+    // cuelga de otro va como cita («> »), que conserva la sangría al partirse.
+    const ficha = (x, fuerte) => [
+        `${x.pendientes ? '❌' : '✅'} ` + [x.resultado === null ? null : x.resultado + '%',
+            x.pendientes ? plural(x.pendientes, 'pendiente', 'pendientes') : 'al día', esStaff(x.puesto) ? 'staff' : null].filter(Boolean).join(' · '),
+        fuerte ? `*${corto(x.nombre)}*` : corto(x.nombre)
+    ];
+    const deDentro = (x) => x.a_cargo.flatMap(y => [...ficha(y), ...deDentro(y)]);
+    const bloques = r.supervisores_generales.map(g => [...ficha(g, true), ...deDentro(g).map(l => '> ' + l)].join('\n'));
+    if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.flatMap(x => ficha(x))].join('\n'));
+    if (bloques.length) partes.push('*SUPERVISORES Y STAFF*\nCada cifra incluye a su gente', ...bloques);
     return partes.join('\n\n');
 };
 
@@ -2805,7 +2812,9 @@ window.nuevoTurnoAsistente = (apunte) => {
 // `data-mensaje`, que es lo que se copia y se comparte.
 const tarjetaDeMensaje = (texto) => {
     const esc = (t) => window.sanitizeForHTML(String(t).replace(/&/g, '&amp;'));
-    const vista = esc(texto).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+    // Las citas («> ») se ven como en WhatsApp: con su raya a la izquierda.
+    const vista = esc(texto).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+        .replace(/(?:^&gt; .*(?:\n|$))+/gm, (t) => `<div class="asistente-mensaje-cita">${t.replace(/^&gt; /gm, '').trimEnd()}</div>`);
     return `<div class="asistente-mensaje" data-mensaje="${esc(texto).replace(/\n/g, '&#10;')}">`
         + '<div class="asistente-mensaje-rotulo">Mensaje para enviar</div>'
         + `<div class="asistente-mensaje-texto">${vista}</div>`
