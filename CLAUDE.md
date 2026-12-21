@@ -8982,8 +8982,12 @@ Las reglas para usarlo:
     persona (`filasDeEncuestasDeEmpleado`, `seExigeLaEncuesta`,
     `incidentes_sin_firmar`, `leTocaRevisar`…), así que no puede discrepar de
     él; las opcionales van aparte porque el badge no las cuenta. **El mensaje lo
-    arma el código** (`window.mensajeParaPersona`), en segunda persona y con el
-    formato de WhatsApp, y el modelo lo copia tal cual. Va en un bloque
+    arma el código** (`window.mensajeParaPersona`), con el formato de
+    WhatsApp, y el modelo lo copia tal cual. **Va corto, a petición del
+    usuario**: sin saludo ni despedida, cada título con ❌ si hay algo que
+    resolver o ✅ si está al día, y detalle sólo en lo que falla; las preguntas
+    bajas, las opcionales y lo que espera se quedan en el resultado de la
+    herramienta por si las pide. Va en un bloque
     ` ```mensaje `, que `markdownAsistente` dibuja como tarjeta con «Copiar» y
     «Compartir» (`tarjetaDeMensaje`); cualquier texto para enviar va igual.
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**

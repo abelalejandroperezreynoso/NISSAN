@@ -181,8 +181,9 @@ ${window.catalogoDeTiposParaAsistente()}
 
 Cuando pidan el resumen, el detalle o los pendientes de una persona (casi siempre es para mandárselo):
 - Búscala con buscar_empleados: el nombre completo en texto y, si lo dijeron, el departamento. Si sale una sola persona, es ésa: sigue sin preguntar y di su nombre completo. Si salen varias, pregunta cuál con sus nombres y departamentos.
-- Llama a resumen_de_persona y contesta con dos cosas: primero una o dos frases para el administrador (quién es, cuántos pendientes tiene y qué es lo más urgente), y después el mensaje para esa persona.
+- Llama a resumen_de_persona y contesta con dos cosas: un solo renglón para el administrador con el nombre completo y el departamento de la persona, y debajo el mensaje. Nada más: ni resumen aparte, ni recomendaciones, ni preguntas al final.
 - El mensaje va en un bloque que empieza con una línea \`\`\`mensaje y termina con una línea \`\`\`; la pantalla lo enseña en una tarjeta con botones para copiarlo y compartirlo. Copia mensaje_para_enviar tal cual, sin cambiar cifras, fechas ni nombres. Sólo cámbialo si el administrador pide otro tono, más corto o quitar algo; entonces devuelve el mensaje entero otra vez en su bloque.
+- El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo que resolver) o ✅ (está al día). No le agregues detalle: las preguntas con peor resultado, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
 - Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
 - Usa ese mismo bloque para cualquier otro texto que te pidan redactar para enviarlo a alguien. Tú no puedes enviarlo: lo copia o comparte el administrador.
 
@@ -706,6 +707,7 @@ const trabajoConSuGente = async (emp, encuestas) => {
 
     return {
         personas_a_cargo: equipo.length,
+        revisa: queRevisa.length,
         por_calificar: Object.entries(porEncuesta).map(([ev, n]) => ({ encuesta: porId.get(ev).title, respuestas: n })).sort((a, b) => b.respuestas - a.respuestas),
         sin_contestar: sinContestar.sort((a, b) => b.encuestas - a.encuestas),
         por_evaluar: porEvaluar,
@@ -737,43 +739,55 @@ const resultadosPorMejorar = async (filas, respuestas) => {
     });
 };
 
-// El mensaje, en el formato de WhatsApp: negritas con un solo asterisco y
-// viñetas de verdad. Una sección sin nada que decir no se escribe.
+// Lo mismo en dos o tres palabras, que es lo que cabe en el mensaje.
+const motivoCorto = (v) => {
+    const racha = v.periodosOmitidos > 0 && window.textoOmisiones ? window.textoOmisiones(v.frecuencia, v.periodosOmitidos) : '';
+    switch (v.tipoAviso) {
+        case 'nunca':
+        case 'vencida': return racha || 'sin contestar';
+        case 'mal_revisada': return 'volver a contestarla';
+        case 'anulada': return 'anulada, volver a contestarla';
+        case 'relanzada': return 'se volvió a pedir';
+        case 'reintento': return `repetirla, sacaste ${Math.round(v.reintento.puntaje)}%`;
+        default: return v.diasFaltantes <= 0 ? 'vence hoy' : (v.diasFaltantes === 1 ? 'vence mañana' : `vence en ${v.diasFaltantes} días`);
+    }
+};
+
+// El mensaje, en el formato de WhatsApp (negritas con un solo asterisco). Se
+// lee de un vistazo: sin saludo ni despedida, cada título empieza por ❌ si ahí
+// hay algo que resolver o ✅ si está al día, y sólo lo que falla lleva detalle.
+// Las preguntas bajas, las opcionales y lo que está en espera no van: están en
+// el resultado de la herramienta por si el administrador las pide.
 window.mensajeParaPersona = (r) => {
-    const recorte = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
     const limpio = (t) => String(t || '').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim();
-    const seccion = (titulo, lineas, tope = 10) => lineas.length
-        ? `*${titulo}*\n` + lineas.slice(0, tope).map(l => '• ' + l).join('\n') + (lineas.length > tope ? `\n• y ${lineas.length - tope} más` : '') : '';
-    const deEncuesta = (x) => `${limpio(x.encuesta)} (${x.frecuencia.toLowerCase()}): ${x.motivo}`;
+    const mal = (titulo, lineas = [], tope = 5, resto = 'más') => `❌ *${titulo}*` + lineas.slice(0, tope).map(l => '\n• ' + l).join('')
+        + (lineas.length > tope ? `\n• y ${lineas.length - tope} ${resto}` : '');
+    const bien = (titulo) => `✅ *${titulo}*`;
     const p = r.pendientes;
     const g = r.con_su_gente;
     const firmas = p.registros_por_firmar;
-    const nFirmas = firmas ? firmas.cuantos : 0;
     const porCalificar = g.por_calificar.reduce((t, x) => t + x.respuestas, 0);
     const delEquipo = g.sin_contestar.reduce((t, x) => t + x.encuestas, 0);
-    const propios = p.encuestas.length + p.decir_si_le_aplica.length + p.apoyos.length + nFirmas + (p.elegir_jefe ? 1 : 0);
-    const alguno = propios + porCalificar + delEquipo + g.por_evaluar.length + g.cursos_por_programar.length > 0;
 
-    const partes = [`Hola, ${limpio(nombreDePila(r.persona.nombre))}. Te comparto cómo vas en la aplicación de mantenimiento al ${diaDeMensaje(new Date())}.`];
-    partes.push(propios ? `Tienes *${plural(propios, 'pendiente', 'pendientes')}* a tu nombre.`
-        : (firmas ? 'No tienes nada pendiente a tu nombre. ¡Gracias!' : 'No tienes encuestas pendientes.'));
-    partes.push(seccion(`Encuestas por contestar (${p.encuestas.length})`, p.encuestas.map(deEncuesta), 15));
-    partes.push(seccion('Dinos si te aplican', p.decir_si_le_aplica.map(limpio)));
-    partes.push(seccion('Por cubrir (vacaciones)', p.apoyos.map(x => `${limpio(x.encuesta)}, de ${limpio(x.persona)}`)));
-    partes.push(seccion(`Registros por firmar (${nFirmas})`, (firmas ? firmas.lista : []).map(x => `${limpio(x.titulo)} (${diaDeMensaje(window.fechaDeRegistro(x.fecha))})`), 5));
-    if (p.elegir_jefe) partes.push('*Falta elegir a tu jefe inmediato*');
-    partes.push(seccion(`Respuestas que esperan tu calificación (${porCalificar})`, g.por_calificar.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
-    partes.push(seccion(`Encuestas sin contestar de tu equipo (${delEquipo})`, g.sin_contestar.map(x => `${limpio(x.persona)}: ${x.encuestas}`), 15));
-    partes.push(seccion('Te falta evaluar a', g.por_evaluar.map(x => `${limpio(x.persona)} (${limpio(x.encuesta)})`)));
-    partes.push(seccion('Cursos por programar a tu equipo', g.cursos_por_programar.map(x => `${limpio(x.curso)}: ${plural(x.personas, 'persona', 'personas')}`)));
-    partes.push(seccion('Resultados por mejorar', r.por_mejorar.map(x => {
-        const bajas = x.preguntas_mas_bajas.map(q => `\n   - ${recorte(limpio(q.pregunta), 90)}: ${q.puntaje}%`).join('');
-        return `${limpio(x.encuesta)}: *${x.puntaje}%* (${diaDeMensaje(window.fechaDeRegistro(x.fecha))})${bajas ? '. Lo más bajo:' + bajas : ''}`;
-    }), 5));
-    partes.push(seccion('En espera, no tienes que hacer nada', p.en_espera.map(x => `${limpio(x.encuesta)}: ${x.motivo}`)));
-    partes.push(seccion('Opcionales', p.opcionales.map(deEncuesta)));
-    if (alguno) partes.push('Lo encuentras en la aplicación, en *Mis Pendientes*. Si tienes alguna duda, avísame.');
-    return partes.filter(Boolean).join('\n\n');
+    const partes = [`*${limpio(nombreDePila(r.persona.nombre))}* · ${diaDeMensaje(new Date())}`];
+    partes.push(p.encuestas.length
+        ? mal(`Encuestas por contestar: ${p.encuestas.length}`, p.encuestas.map(x => `${limpio(x.encuesta)}: ${x.motivo_corto}`), 8, 'más')
+        : bien('Encuestas al día'));
+    if (p.decir_si_le_aplica.length) partes.push(mal('Falta decir si te aplican', p.decir_si_le_aplica.map(limpio)));
+    if (p.apoyos.length) partes.push(mal('Por cubrir (vacaciones)', p.apoyos.map(x => `${limpio(x.encuesta)}, de ${limpio(x.persona)}`)));
+    // Sin poder comprobarlas no se dice ni una cosa ni la otra.
+    if (firmas) partes.push(firmas.cuantos
+        ? mal(`Registros por firmar: ${firmas.cuantos}`, firmas.lista.map(x => limpio(x.titulo)), 3) : bien('Registros firmados'));
+    if (p.elegir_jefe) partes.push(mal('Falta elegir a tu jefe inmediato'));
+    if (porCalificar) partes.push(mal(`Respuestas por calificar: ${porCalificar}`, g.por_calificar.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
+    else if (g.personas_a_cargo || g.revisa) partes.push(bien('Calificaciones al día'));
+    if (delEquipo) partes.push(mal(`Encuestas sin contestar de tu equipo: ${delEquipo}`, g.sin_contestar.map(x => `${limpio(x.persona)}: ${x.encuestas}`), 10, 'personas más'));
+    else if (g.personas_a_cargo) partes.push(bien('Tu equipo al día'));
+    if (g.por_evaluar.length) partes.push(mal(`Te falta evaluar: ${g.por_evaluar.length}`, g.por_evaluar.map(x => limpio(x.persona))));
+    if (g.cursos_por_programar.length) partes.push(mal('Cursos por programar', g.cursos_por_programar.map(x => `${limpio(x.curso)}: ${plural(x.personas, 'persona', 'personas')}`)));
+    if (r.por_mejorar.length) partes.push(mal(`Resultados abajo de ${window.UMBRAL_CERTIFICACION}%: ${r.por_mejorar.length}`, r.por_mejorar.map(x => `${limpio(x.encuesta)}: ${x.puntaje}%`)));
+    else if (r.hay_resultados) partes.push(bien(`Resultados arriba de ${window.UMBRAL_CERTIFICACION}%`));
+    return partes.join('\n\n');
 };
 
 window.EJECUTAR_HERRAMIENTA = {
@@ -939,7 +953,7 @@ window.EJECUTAR_HERRAMIENTA = {
 
         const pendientes = filas.filter(f => f.vencimiento.mostrar)
             .sort((a, b) => (b.vencimiento.vencida - a.vencimiento.vencida) || (b.vencimiento.periodosOmitidos - a.vencimiento.periodosOmitidos));
-        const renglon = (f) => ({ encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento) });
+        const renglon = (f) => ({ encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento), motivo_corto: motivoCorto(f.vencimiento) });
 
         const ahora = new Date();
         let apoyos = window.apoyosPendientes && window.VACACIONES ? window.apoyosPendientes(id, encuestas, [], ahora) : [];
@@ -971,6 +985,7 @@ window.EJECUTAR_HERRAMIENTA = {
             },
             con_su_gente: gente,
             por_mejorar: porMejorar,
+            hay_resultados: filas.some(f => respuestas.some(x => String(x.evaluation_id) === String(f.ev.id) && window.puntajeDeRespuesta(x) !== null)),
             nota: firmas ? null : 'No se pudo comprobar qué registros le faltan por firmar: dilo.'
         };
         // El mensaje, el primero: un resultado recortado no se lo lleva.
