@@ -8996,6 +8996,11 @@ Las reglas para usarlo:
     (`resumenDeEncuestaAdmin`, `promedioDeClasificaciones`) con sólo su gente en
     el padrón. **No es la cifra de la presentación**, que promedia persona por
     persona y en el corte de la semana. Las de modo jefe no entran.
+    El mensaje lleva la cifra, los pendientes sumados y **un renglón por
+    supervisor general y por supervisor** (`mandosDeDepartamento`), cada uno con
+    el resultado y los pendientes de toda su rama; ahí ❌ es que hay pendientes,
+    no que esté abajo de 80%. El desglose por encuesta se queda en el resultado
+    de la herramienta.
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
     (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
     encuentra a «Munguia Reyes, Edgar Omar».

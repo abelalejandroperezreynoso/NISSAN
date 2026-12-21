@@ -184,7 +184,7 @@ Cuando pidan el resumen, el detalle o los pendientes de una persona o de un depa
 - Si es una persona, búscala con buscar_empleados: el nombre completo en texto y, si lo dijeron, el departamento. Si sale una sola persona, es ésa: sigue sin preguntar y di su nombre completo. Si salen varias, pregunta cuál con sus nombres y departamentos.
 - Con una persona, llama a resumen_de_persona. Contesta con dos cosas: un solo renglón para el administrador con el nombre completo y el departamento de la persona, y debajo el mensaje. Nada más: ni resumen aparte, ni recomendaciones, ni preguntas al final.
 - El mensaje va en un bloque que empieza con una línea \`\`\`mensaje y termina con una línea \`\`\`; la pantalla lo enseña en una tarjeta con botones para copiarlo y compartirlo. Copia mensaje_para_enviar tal cual, sin cambiar cifras, fechas ni nombres. Sólo cámbialo si el administrador pide otro tono, más corto o quitar algo; entonces devuelve el mensaje entero otra vez en su bloque.
-- El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo que resolver) o ✅ (está al día). No le agregues detalle: las preguntas con peor resultado, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
+- El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo que resolver) o ✅ (está al día). No le agregues detalle: las preguntas con peor resultado, el desglose por encuesta o por clasificación, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
 - Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
 - Usa ese mismo bloque para cualquier otro texto que te pidan redactar para enviarlo a alguien. Tú no puedes enviarlo: lo copia o comparte el administrador.
 
@@ -275,7 +275,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'resumen_de_departamento',
-        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, registros por firmar, respuestas por calificar y de quién son, los equipos y las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
+        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, registros por firmar, respuestas por calificar y de quién son, el estado de cada supervisor general y de sus supervisores (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
         input_schema: {
             type: 'object',
             properties: { departamento: { type: 'string', description: 'El nombre o una parte: «ensamble» encuentra M150 ENSAMBLE.' } },
@@ -819,29 +819,61 @@ const departamentosQueCasan = (texto) => {
     const exacto = nombres.filter(n => sinAcentos(n) === buscado);
     if (exacto.length) return { casan: exacto, nombres };
     const palabras = buscado.split(' ').filter(x => x && !/^(de|del|la|el|departamento|depto)$/.test(x));
-    return { casan: palabras.length ? nombres.filter(n => palabras.every(x => sinAcentos(n).includes(x))) : [], nombres };
+    return { casan: palabras.length ? nombres.filter(n => palabras.every(x => sinAcentos(n).split(/\s+/).some(y => y.startsWith(x)))) : [], nombres };
 };
 
+// Quién encabeza a quién: arriba los supervisores generales —y quien haga ese
+// papel con otro puesto, que en Fundición y Motor 2 hay supervisores a cargo de
+// un 12T o un Staff—, y debajo de cada uno, sus supervisores. Los managers no
+// salen: su cifra es la del departamento.
+const mandosDeDepartamento = (gente) => {
+    const puesto = (x) => String(x.puesto || '').trim().toUpperCase();
+    const esManager = (x) => /MANAGER/.test(puesto(x));
+    const esSupervisor = (x) => puesto(x) === 'SUPERVISOR';
+    const deEl = (x) => gente.filter(y => String(y.supId) === String(x.id));
+    const generales = gente.filter(x => !esManager(x) && !esSupervisor(x) &&
+        (puesto(x) === 'SUPERVISOR GENERAL' || deEl(x).some(esSupervisor)));
+    const idsGenerales = new Set(generales.map(x => String(x.id)));
+    // Toda la gente por debajo, y el propio jefe. El Set corta un ciclo en la cadena.
+    const rama = (x) => {
+        const vistos = new Set([String(x.id)]);
+        const cola = [x];
+        while (cola.length) deEl(cola.pop()).forEach(y => { if (!vistos.has(String(y.id))) { vistos.add(String(y.id)); cola.push(y); } });
+        return vistos;
+    };
+    return {
+        rama,
+        generales: generales.map(x => ({ jefe: x, supervisores: deEl(x).filter(esSupervisor) })),
+        sueltos: gente.filter(x => esSupervisor(x) && !idsGenerales.has(String(x.supId)))
+    };
+};
+
+// Corto: la cifra, lo que se debe y un renglón por mando. El detalle por
+// encuesta y por clasificación se queda en el resultado de la herramienta.
 window.mensajeParaDepartamento = (r) => {
     const { limpio, mal, bien } = PIEZAS_DE_MENSAJE;
-    const minimo = window.UMBRAL_CERTIFICACION;
-    const partes = [`*${limpio(r.departamento)}* · ${diaDeMensaje(new Date())} · ${plural(r.personas, 'persona', 'personas')}`];
-    if (r.resultado !== null) {
-        const bajas = r.clasificaciones.filter(c => c.resultado !== null && c.resultado < minimo);
-        partes.push(r.resultado < minimo
-            ? mal(`Resultado: ${r.resultado}%`, bajas.map(c => `${limpio(c.clasificacion)}: ${c.resultado}%`), 6)
-            : bien(`Resultado: ${r.resultado}%`));
-    }
-    partes.push(r.encuestas_sin_contestar
-        ? mal(`Encuestas sin contestar: ${r.encuestas_sin_contestar}`, r.por_encuesta.filter(x => x.sin_contestar).map(x => `${limpio(x.encuesta)}: ${plural(x.sin_contestar, 'persona', 'personas')}`), 5, 'encuestas más')
-        : bien('Encuestas al día'));
-    if (r.firmas) partes.push(r.firmas.faltan
-        ? mal(`Registros por firmar: ${r.firmas.faltan} (${plural(r.firmas.personas, 'persona', 'personas')})`) : bien('Registros firmados'));
-    partes.push(r.por_calificar.total
-        ? mal(`Respuestas por calificar: ${r.por_calificar.total}`, r.por_calificar.quien.map(x => `${limpio(x.revisor)}: ${x.respuestas}`), 5, 'revisores más')
-        : bien('Calificaciones al día'));
-    const equipos = r.equipos.filter(x => x.sin_contestar);
-    if (equipos.length) partes.push(mal('Equipos con más encuestas sin contestar', equipos.map(x => `${limpio(x.jefe)}: ${x.sin_contestar} (${x.personas_con_pendientes} de ${x.personas} personas)`), 5, 'equipos más'));
+    const partes = [`*${limpio(r.departamento)}* · ${diaDeMensaje(new Date())}`];
+    const cabeza = [];
+    if (r.resultado !== null) cabeza.push((r.resultado < window.UMBRAL_CERTIFICACION ? mal : bien)(`Resultado: ${r.resultado}%`));
+    cabeza.push(r.pendientes ? mal(`Pendientes: ${r.pendientes}`, [
+        r.encuestas_sin_contestar && `Encuestas sin contestar: ${r.encuestas_sin_contestar}`,
+        r.firmas && r.firmas.faltan && `Registros por firmar: ${r.firmas.faltan}`,
+        r.por_calificar.total && `Respuestas por calificar: ${r.por_calificar.total}`
+    ].filter(Boolean)) : bien('Sin pendientes'));
+    if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`));
+    partes.push(cabeza.join('\n'));
+
+    // Tres palabras del nombre, sin contar las partículas: caben en un renglón y
+    // se reconocen, empiece la ficha por los apellidos o por el nombre.
+    const corto = (t) => {
+        let n = 0;
+        return limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
+    };
+    const renglon = (x, fuerte) => `${x.pendientes ? '❌' : '✅'} ${fuerte ? `*${corto(x.nombre)}*` : corto(x.nombre)}: `
+        + [x.resultado === null ? null : x.resultado + '%', x.pendientes || 'al día'].filter(Boolean).join(' · ');
+    const bloques = r.supervisores_generales.map(g => [renglon(g, true), ...g.supervisores.map(x => '   ' + renglon(x))].join('\n'));
+    if (r.otros_supervisores.length) bloques.push(['*Otros supervisores*', ...r.otros_supervisores.map(x => renglon(x))].join('\n'));
+    if (bloques.length) partes.push('*SUPERVISORES*\nResultado · pendientes de toda su gente', ...bloques);
     return partes.join('\n\n');
 };
 
@@ -1091,7 +1123,7 @@ window.EJECUTAR_HERRAMIENTA = {
             });
             const enPadron = new Set(padron.map(x => String(x.id)));
             const resumen = window.resumenDeEncuestaAdmin(ev, respuestas.filter(x => enPadron.has(String(x.employee_id))), ahora, padron);
-            return { ev, resumen, faltan };
+            return { ev, resumen, faltan, padron, enPadron };
         }).filter(Boolean);
 
         const grupos = {};
@@ -1105,16 +1137,30 @@ window.EJECUTAR_HERRAMIENTA = {
         esperan.forEach(x => {
             let quienes = window.revisoresDeLaRespuesta(porId.get(String(x.evaluation_id)), x.employee_id);
             if (!quienes.length) { const j = window.jefeInmediatoDe(x.employee_id); quienes = [j ? j.id : '']; }
-            quienes.forEach(q => { deQuien[q] = (deQuien[q] || 0) + 1; });
+            quienes.forEach(q => (deQuien[q] = deQuien[q] || new Set()).add(x.id));
         });
 
-        const equipos = {};
-        personas.forEach(x => {
-            const g = equipos[x.jefe] || (equipos[x.jefe] = { jefe: x.jefe, personas: 0, personas_con_pendientes: 0, sin_contestar: 0 });
-            g.personas++;
-            g.sin_contestar += x.sin_contestar;
-            if (x.sin_contestar) g.personas_con_pendientes++;
-        });
+        // El estado de un mando es el de toda su rama, con las mismas reglas que
+        // el del departamento. Lo que dos de la misma rama pueden calificar se
+        // cuenta una vez.
+        const mandos = mandosDeDepartamento(gente);
+        const estadoDe = (x) => {
+            const rama = mandos.rama(x);
+            const suyasFilas = filas.map(f => {
+                const padron = f.padron.filter(y => rama.has(String(y.id)));
+                return padron.length ? { ev: f.ev, resumen: window.resumenDeEncuestaAdmin(f.ev, respuestas.filter(y => rama.has(String(y.employee_id)) && f.enPadron.has(String(y.employee_id))), ahora, padron) } : null;
+            }).filter(Boolean);
+            let contestar = 0, firmar = 0;
+            const calificar = new Set();
+            rama.forEach(id => {
+                contestar += personas.get(id).sin_contestar;
+                firmar += ((sinFirmar && sinFirmar.get(id)) || []).length;
+                (deQuien[id] || []).forEach(z => calificar.add(z));
+            });
+            return { nombre: x.name, puesto: x.puesto, personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
+                     pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
+        };
+        const deMasAMenos = (a, b) => b.pendientes - a.pendientes || (a.resultado ?? 999) - (b.resultado ?? 999);
         const responsable = window.responsableDeDepartamento ? window.responsableDeDepartamento(depto) : null;
         const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 
@@ -1133,13 +1179,16 @@ window.EJECUTAR_HERRAMIENTA = {
             firmas: sinFirmar ? { faltan: conFirmas.reduce((t, l) => t + l.length, 0), personas: conFirmas.length } : null,
             por_calificar: {
                 total: esperan.length,
-                quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n }))
+                quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n.size }))
                     .sort((a, b) => b.respuestas - a.respuestas)
             },
-            equipos: Object.values(equipos).sort((a, b) => b.sin_contestar - a.sin_contestar),
+            supervisores_generales: mandos.generales.map(g => ({ ...estadoDe(g.jefe), supervisores: g.supervisores.map(estadoDe).sort(deMasAMenos) })).sort(deMasAMenos),
+            otros_supervisores: mandos.sueltos.map(estadoDe).sort(deMasAMenos),
+            sin_jefe: gente.filter(x => window.necesitaElegirJefe(x)).length,
             personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar).sort((a, b) => b.sin_contestar - a.sin_contestar).slice(0, 40),
             nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
         };
+        resumen.pendientes = resumen.encuestas_sin_contestar + (resumen.firmas ? resumen.firmas.faltan : 0) + resumen.por_calificar.total;
         return { mensaje_para_enviar: window.mensajeParaDepartamento(resumen), ...resumen };
     },
 
