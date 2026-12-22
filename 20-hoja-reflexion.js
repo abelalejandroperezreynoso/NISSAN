@@ -2,7 +2,7 @@
 //
 // Una hoja en papel por supervisor general: cómo va su grupo, qué tiene
 // atrasado y un recuadro para él y para cada supervisor y staff suyo con
-// pendientes, donde escriben su reflexión a mano y firman. La pide el asistente
+// pendientes, donde escriben a mano la causa, qué van a hacer y la fecha compromiso, y firman. La pide el asistente
 // (`hoja_de_reflexion`, en `18-asistente.js`), que es quien saca las cifras.
 //
 //   - **Es un PDF y no `window.print()`**: en la aplicación instalada en un
@@ -119,7 +119,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             lista(M, 'Encuestas pendientes', encuestas, 'encuestas más'),
             lista(encuestas.length ? mitad : M, `Clasificaciones abajo de ${META}%`, bajas, 'clasificaciones más')) + 4;
         escribir('Reflexión de cada responsable', M, y, { talla: 11, fuerte: true });
-        escribir('¿Por qué tenemos este atraso? ¿Qué voy a hacer para resolverlo y para cuándo? Cada cifra incluye a la gente a su cargo.', M, y + 4.5, { talla: 8.5, color: GRIS, ancho: UTIL });
+        escribir('Escribe por qué pasó, qué vas a hacer para resolverlo y para cuándo. Cada cifra incluye a la gente a su cargo.', M, y + 4.5, { talla: 8.5, color: GRIS, ancho: UTIL });
         y += 7;
 
         // **Una sola página por grupo**: lo que queda se reparte entre los que
@@ -180,7 +180,29 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
                     evidenciasFuera += x.evidencias.length - fotos.length;
                 } else evidenciasFuera += x.evidencias.length;
             }
-            for (let n = 1; n <= renglones; n++) raya(M + 4, hastaDonde, y + tope + n * paso);
+            // Causa, acción y fecha, cada una con su rótulo al principio de su
+            // renglón: en uno solo se quedaban sin escribir la causa o la fecha.
+            // Sin fotos, los renglones que quedan por encima de la firma van a
+            // todo lo ancho.
+            const X = M + 4, CAUSA = 'Causa', ACCION = 'Qué voy a hacer', FECHA = 'Fecha compromiso';
+            const renglon = (n, partes) => {
+                const z = y + tope + n * paso;
+                const hasta = !fotos.length && z <= fin - 11 ? ANCHO - M - 4 : hastaDonde;
+                let x1 = X;
+                partes.forEach(([rotulo, parte]) => {
+                    const x2 = parte === 1 ? hasta : x1 + (hasta - X) * parte;
+                    const w = rotulo ? escribir(rotulo, x1, z - 0.6, { talla: 8, fuerte: true, color: GRIS }) + 1.5 : 0;
+                    raya(x1 + w, x2, z);
+                    x1 = x2 + 3;
+                });
+            };
+            if (renglones === 1) renglon(1, [[CAUSA, 0.33], [ACCION, 0.36], ['Fecha', 1]]);
+            else if (renglones === 2) { renglon(1, [[CAUSA, 1]]); renglon(2, [[ACCION, 0.62], ['Fecha', 1]]); }
+            else {
+                const deCausa = Math.max(1, Math.floor((renglones - 1) * 0.45));
+                for (let n = 1; n < renglones; n++) renglon(n, [[n === 1 ? CAUSA : n === deCausa + 1 ? ACCION : '', 1]]);
+                renglon(renglones, [[FECHA, 0.65]]);
+            }
             escribir('Firma', xFirma, fin, { talla: 8.5, color: GRIS });
             raya(xFirma + 11, ANCHO - M - 4, fin + 0.3, NEGRO);
             y += h + SEPARACION;

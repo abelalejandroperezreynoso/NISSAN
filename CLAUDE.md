@@ -9119,7 +9119,9 @@ Las reglas para usarlo:
     jefe inmediato), sin recuadro de comentarios. Junto a cada nombre va su foto o, si no
     tiene, sus iniciales. **Cada grupo cabe en una
     página**: lo que queda se reparte entre los que firman, con la firma a la
-    derecha de los renglones; sólo con más de unas once firmas pasa a otra. Las cifras son
+    derecha de los renglones; sólo con más de unas once firmas pasa a otra. **Los renglones van
+    divididos en «Causa», «Qué voy a hacer» y «Fecha compromiso»**: en las primeras
+    que se llenaron a mano, sin división, casi nadie puso las tres cosas. Las cifras son
     las de `estadoDelGrupo`, como los resúmenes. **La tarjeta la pone la pantalla
     y no el modelo** (`turno.hoja(id)`, por el id del `tool_use`), y el PDF sólo
     vive en memoria (`window.hojasDeReflexion`). En el teléfono se imprime desde la
