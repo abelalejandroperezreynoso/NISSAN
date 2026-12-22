@@ -9084,7 +9084,7 @@ Las reglas para usarlo:
     el dibujo, en `20-hoja-reflexion.js`): una por supervisor general —o quien
     haga su papel, los 12T— con el resultado y los pendientes de toda su rama,
     las encuestas que más debe su gente, las clasificaciones abajo de 80% y un
-    recuadro con renglones, firma y fecha para él y para cada supervisor y staff
+    recuadro con renglones y firma para él y para cada supervisor y staff
     suyo **que tenga pendientes**, propios o de su gente; el que va al día no
     firma, y los técnicos nunca: responde su supervisor. Cada recuadro dice su
     **razón principal** en una línea (`razonDe`, en `estadoDelGrupo`): lo que más

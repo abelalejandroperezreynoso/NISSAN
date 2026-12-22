@@ -158,19 +158,8 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
                 } else evidenciasFuera += x.evidencias.length;
             }
             for (let n = 1; n <= renglones; n++) raya(M + 4, hastaDonde, y + tope + n * paso);
-            // La fecha en el último renglón y la firma encima; en un recuadro
-            // muy bajo, las dos en el mismo.
-            if (h >= 17) {
-                escribir('Fecha', xFirma, fin, { talla: 8.5, color: GRIS });
-                raya(xFirma + 11, ANCHO - M - 4, fin + 0.3, NEGRO);
-                escribir('Firma', xFirma, fin - 6, { talla: 8.5, color: GRIS });
-                raya(xFirma + 11, ANCHO - M - 4, fin - 5.7, NEGRO);
-            } else {
-                escribir('Firma', xFirma, fin, { talla: 8.5, color: GRIS });
-                raya(xFirma + 9, xFirma + 32, fin + 0.3, NEGRO);
-                escribir('Fecha', xFirma + 34, fin, { talla: 8.5, color: GRIS });
-                raya(xFirma + 44, ANCHO - M - 4, fin + 0.3, NEGRO);
-            }
+            escribir('Firma', xFirma, fin, { talla: 8.5, color: GRIS });
+            raya(xFirma + 11, ANCHO - M - 4, fin + 0.3, NEGRO);
             y += h + SEPARACION;
         });
         if (g.enterado) {
@@ -178,11 +167,9 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             const w = escribir('Enterado', M + 4, z, { talla: 8.5, color: GRIS });
             const w2 = escribir(g.enterado.nombre, M + 7 + w, z, { talla: 10, fuerte: true, ancho: 72 });
             escribir(g.enterado.puesto, M + 10 + w + w2, z, { talla: 8.5, color: GRIS, ancho: Math.max(8, 100 - w - w2) });
-            const xf = ANCHO - M - 70;
+            const xf = ANCHO - M - ANCHO_FIRMA;
             escribir('Firma', xf, z, { talla: 8.5, color: GRIS });
-            raya(xf + 9, xf + 40, z + 0.3, NEGRO);
-            escribir('Fecha', xf + 42, z, { talla: 8.5, color: GRIS });
-            raya(xf + 52, ANCHO - M - 4, z + 0.3, NEGRO);
+            raya(xf + 11, ANCHO - M - 4, z + 0.3, NEGRO);
         }
 
         const ultima = doc.getNumberOfPages();
