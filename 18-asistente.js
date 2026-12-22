@@ -1210,9 +1210,17 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     return { datos, estadoDe, estadoConSuGente, atrasoDe, desdeDe, porRepetir };
 };
 
-// Las fotos de evidencia que mandaron en lo que hay que repetir, recortadas y
-// listas para el PDF. Se piden aparte y sólo de esas respuestas: `answers_json`
+// Las fotos de evidencia que mandaron en lo que hay que repetir, cargadas; las
+// recorta la hoja, que es quien sabe el hueco. Se piden aparte y sólo de esas respuestas: `answers_json`
 // es lo que más pesa de una fila. Una que no cargue se queda fuera y se cuenta.
+const imagenParaRecortar = (url) => new Promise(resolve => {
+    const img = new Image();
+    const plazo = setTimeout(() => resolve(null), 10000);
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { clearTimeout(plazo); resolve(img); };
+    img.onerror = () => { clearTimeout(plazo); resolve(null); };
+    img.src = url;
+});
 const evidenciasDeRepetir = async (porRepetir) => {
     if (!porRepetir.length) return { fotos: [], fallaron: 0 };
     const [preguntas, respuestas] = await Promise.all([
@@ -1225,7 +1233,7 @@ const evidenciasDeRepetir = async (porRepetir) => {
         .filter(q => String(q.evaluation_id) === String(x.ev.id) && window.esPreguntaDeFoto(q))
         .map(q => (contestado.get(x.respuesta) || {})[q.id]).filter(u => typeof u === 'string' && /^https?:/.test(u))
         .map(url => ({ id: x.id, persona: x.persona, url, resultado: x.clase === 'anuladas' ? 'Anulada' : (x.puntaje === null ? 'Mal revisada' : Math.round(x.puntaje) + '%') })));
-    const imagenes = await Promise.all(lista.map(f => window.fotoRecortadaParaPptx(f.url, 200, 200, 0)));
+    const imagenes = await Promise.all(lista.map(f => imagenParaRecortar(f.url)));
     const fotos = lista.map((f, i) => ({ ...f, imagen: imagenes[i] })).filter(f => f.imagen);
     return { fotos, fallaron: lista.length - fotos.length };
 };

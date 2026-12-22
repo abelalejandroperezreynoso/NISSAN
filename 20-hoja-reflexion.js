@@ -54,6 +54,15 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(d * 1.15); doc.setTextColor(...GRIS);
         doc.text(letras, x + d / 2, y + d / 2 + d * 0.145, { align: 'center' });
     };
+    // La foto recortada por el centro a la proporción de su hueco, en mm.
+    const recortada = (img, w, h) => {
+        const c = document.createElement('canvas');
+        c.width = Math.round(w * 10); c.height = Math.round(h * 10);
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        const e = Math.max(c.width / iw, c.height / ih);
+        c.getContext('2d').drawImage(img, (c.width - iw * e) / 2, (c.height - ih * e) / 2, iw * e, ih * e);
+        return c.toDataURL('image/jpeg', 0.85);
+    };
     const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
     const desglose = (x) => [
         x.sin_contestar && `${x.sin_contestar} sin contestar`,
@@ -132,8 +141,8 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             doc.roundedRect(M, y, UTIL, h, 2.5, 2.5, 'S');
             const estado = [x.resultado === null ? null : x.resultado + '%', desglose(x) || 'al día'].filter(Boolean).join(' · ');
             const w = escribir(estado, ANCHO - M - 4, y + 5, { talla: 9, fuerte: true, derecha: true });
-            const d = conRenglon ? 9 : 5.6, xNombre = M + 3 + d + 2.5, corrido = xNombre - M - 4;
-            cara(x, M + 3, y + (conRenglon ? 1.6 : 1), d);
+            const d = conRenglon ? 9 : 5.6, xNombre = M + 4 + d + 2.5, corrido = xNombre - M - 4;
+            cara(x, M + 4, y + (conRenglon ? 1.6 : 1), d);
             const w2 = escribir(x.nombre, xNombre, y + 5, { talla: 10, fuerte: true, ancho: UTIL - w - 14 - corrido });
             const libre = UTIL - w - w2 - 18 - corrido;
             const razon = x.razon ? 'Razón principal: ' + x.razon : '';
@@ -156,14 +165,17 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
                 const encima = fin - 11 - arriba - PIE;
                 const enColumna = encima >= 13;
                 const ancho = enColumna ? ANCHO_FIRMA - 4 : 54;
-                const lado = Math.min(enColumna ? encima : fin - arriba - PIE, (ancho - 2 * (fotos.length - 1)) / fotos.length);
-                if (conRenglon && lado >= 9) {
+                // En la columna llenan justo el ancho de la firma, de orilla a orilla.
+                const cadaUna = (ancho - 2 * (fotos.length - 1)) / fotos.length;
+                const alto = enColumna ? encima : Math.min(fin - arriba - PIE, cadaUna);
+                const lado = enColumna ? cadaUna : alto;
+                if (conRenglon && Math.min(lado, alto) >= 9) {
                     const x0 = enColumna ? xFirma : xFirma - 5 - (lado + 2) * fotos.length + 2;
                     if (!enColumna) hastaDonde = x0 - 3;
                     fotos.forEach((f, n) => {
                         const xf = x0 + n * (lado + 2);
-                        doc.addImage(f.imagen, 'JPEG', xf, arriba, lado, lado);
-                        escribir(f.propia ? `Lo que mandó · ${f.resultado}` : `${f.resultado} · ${f.persona}`, xf, arriba + lado + 2.8, { talla: 7, color: GRIS, ancho: lado });
+                        doc.addImage(recortada(f.imagen, lado, alto), 'JPEG', xf, arriba, lado, alto);
+                        escribir(f.propia ? `Lo que mandó · ${f.resultado}` : `${f.resultado} · ${f.persona}`, xf, arriba + alto + 2.8, { talla: 7, color: GRIS, ancho: lado });
                     });
                     evidenciasFuera += x.evidencias.length - fotos.length;
                 } else evidenciasFuera += x.evidencias.length;
