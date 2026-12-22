@@ -1039,10 +1039,12 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const mayor = Math.max(x.sin_contestar, x.por_firmar, x.por_calificar);
         if (mayor === x.por_calificar) return mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`;
         if (mayor === x.por_firmar) return mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`;
+        // Si es uno solo se dice quién, también si es técnico: es a quien hay que buscar.
+        const uno = (id) => id === idMando ? 'Debe' : `${personas.get(id).persona} debe`;
         const deben = filas.map(f => ({ titulo: f.ev.title, ids: [...f.quienes].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
         const [quien, cuantas] = [...rama].map(id => [id, personas.get(id).sin_contestar]).sort((a, b) => b[1] - a[1])[0];
-        if (cuantas > deben.ids.length) return `${quien === idMando ? 'Debe' : 'Una persona debe'} ${cuantas} encuestas`;
-        const sujeto = deben.ids.length > 1 ? `${deben.ids.length} personas deben` : (deben.ids[0] === idMando ? 'Debe' : 'Una persona debe');
+        if (cuantas > deben.ids.length) return `${uno(quien)} ${cuantas} encuestas`;
+        const sujeto = deben.ids.length > 1 ? `${deben.ids.length} personas deben` : uno(deben.ids[0]);
         return `${sujeto} «${deben.titulo}»`;
     };
     const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
