@@ -1099,8 +1099,31 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         // La fecha va antes del título, que es lo que se recorta si no cabe.
         return `${sujeto}${textoDesde(masVieja(deben.ids.map(id => deben.quienes.get(id))))} «${deben.titulo}»`;
     };
+    // Cada mando responde de quien le reporta a él: por la gente de un
+    // supervisor suyo se le nombra al supervisor, no a la persona que debe. Lo
+    // que se compara es su gente directa contra el grupo de cada mando suyo, y
+    // sale lo que más pesa. Un mando que es el único que debe en su grupo cuenta
+    // como gente directa.
+    const razonDeMando = (n, rama) => {
+        const directa = new Set(rama(n.jefe));
+        const grupos = [];
+        n.a_cargo.forEach(x => {
+            const suya = rama(x.jefe), id = String(x.jefe.id), estado = estadoDe(suya);
+            const soloEl = estadoDe(new Set([id])).pendientes === estado.pendientes;
+            suya.forEach(y => { if (!(soloEl && y === id)) directa.delete(y); });
+            if (!soloEl) grupos.push({ x, suya, estado });
+        });
+        const peor = grupos.sort((a, b) => deMasAMenosPendientes(a.estado, b.estado))[0];
+        if (!peor || estadoDe(directa).pendientes >= peor.estado.pendientes) return razonDe(String(n.jefe.id), directa);
+        const e = peor.estado, desde = desdeDe(peor.suya);
+        const mayor = Math.max(e.sin_contestar, e.por_firmar, e.por_calificar);
+        const [verbo, uno, varios, f] = mayor === e.por_calificar ? ['tiene', 'respuesta sin calificar', 'respuestas sin calificar', desde.calificar]
+            : mayor === e.por_firmar ? ['tiene', 'registro sin firmar', 'registros sin firmar', desde.firmar]
+            : ['debe', 'encuesta', 'encuestas', desde.contestar];
+        return `El grupo de ${peor.x.jefe.name} ${verbo} ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
+    };
     const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
-                                             razon: razonDe(String(n.jefe.id), rama(n.jefe)),
+                                             razon: razonDeMando(n, rama),
                                              a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
     const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 
