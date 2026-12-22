@@ -9090,8 +9090,8 @@ Las reglas para usarlo:
     **razón principal** en una línea (`razonDe`, en `estadoDelGrupo`): lo que más
     pesa de sus pendientes; si es de una sola persona dice su nombre, aunque sea
     técnico y no firme. **Es de quien le reporta a él** (`razonDeMando`): lo que debe la gente
-    de un supervisor suyo se dice como «El grupo de ‹supervisor› debe 6
-    encuestas», nunca con el nombre de quien debe. Lleva **desde cuándo**, en «hace 3 meses» (`textoDesde`; `desdeCuandoDebe`: el periodo más
+    de un supervisor suyo se dice como «Falta de seguimiento a ‹supervisor›:
+    su grupo debe 6 encuestas» (sin lo de detrás de los dos puntos si no cabe), nunca con el nombre de quien debe. Lleva **desde cuándo**, en «hace 3 meses» (`textoDesde`; `desdeCuandoDebe`: el periodo más
     viejo sin contestar, y nunca antes de que le tocara;
     en una anulada, el día en que la contestó, que cuándo se anuló no se guarda), delante del título
     porque éste se recorta; la del grupo va junto a sus pendientes. Sin nombre se hacen

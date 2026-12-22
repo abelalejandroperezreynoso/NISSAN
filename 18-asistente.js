@@ -1120,7 +1120,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const [verbo, uno, varios, f] = mayor === e.por_calificar ? ['tiene', 'respuesta sin calificar', 'respuestas sin calificar', desde.calificar]
             : mayor === e.por_firmar ? ['tiene', 'registro sin firmar', 'registros sin firmar', desde.firmar]
             : ['debe', 'encuesta', 'encuestas', desde.contestar];
-        return `El grupo de ${peor.x.jefe.name} ${verbo} ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
+        return `Falta de seguimiento a ${peor.x.jefe.name}: su grupo ${verbo} ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
     };
     const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
                                              razon: razonDeMando(n, rama),

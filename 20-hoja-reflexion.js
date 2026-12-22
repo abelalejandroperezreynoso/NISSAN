@@ -123,7 +123,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             const libre = UTIL - w - w2 - 18;
             const razon = x.razon ? 'Razón principal: ' + x.razon : '';
             if (conRenglon && razon) escribir(razon, M + 4, y + 9.5, { talla: 9, ancho: UTIL - 8 });
-            if (libre > 12) escribir(conRenglon ? x.puesto : (x.razon || x.puesto), M + 7 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
+            if (libre > 12) escribir(conRenglon ? x.puesto : ((x.razon || '').startsWith('Falta de seguimiento') ? x.razon.split(':')[0] : x.razon || x.puesto), M + 7 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
             for (let n = 1; n <= renglones; n++) raya(M + 4, xFirma - 5, y + tope + n * paso);
             const fin = y + tope + renglones * paso;
             // La fecha en el último renglón y la firma encima; en un recuadro
