@@ -20,13 +20,13 @@ window.hojasDeReflexion = {};
 // emoji en el título de una encuesta saldría como basura.
 const textoDeHojaPdf = (t) => String(t ?? '').normalize('NFC').replace(/[^\u0020-\u007e\u00a1-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]/g, '').replace(/\s+/g, ' ').trim();
 
-// `grupos`: [{ general, integrantes, personas, atraso, bajas }]. Tamaño carta,
+// `grupos`: [{ general, enterado, integrantes, personas, atraso, bajas }]. Tamaño carta,
 // en milímetros.
 window.pdfDeHojasDeReflexion = async (grupos) => {
     await window.cargarLibreria(window.LIBRERIA_PDF);
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter' });
     const ANCHO = doc.internal.pageSize.getWidth(), ALTO = doc.internal.pageSize.getHeight();
-    const M = 15, UTIL = ANCHO - M * 2, FONDO = ALTO - 13;
+    const M = 15, UTIL = ANCHO - M * 2;
     const NEGRO = [28, 28, 30], GRIS = [99, 99, 102], LINEA = [174, 174, 178];
     const META = window.UMBRAL_CERTIFICACION;
 
@@ -59,6 +59,8 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         if (i) doc.addPage();
         const primera = doc.getNumberOfPages();
         const jefe = g.general;
+        // El renglón de enterado del jefe del general va al final y se le guarda sitio.
+        const FONDO = ALTO - 13 - (g.enterado ? 13 : 0);
 
         escribir('Hoja de reflexión', M, 18, { talla: 18, fuerte: true });
         escribir(fecha, ANCHO - M, 18, { color: GRIS, derecha: true });
@@ -171,6 +173,17 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             }
             y += h + SEPARACION;
         });
+        if (g.enterado) {
+            const z = y + 8.5;
+            const w = escribir('Enterado', M + 4, z, { talla: 8.5, color: GRIS });
+            const w2 = escribir(g.enterado.nombre, M + 7 + w, z, { talla: 10, fuerte: true, ancho: 72 });
+            escribir(g.enterado.puesto, M + 10 + w + w2, z, { talla: 8.5, color: GRIS, ancho: Math.max(8, 100 - w - w2) });
+            const xf = ANCHO - M - 70;
+            escribir('Firma', xf, z, { talla: 8.5, color: GRIS });
+            raya(xf + 9, xf + 40, z + 0.3, NEGRO);
+            escribir('Fecha', xf + 42, z, { talla: 8.5, color: GRIS });
+            raya(xf + 52, ANCHO - M - 4, z + 0.3, NEGRO);
+        }
 
         const ultima = doc.getNumberOfPages();
         for (let n = primera; ultima > primera && n <= ultima; n++) {

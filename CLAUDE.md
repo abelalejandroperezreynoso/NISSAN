@@ -9102,7 +9102,9 @@ Las reglas para usarlo:
     en el recuadro de quien la mandó o, si no firma, en el de su mando más cercano;
     en una anulada, el día en que la contestó, que cuándo se anuló no se guarda), delante del título
     porque éste se recorta; la del grupo va junto a sus pendientes. Sin nombre se hacen
-    sólo las de los grupos con pendientes. **Cada grupo cabe en una
+    sólo las de los grupos con pendientes. Al final **firma de enterado el jefe del
+    general** (`jefeDelGeneral`: el manager más cercano por encima o, sin él, su
+    jefe inmediato), sin recuadro de comentarios. **Cada grupo cabe en una
     página**: lo que queda se reparte entre los que firman, con la firma a la
     derecha de los renglones; sólo con más de unas once firmas pasa a otra. Las cifras son
     las de `estadoDelGrupo`, como los resúmenes. **La tarjeta la pone la pantalla

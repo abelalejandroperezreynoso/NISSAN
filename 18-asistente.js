@@ -1513,6 +1513,16 @@ window.EJECUTAR_HERRAMIENTA = {
         // de gente de otro grupo cuenta igual que en el resumen.
         const dentro = new Set(elegidos.flatMap(n => [...mandos.rama(n.jefe)]));
         const g = await estadoDelGrupo(plantilla.filter(x => dentro.has(String(x.id)) || (depto && x.dept === depto)));
+        // Quien firma de enterado: el manager más cercano por encima del general
+        // y, si no hay ninguno, su jefe inmediato.
+        const enPlantilla = new Map(plantilla.map(x => [String(x.id), x]));
+        const jefeDelGeneral = (x) => {
+            const vistos = new Set([String(x.id)]), arriba = [];
+            let y = enPlantilla.get(String(x.supId || ''));
+            while (y && !vistos.has(String(y.id))) { vistos.add(String(y.id)); arriba.push(y); y = enPlantilla.get(String(y.supId || '')); }
+            const j = arriba.find(z => /MANAGER/.test(puestoEnMayusculas(z))) || arriba[0];
+            return j ? { nombre: j.name, puesto: j.puesto } : null;
+        };
         const aplanar = (n) => n.a_cargo.flatMap(x => [x, ...aplanar(x)]);
         const todos = elegidos.map(n => {
             const rama = mandos.rama(n.jefe);
@@ -1520,7 +1530,7 @@ window.EJECUTAR_HERRAMIENTA = {
             // Sólo firma quien tiene pendientes, suyos o de su gente. El general va
             // siempre: es quien responde por la hoja.
             const mandosSuyos = aplanar(general);
-            return { general: { ...general, departamento: n.jefe.dept, desde: textoDesde(masVieja(Object.values(g.desdeDe(rama)))).trim() }, integrantes: mandosSuyos.filter(x => x.pendientes > 0), alDia: mandosSuyos.filter(x => !x.pendientes).map(x => x.nombre), personas: rama.size, ...g.atrasoDe(rama) };
+            return { enterado: jefeDelGeneral(n.jefe), general: { ...general, departamento: n.jefe.dept, desde: textoDesde(masVieja(Object.values(g.desdeDe(rama)))).trim() }, integrantes: mandosSuyos.filter(x => x.pendientes > 0), alDia: mandosSuyos.filter(x => !x.pendientes).map(x => x.nombre), personas: rama.size, ...g.atrasoDe(rama) };
         }).sort((a, b) => deMasAMenosPendientes(a.general, b.general));
 
         // Al que va al día no se le pide reflexionar, salvo que lo pidan por su nombre.
@@ -1533,11 +1543,10 @@ window.EJECUTAR_HERRAMIENTA = {
         // no, en el del mando más cercano que tenga encima.
         const evidencias = await evidenciasDeRepetir(g.porRepetir);
         const recuadros = new Map(grupos.flatMap(x => [x.general, ...x.integrantes]).map(x => [x.id, x]));
-        const porIdDePlantilla = new Map(plantilla.map(x => [String(x.id), x]));
         evidencias.fotos.forEach(f => {
             const vistos = new Set();
             let id = f.id;
-            while (id && !recuadros.has(id) && !vistos.has(id)) { vistos.add(id); id = String((porIdDePlantilla.get(id) || {}).supId || ''); }
+            while (id && !recuadros.has(id) && !vistos.has(id)) { vistos.add(id); id = String((enPlantilla.get(id) || {}).supId || ''); }
             const r = recuadros.get(id);
             if (r) (r.evidencias = r.evidencias || []).push({ ...f, propia: id === f.id });
         });
@@ -1547,7 +1556,7 @@ window.EJECUTAR_HERRAMIENTA = {
         window.hojasDeReflexion[id] = {
             blob, paginas,
             titulo: `Hoja de reflexión · ${deQuien}`,
-            grupos: grupos.map(x => `${nombreCortoDeMando(x.general.nombre)} · ${x.integrantes.length + 1} ${x.integrantes.length ? 'firmas' : 'firma'}`),
+            grupos: grupos.map(x => `${nombreCortoDeMando(x.general.nombre)} · ${plural(x.integrantes.length + 1 + (x.enterado ? 1 : 0), 'firma', 'firmas')}`),
             nombre: `hoja-de-reflexion-${sinAcentos(deQuien).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${window.diaLocal(new Date())}.pdf`
         };
         return {
@@ -1555,7 +1564,7 @@ window.EJECUTAR_HERRAMIENTA = {
             evidencias_en_miniatura: [...recuadros.values()].reduce((t, r) => t + (r.evidencias || []).length, 0) - evidenciasFuera,
             evidencias_que_no_salieron: evidenciasFuera + evidencias.fallaron,
             ...(evidencias.error ? { nota_evidencias: 'No se pudieron leer las fotos de evidencia: dilo.' } : {}),
-            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], al_dia_no_firman: x.alDia })),
+            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], firma_de_enterado: x.enterado ? x.enterado.nombre : 'nadie: no tiene jefe inmediato', al_dia_no_firman: x.alDia })),
             al_dia_sin_hoja: alDia,
             sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)
         };
