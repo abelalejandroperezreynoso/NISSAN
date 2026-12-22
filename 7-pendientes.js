@@ -685,7 +685,7 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                                                     const targetsNormDeptos = targetsDeptos.map(t => String(t).toUpperCase().trim());
                                                     const esParaMiDepto = targetsDeptos.length === 0 || targetsDeptos.includes('ALL') || targetsNormDeptos.includes(myDeptoEval);
 
-                                                    esParaMi = esParaMiPuesto && esParaMiDepto;
+                                                    esParaMi = esParaMiPuesto && esParaMiDepto && !window.esAnteriorASuAlta(ev, user.id);
                                                 }
 
                                                 // Una encuesta que pregunta antes si le aplica no se
@@ -903,6 +903,7 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                                                                     // se le va a evaluar: ni «Encuesta Atrasada» con su
                                                                     // botón de responder, ni «Evaluar a …».
                                                                     if (!window.empleadoActivo(sub)) return;
+                                                                    if (window.esAnteriorASuAlta(ev, sub)) return;
 
                                                                     let aplicaSub = false;
 

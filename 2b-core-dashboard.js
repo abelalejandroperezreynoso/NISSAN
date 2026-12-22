@@ -3991,7 +3991,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
         if (window.cargarCursosPrevios) await window.cargarCursosPrevios(true);
 
         const camposEvals = await window.camposConAplica(await window.camposConUnaRespuesta(await window.camposConVigencia(await window.camposConRelanzamiento(await window.camposConMinimo(await window.camposConReintento(await window.camposConRevisores(
-            'id, category, target_positions, target_departments, target_employees, mode, is_obligatory, active, frequency, created_at')))))));
+            'id, title, category, target_positions, target_departments, target_employees, mode, is_obligatory, active, frequency, created_at')))))));
         const { data: activeEvalsDb } = await sb.from('evaluations')
             .select(camposEvals)
             .eq('active', true);
@@ -4051,6 +4051,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                     const matchDepto = targetsDeptos.length === 0 || targetsDeptos.includes('ALL') || targetsNormDeptos.includes(deptoEmpleado);
 
                     if (!(matchPuesto && matchDepto)) return false;
+                    if (window.esAnteriorASuAlta(ev, empStrId)) return false;
 
                     // Quien dijo que no le aplica no tiene nada pendiente de
                     // esta encuesta; quien no lo ha dicho todavía, sí: la
@@ -4228,6 +4229,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                                                         // A un subordinado dado de baja ya no le va a llegar
                                                         // la encuesta; no cuenta como trabajo por calificar.
                                                         if (!window.empleadoActivo(sub)) return;
+                                                        if (window.esAnteriorASuAlta(ev, sub)) return;
 
                                                         let aplicaSub = false;
                                                         if (empsNorm.length > 0 && !empsNorm.includes('ALL')) {

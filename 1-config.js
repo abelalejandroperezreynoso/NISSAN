@@ -20,7 +20,7 @@ window.TAMANO_PAGINA = 5;
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-22-16';
+window.VERSION_APP = '2026-12-22-17';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -243,6 +243,7 @@ window.esCandidataDeEncuesta = (ev, empleado, tieneEquipo) => {
     // el resto de la aplicación (dashboard, pendientes, estadísticas) siempre
     // respetó el puesto. Ésta era la única regla que no.
     if (!acota(ev.target_positions, empleado.puesto, 'SIN PUESTO')) return false;
+    if (window.esAnteriorASuAlta(ev, empleado)) return false;
 
     // El departamento se mira igual, que es lo que ya hacían el dashboard y los
     // pendientes; esta regla era también la única que lo ignoraba.
@@ -251,6 +252,28 @@ window.esCandidataDeEncuesta = (ev, empleado, tieneEquipo) => {
     if (!acota(ev.target_departments, deptoDelEmpleado, 'SIN DEPARTAMENTO')) return false;
 
     return true;
+};
+
+// Un incidente se firma de enterado cuando pasa: a quien se dio de alta en la
+// plataforma después no se le pide. Es la regla de `leTocaFirmar` del sistema
+// viejo, que se perdió al pasar los incidentes a encuestas. Se mira por la
+// clasificación —toda la que empiece por «Incidente»— y con la fecha del
+// evento (`fechaDeEncuesta`: la del título, y sin ella desde cuándo aplica).
+// Nombrada a mano en los destinatarios sí le toca, que alguien lo decidió.
+//
+// `quien` es la ficha o su id. Sin plantilla, o sin fecha, no se excluye a
+// nadie: es preferible pedirla de más.
+window.esClasificacionDeIncidentes = (nombre) =>
+    window.normalizarClasificacion(nombre).startsWith('INCIDENTE');
+window.esAnteriorASuAlta = (ev, quien) => {
+    if (!ev || !quien || !window.esClasificacionDeIncidentes(ev.category)) return false;
+    if (window.destinatariosConcretos(ev)) return false;
+    const id = String(typeof quien === 'object' ? quien.id : quien);
+    const ficha = (typeof quien === 'object' && quien.date) ? quien
+        : (window.todosLosEmpleadosData || []).find(e => String(e.id) === id);
+    const fecha = window.fechaDeEncuesta(ev);
+    if (!ficha || !ficha.date || !fecha) return false;
+    return +window.fechaDeAltaEmpleado(ficha) > fecha;
 };
 
 // Desde cuándo le toca a esta persona una encuesta: su alta y, si la encuesta

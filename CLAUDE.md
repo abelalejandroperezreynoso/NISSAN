@@ -1698,6 +1698,18 @@ Las reglas para usarlo:
   bucket no se deja listar—. La tarjeta dice cuántas se eliminan, cuántas de
   baja y cuántas fuera de la plantilla.
 
+- **Un incidente no se le pide a quien se dio de alta después**
+  (`window.esAnteriorASuAlta(ev, quien)`, en `1-config.js`): es la regla de
+  `leTocaFirmar`, que se había perdido al pasar los incidentes a encuestas, y
+  al migrar los de 2025 le cargó hasta 81 pendientes a gente recién entrada.
+  Alcanza a toda clasificación que empiece por «Incidente», compara el alta en
+  la plataforma con `fechaDeEncuesta` y no toca a quien esté nombrado a mano en
+  los destinatarios. Vive dentro de `esCandidataDeEncuesta`; las cuatro copias
+  del filtro que no pasan por ahí (el badge y «Mis Pendientes», lo propio y lo
+  del equipo) la llaman aparte. Quien ya lo firmó sigue contando, como `ajeno`.
+  **Toda consulta que decida a quién le toca trae `title`, `category`,
+  `created_at` y `vigente_desde`**, o no se sabe de cuándo es.
+
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la
   clasificación con `modeloDeClasificacion` —la más reciente, o la que se

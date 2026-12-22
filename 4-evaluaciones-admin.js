@@ -3731,8 +3731,8 @@ window.abrirExpedienteEmpleado = async (empId) => {
     // `pregunta_si_aplica` va con ellos: sin la columna, una encuesta que esta
     // persona descartó se le sigue contando como suya y el expediente le exige
     // para certificar una que no le aplica.
-    const camposEvals = await window.camposConAplica(await window.camposConMinimo(
-        'id, title, category, frequency, active, mode, is_obligatory, target_employees, target_positions, target_departments'));
+    const camposEvals = await window.camposConAplica(await window.camposConVigencia(await window.camposConMinimo(
+        'id, title, category, frequency, created_at, active, mode, is_obligatory, target_employees, target_positions, target_departments')));
     const { data: evaluaciones } = await sb.from('evaluations').select(camposEvals);
     const titulos = {};
     (evaluaciones || []).forEach(ev => {
@@ -4205,8 +4205,8 @@ window.abrirCertificacionPorClasificacion = async () => {
     // `pregunta_si_aplica` va en la consulta por lo mismo: una columna que no se
     // pidió llega `undefined`, y `leTocaEstaEncuesta` la leería como que no
     // pregunta nada. Es la trampa de `requires_min_score`.
-    const camposParaCertificar = await window.camposConAplica(await window.camposConMinimo(
-        'id, title, category, frequency, active, mode, is_obligatory, target_employees, target_positions, target_departments'));
+    const camposParaCertificar = await window.camposConAplica(await window.camposConVigencia(await window.camposConMinimo(
+        'id, title, category, frequency, created_at, active, mode, is_obligatory, target_employees, target_positions, target_departments')));
     const { data: evaluaciones, error } = await sb.from('evaluations').select(camposParaCertificar);
 
     if (error) {
