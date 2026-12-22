@@ -1042,6 +1042,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
 
     const ahora = new Date();
     const personas = new Map(gente.map(x => [String(x.id), { persona: x.name, jefe: window.jefeInmediatoDe(x.id) ? x.sup : 'Sin jefe inmediato', sin_contestar: 0, por_repetir: 0 }]));
+    const porRepetir = [];   // la respuesta que no valió, de quien tiene que repetirla
     const filas = encuestas.map(ev => {
         const padron = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id)));
         if (!padron.length) return null;
@@ -1057,6 +1058,11 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             quienes.set(id, desdeCuandoDebe(ev, x, v));
             const clase = claseDeDeuda(v);
             clases.set(id, clase);
+            if (clase !== 'sin_contestar') {
+                const suya = window.respuestasPropias(suyas[id] || []).filter(r => String(r.evaluation_id) === String(ev.id))
+                    .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+                if (suya) porRepetir.push({ id, persona: x.name, respuesta: suya.id, ev, clase, puntaje: window.puntajeDeRespuesta(suya) });
+            }
             personas.get(id)[clase === 'sin_contestar' ? 'sin_contestar' : 'por_repetir']++;
         });
         const enPadron = new Set(padron.map(x => String(x.id)));
@@ -1158,7 +1164,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             : ['registro sin firmar', 'registros sin firmar', desde.firmar];
         return `${quien} tiene ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
     };
-    const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
+    const estadoConSuGente = (n, rama) => ({ id: String(n.jefe.id), nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
                                              razon: razonDeMando(n, rama),
                                              a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
     const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
@@ -1201,7 +1207,27 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
                 .filter(x => x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION).sort((a, b) => a.resultado - b.resultado)
         };
     };
-    return { datos, estadoDe, estadoConSuGente, atrasoDe, desdeDe };
+    return { datos, estadoDe, estadoConSuGente, atrasoDe, desdeDe, porRepetir };
+};
+
+// Las fotos de evidencia que mandaron en lo que hay que repetir, recortadas y
+// listas para el PDF. Se piden aparte y sólo de esas respuestas: `answers_json`
+// es lo que más pesa de una fila. Una que no cargue se queda fuera y se cuenta.
+const evidenciasDeRepetir = async (porRepetir) => {
+    if (!porRepetir.length) return { fotos: [], fallaron: 0 };
+    const [preguntas, respuestas] = await Promise.all([
+        sb.from('evaluation_questions').select('id, evaluation_id, question_type').in('evaluation_id', [...new Set(porRepetir.map(x => x.ev.id))]),
+        sb.from('evaluation_responses').select('id, answers_json').in('id', porRepetir.map(x => x.respuesta))
+    ]);
+    if (preguntas.error || respuestas.error) return { fotos: [], fallaron: 0, error: true };
+    const contestado = new Map((respuestas.data || []).map(r => [r.id, typeof r.answers_json === 'string' ? JSON.parse(r.answers_json) : (r.answers_json || {})]));
+    const lista = porRepetir.flatMap(x => (preguntas.data || [])
+        .filter(q => String(q.evaluation_id) === String(x.ev.id) && window.esPreguntaDeFoto(q))
+        .map(q => (contestado.get(x.respuesta) || {})[q.id]).filter(u => typeof u === 'string' && /^https?:/.test(u))
+        .map(url => ({ id: x.id, persona: x.persona, url, resultado: x.clase === 'anuladas' ? 'Anulada' : (x.puntaje === null ? 'Mal revisada' : Math.round(x.puntaje) + '%') })));
+    const imagenes = await Promise.all(lista.map(f => window.fotoRecortadaParaPptx(f.url, 200, 200, 0)));
+    const fotos = lista.map((f, i) => ({ ...f, imagen: imagenes[i] })).filter(f => f.imagen);
+    return { fotos, fallaron: lista.length - fotos.length };
 };
 
 window.EJECUTAR_HERRAMIENTA = {
@@ -1503,7 +1529,19 @@ window.EJECUTAR_HERRAMIENTA = {
         const alDia = todos.filter(x => !grupos.includes(x)).map(x => x.general.nombre);
         if (!grupos.length) return { hecho: false, al_dia: alDia, nota: 'Ningún grupo tiene atraso: no hay hoja que hacer.' };
 
-        const { blob, paginas } = await window.pdfDeHojasDeReflexion(grupos);
+        // Cada foto va una vez: en el recuadro de quien la mandó si firma y, si
+        // no, en el del mando más cercano que tenga encima.
+        const evidencias = await evidenciasDeRepetir(g.porRepetir);
+        const recuadros = new Map(grupos.flatMap(x => [x.general, ...x.integrantes]).map(x => [x.id, x]));
+        const porIdDePlantilla = new Map(plantilla.map(x => [String(x.id), x]));
+        evidencias.fotos.forEach(f => {
+            const vistos = new Set();
+            let id = f.id;
+            while (id && !recuadros.has(id) && !vistos.has(id)) { vistos.add(id); id = String((porIdDePlantilla.get(id) || {}).supId || ''); }
+            const r = recuadros.get(id);
+            if (r) (r.evidencias = r.evidencias || []).push({ ...f, propia: id === f.id });
+        });
+        const { blob, paginas, evidenciasFuera } = await window.pdfDeHojasDeReflexion(grupos);
         const deQuien = grupos.length === 1 ? grupos[0].general.nombre : (depto || 'Toda la planta');
         const id = (ctx && ctx.idUso) || 'hoja-' + Date.now();
         window.hojasDeReflexion[id] = {
@@ -1514,6 +1552,9 @@ window.EJECUTAR_HERRAMIENTA = {
         };
         return {
             hecho: true, paginas,
+            evidencias_en_miniatura: [...recuadros.values()].reduce((t, r) => t + (r.evidencias || []).length, 0) - evidenciasFuera,
+            evidencias_que_no_salieron: evidenciasFuera + evidencias.fallaron,
+            ...(evidencias.error ? { nota_evidencias: 'No se pudieron leer las fotos de evidencia: dilo.' } : {}),
             grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], al_dia_no_firman: x.alDia })),
             al_dia_sin_hoja: alDia,
             sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)

@@ -54,6 +54,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
     ].filter(Boolean).join(', ');
     const fecha = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 
+    let evidenciasFuera = 0;
     grupos.forEach((g, i) => {
         if (i) doc.addPage();
         const primera = doc.getNumberOfPages();
@@ -131,8 +132,30 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
                 escribir(razon, M + 4, y + 9.5, { talla, ancho: UTIL - 8 });
             }
             if (libre > 12) escribir(conRenglon ? x.puesto : ((x.razon || '').startsWith('Falta de seguimiento') ? x.razon.split(':')[0] : x.razon || x.puesto), M + 7 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
-            for (let n = 1; n <= renglones; n++) raya(M + 4, xFirma - 5, y + tope + n * paso);
             const fin = y + tope + renglones * paso;
+            // Las miniaturas de lo que hay que repetir: encima de la firma si
+            // cabe y, si no, al final de los renglones, que se acortan. Por
+            // debajo de 9 mm no se distingue nada y no se ponen.
+            const fotos = (x.evidencias || []).slice(0, 4), PIE = 3.5;
+            let hastaDonde = xFirma - 5;
+            if (fotos.length) {
+                const arriba = y + tope + 2;
+                const encima = fin - 11 - arriba - PIE;
+                const enColumna = encima >= 13;
+                const ancho = enColumna ? ANCHO_FIRMA - 4 : 54;
+                const lado = Math.min(enColumna ? encima : fin - arriba - PIE, (ancho - 2 * (fotos.length - 1)) / fotos.length);
+                if (conRenglon && lado >= 9) {
+                    const x0 = enColumna ? xFirma : xFirma - 5 - (lado + 2) * fotos.length + 2;
+                    if (!enColumna) hastaDonde = x0 - 3;
+                    fotos.forEach((f, n) => {
+                        const xf = x0 + n * (lado + 2);
+                        doc.addImage(f.imagen, 'JPEG', xf, arriba, lado, lado);
+                        escribir(f.propia ? `Lo que mandó · ${f.resultado}` : `${f.resultado} · ${f.persona}`, xf, arriba + lado + 2.8, { talla: 7, color: GRIS, ancho: lado });
+                    });
+                    evidenciasFuera += x.evidencias.length - fotos.length;
+                } else evidenciasFuera += x.evidencias.length;
+            }
+            for (let n = 1; n <= renglones; n++) raya(M + 4, hastaDonde, y + tope + n * paso);
             // La fecha en el último renglón y la firma encima; en un recuadro
             // muy bajo, las dos en el mismo.
             if (h >= 17) {
@@ -155,7 +178,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             escribir(`Grupo de ${jefe.nombre} · página ${n - primera + 1} de ${ultima - primera + 1}`, M, ALTO - 7, { talla: 8, color: GRIS, ancho: UTIL });
         }
     });
-    return { blob: doc.output('blob'), paginas: doc.getNumberOfPages() };
+    return { blob: doc.output('blob'), paginas: doc.getNumberOfPages(), evidenciasFuera };
 };
 
 const archivoDeHoja = (h) => new File([h.blob], h.nombre, { type: 'application/pdf' });

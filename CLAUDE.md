@@ -9097,7 +9097,9 @@ Las reglas para usarlo:
     una que hay
     que **repetir** no se dice «sin contestar»: `claseDeDeuda` separa la anulada, la
     que sacó menos de 80% y la mal revisada, y la razón, las cifras y los mensajes
-    de los resúmenes dicen cuál es —«debe repetir 6 anuladas»—;
+    de los resúmenes dicen cuál es —«debe repetir 6 anuladas»—, y si esa respuesta llevaba **foto de
+    evidencia** va en miniatura con su resultado (`evidenciasDeRepetir`), una vez:
+    en el recuadro de quien la mandó o, si no firma, en el de su mando más cercano;
     en una anulada, el día en que la contestó, que cuándo se anuló no se guarda), delante del título
     porque éste se recorta; la del grupo va junto a sus pendientes. Sin nombre se hacen
     sólo las de los grupos con pendientes. **Cada grupo cabe en una
