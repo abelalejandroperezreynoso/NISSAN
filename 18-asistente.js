@@ -968,8 +968,21 @@ const desdeCuandoDebe = (ev, emp, v) => {
     return validas.length ? new Date(Math.max(...validas)) : null;
 };
 const masVieja = (fechas) => { const l = fechas.filter(f => f && !isNaN(f)); return l.length ? new Date(Math.min(...l)) : null; };
-// « desde 23 oct», con el año sólo si no es éste.
-const textoDesde = (f) => f ? ` desde ${f.getDate()} ${window.MESES_CORTOS[f.getMonth()]}${f.getFullYear() === new Date().getFullYear() ? '' : ' ' + f.getFullYear()}` : '';
+// « desde hace 3 meses»: días hasta la semana, semanas hasta el mes, y meses o
+// años cumplidos de ahí en adelante. La hoja lleva su fecha, que es contra la
+// que se lee.
+const textoDesde = (f) => {
+    if (!f) return '';
+    const hoy = new Date();
+    const dias = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - new Date(f.getFullYear(), f.getMonth(), f.getDate())) / 86400000);
+    if (dias <= 0) return ' desde hoy';
+    if (dias === 1) return ' desde ayer';
+    const hace = (n, uno, varios) => ` desde hace ${n} ${n === 1 ? uno : varios}`;
+    if (dias < 7) return hace(dias, 'día', 'días');
+    const meses = (hoy.getFullYear() - f.getFullYear()) * 12 + hoy.getMonth() - f.getMonth() - (hoy.getDate() < f.getDate() ? 1 : 0);
+    if (meses < 1) return hace(Math.floor(dias / 7), 'semana', 'semanas');
+    return meses < 12 ? hace(meses, 'mes', 'meses') : hace(Math.floor(meses / 12), 'año', 'años');
+};
 
 const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const ids = gente.map(x => String(x.id));
