@@ -1030,7 +1030,23 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         return { personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
                  pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
     };
+    // Por qué va atrasado un mando, en una línea: lo que más pesa de sus
+    // pendientes. De lo que falta contestar, la encuesta que más gente suya debe
+    // o, si pesa más, que una sola persona las debe casi todas.
+    const razonDe = (idMando, rama) => {
+        const x = estadoDe(rama);
+        if (!x.pendientes) return '';
+        const mayor = Math.max(x.sin_contestar, x.por_firmar, x.por_calificar);
+        if (mayor === x.por_calificar) return mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`;
+        if (mayor === x.por_firmar) return mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`;
+        const deben = filas.map(f => ({ titulo: f.ev.title, ids: [...f.quienes].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
+        const [quien, cuantas] = [...rama].map(id => [id, personas.get(id).sin_contestar]).sort((a, b) => b[1] - a[1])[0];
+        if (cuantas > deben.ids.length) return `${quien === idMando ? 'Debe' : 'Una persona debe'} ${cuantas} encuestas`;
+        const sujeto = deben.ids.length > 1 ? `${deben.ids.length} personas deben` : (deben.ids[0] === idMando ? 'Debe' : 'Una persona debe');
+        return `${sujeto} «${deben.titulo}»`;
+    };
     const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
+                                             razon: razonDe(String(n.jefe.id), rama(n.jefe)),
                                              a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
     const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 

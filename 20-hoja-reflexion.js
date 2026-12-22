@@ -106,8 +106,12 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         // personas— se pasa a otra: nunca se deja a nadie fuera.
         const SEPARACION = 2.5, ALTO_MINIMO = 13, ANCHO_FIRMA = 58;
         const h = Math.max(ALTO_MINIMO, Math.min(62, (FONDO - y + SEPARACION) / gente.length - SEPARACION));
-        const renglones = Math.max(h >= 18 ? 2 : 1, Math.floor((h - 8) / 6));
-        const paso = (h - 8) / renglones;
+        // La razón va en su renglón, debajo del nombre; con mucha gente no cabe y
+        // se pone al lado, en el sitio del puesto.
+        const conRenglon = h >= 21;
+        const tope = conRenglon ? 9.5 : 5;
+        const renglones = Math.max(h >= 18 ? 2 : 1, Math.floor((h - tope - 3) / 6));
+        const paso = (h - tope - 3) / renglones;
         const xFirma = ANCHO - M - ANCHO_FIRMA;
         gente.forEach(x => {
             if (y + h > FONDO + 0.1) { doc.addPage(); y = 16; }
@@ -117,9 +121,11 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             const w = escribir(estado, ANCHO - M - 4, y + 5, { talla: 9, fuerte: true, derecha: true });
             const w2 = escribir(x.nombre, M + 4, y + 5, { talla: 10, fuerte: true, ancho: UTIL - w - 14 });
             const libre = UTIL - w - w2 - 18;
-            if (libre > 12) escribir(x.puesto, M + 7 + w2, y + 5, { talla: 8.5, color: GRIS, ancho: libre });
-            for (let n = 1; n <= renglones; n++) raya(M + 4, xFirma - 5, y + 5 + n * paso);
-            const fin = y + 5 + renglones * paso;
+            const razon = x.razon ? 'Razón principal: ' + x.razon : '';
+            if (conRenglon && razon) escribir(razon, M + 4, y + 9.5, { talla: 9, ancho: UTIL - 8 });
+            if (libre > 12) escribir(conRenglon ? x.puesto : (x.razon || x.puesto), M + 7 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
+            for (let n = 1; n <= renglones; n++) raya(M + 4, xFirma - 5, y + tope + n * paso);
+            const fin = y + tope + renglones * paso;
             // La fecha en el último renglón y la firma encima; en un recuadro
             // muy bajo, las dos en el mismo.
             if (h >= 17) {

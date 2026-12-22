@@ -9086,7 +9086,9 @@ Las reglas para usarlo:
     las encuestas que más debe su gente, las clasificaciones abajo de 80% y un
     recuadro con renglones, firma y fecha para él y para cada supervisor y staff
     suyo **que tenga pendientes**, propios o de su gente; el que va al día no
-    firma, y los técnicos nunca: responde su supervisor. Sin nombre se hacen
+    firma, y los técnicos nunca: responde su supervisor. Cada recuadro dice su
+    **razón principal** en una línea (`razonDe`, en `estadoDelGrupo`): lo que más
+    pesa de sus pendientes. Sin nombre se hacen
     sólo las de los grupos con pendientes. **Cada grupo cabe en una
     página**: lo que queda se reparte entre los que firman, con la firma a la
     derecha de los renglones; sólo con más de unas once firmas pasa a otra. Las cifras son
