@@ -188,6 +188,8 @@ Cuando pidan el resumen, el detalle o los pendientes de una persona, de un depar
 - El mensaje va en un bloque que empieza con una línea \`\`\`mensaje y termina con una línea \`\`\`; la pantalla lo enseña en una tarjeta con botones para copiarlo y compartirlo. Copia mensaje_para_enviar tal cual, sin cambiar cifras, fechas ni nombres. Sólo cámbialo si el administrador pide otro tono, más corto o quitar algo; entonces devuelve el mensaje entero otra vez en su bloque.
 - El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo que resolver) o ✅ (está al día). No le agregues detalle: las preguntas con peor resultado, el desglose por encuesta o por clasificación, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
 - Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
+
+Cuando pidan una hoja, un formato o un documento de reflexión para imprimir y firmar, llama directamente a hoja_de_reflexion con el departamento o el supervisor general que dijeron, o sin nada si es de toda la planta. No hace falta buscar antes a nadie ni pedir confirmación: no escribe en la base. La pantalla pone la tarjeta con el PDF y sus botones: no inventes enlaces ni repitas su contenido. Contesta con uno o dos renglones: de quién es, y si alguien se quedó sin hoja (al_dia_sin_hoja porque va al día, sin_supervisor_general porque no tiene un supervisor general arriba).
 - Usa ese mismo bloque para cualquier otro texto que te pidan redactar para enviarlo a alguien. Tú no puedes enviarlo: lo copia o comparte el administrador.
 
 Cómo responder (se lee en un teléfono de unos 375 px de ancho):
@@ -289,6 +291,18 @@ window.HERRAMIENTAS_ASISTENTE = [
         name: 'resumen_general',
         description: 'Cómo va la planta entera hoy: el resultado de la empresa y de cada clasificación, los pendientes sumados, el estado de cada jefe (manager) con sus supervisores generales —cada uno con toda su gente, aunque sea de varios departamentos—, el de cada departamento, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala cuando pidan el resumen general, de la planta, de todos o de los jefes.',
         input_schema: { type: 'object', properties: {}, additionalProperties: false }
+    },
+    {
+        name: 'hoja_de_reflexion',
+        description: 'Hace un PDF tamaño carta para imprimir: una hoja de reflexión por supervisor general, con cómo va su grupo, qué tiene atrasado y un recuadro para él y para cada supervisor y staff de su grupo, donde escriben sus comentarios a mano y firman. La tarjeta con los botones para imprimir la pone la pantalla. Úsala cuando pidan la hoja, el formato o el documento de reflexión, o algo impreso para que firmen por su atraso. Sin parámetros hace la de todos los grupos con atraso de la planta.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                departamento: { type: 'string', description: 'Sólo los grupos de este departamento; el nombre o una parte.' },
+                supervisor_general: { type: 'string', description: 'Sólo el grupo de esta persona: su nombre o su employee_id.' }
+            },
+            additionalProperties: false
+        }
     },
     {
         name: 'historial_de_empleado',
@@ -513,6 +527,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'buscar_empleados': return 'Buscó en la plantilla' + (e.texto ? ` «${e.texto}»` : '');
         case 'resumen_de_persona': return 'Revisó cómo va ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'resumen_de_departamento': return 'Revisó cómo va ' + (e.departamento || 'un departamento');
+        case 'hoja_de_reflexion': return 'Preparó la hoja de reflexión' + (e.supervisor_general || e.departamento ? ' de ' + (e.supervisor_general || e.departamento) : '');
         case 'resumen_general': return 'Revisó cómo va toda la planta';
         case 'historial_de_empleado': return 'Revisó el historial de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'consultar_tabla': return (e.contar ? 'Contó ' : 'Consultó ') + tabla;
@@ -967,17 +982,19 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const padron = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id)));
         if (!padron.length) return null;
         let faltan = 0;
+        const quienes = new Set();
         padron.forEach(x => {
             const id = String(x.id);
             if (!window.seExigeLaEncuesta(ev, id)) return;
             if (!window.esEvaluacionPendiente(suyas[id] || [], ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, true, null, id).mostrar) return;
             faltan++;
+            quienes.add(id);
             personas.get(id).sin_contestar++;
         });
         const enPadron = new Set(padron.map(x => String(x.id)));
         const delPadron = (deEncuesta[ev.id] || []).filter(x => enPadron.has(String(x.employee_id)));
         const resumen = window.resumenDeEncuestaAdmin(ev, deTodos ? (deEncuesta[ev.id] || []) : delPadron, ahora, padron);
-        return { ev, resumen, faltan, padron, delPadron };
+        return { ev, resumen, faltan, quienes, padron, delPadron };
     }).filter(Boolean);
 
     const grupos = {};
@@ -997,11 +1014,12 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     // El estado de una parte del grupo —la rama de un mando, un departamento—,
     // con las mismas reglas que el del grupo. Lo que dos de la misma parte
     // pueden calificar se cuenta una vez.
+    const filasDe = (rama) => filas.map(f => {
+        const padron = f.padron.filter(y => rama.has(String(y.id)));
+        return padron.length ? { ev: f.ev, resumen: window.resumenDeEncuestaAdmin(f.ev, f.delPadron.filter(y => rama.has(String(y.employee_id))), ahora, padron) } : null;
+    }).filter(Boolean);
     const estadoDe = (rama) => {
-        const suyasFilas = filas.map(f => {
-            const padron = f.padron.filter(y => rama.has(String(y.id)));
-            return padron.length ? { ev: f.ev, resumen: window.resumenDeEncuestaAdmin(f.ev, f.delPadron.filter(y => rama.has(String(y.employee_id))), ahora, padron) } : null;
-        }).filter(Boolean);
+        const suyasFilas = filasDe(rama);
         let contestar = 0, firmar = 0;
         const calificar = new Set();
         rama.forEach(id => {
@@ -1039,7 +1057,19 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
     };
     datos.pendientes = datos.encuestas_sin_contestar + (datos.firmas ? datos.firmas.faltan : 0) + datos.por_calificar.total;
-    return { datos, estadoDe, estadoConSuGente };
+    // En qué se le va a una rama: las encuestas que más gente suya debe y las
+    // clasificaciones por debajo de la meta, de la peor a la mejor.
+    const atrasoDe = (rama) => {
+        const porClasificacion = {};
+        filasDe(rama).forEach(f => { const c = window.normalizarClasificacion(f.ev.category); (porClasificacion[c] = porClasificacion[c] || []).push(f); });
+        return {
+            atraso: filas.map(f => ({ encuesta: f.ev.title, faltan: [...f.quienes].filter(id => rama.has(id)).length }))
+                .filter(x => x.faltan).sort((a, b) => b.faltan - a.faltan),
+            bajas: Object.values(porClasificacion).map(l => ({ clasificacion: l[0].ev.category || 'General', resultado: window.totalDeEncuestasAdmin(l).promedio }))
+                .filter(x => x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION).sort((a, b) => a.resultado - b.resultado)
+        };
+    };
+    return { datos, estadoDe, estadoConSuGente, atrasoDe };
 };
 
 window.EJECUTAR_HERRAMIENTA = {
@@ -1293,6 +1323,66 @@ window.EJECUTAR_HERRAMIENTA = {
             departamentos: deptos.map(d => ({ departamento: d, ...g.estadoDe(new Set(gente.filter(x => x.dept === d).map(x => String(x.id)))) })).sort(deMasAMenosPendientes)
         };
         return { mensaje_para_enviar: window.mensajeParaPlanta(resumen), ...resumen };
+    },
+
+    // Las hojas de papel: un grupo por supervisor general (o quien haga su
+    // papel, como los 12T), con la gente de toda su rama. El PDF y su tarjeta
+    // viven en `20-hoja-reflexion.js`; al modelo sólo le llega qué se hizo.
+    async hoja_de_reflexion(e, ctx) {
+        await window.prepararDatosDelAsistente();
+        const plantilla = window.todosLosEmpleadosData.filter(x => window.empleadoActivo(x));
+        const mandos = mandosDeDepartamento(plantilla);
+        let elegidos = mandos.generales;
+        let depto = null;
+        if (e.departamento) {
+            const { casan, nombres } = departamentosQueCasan(e.departamento);
+            if (casan.length !== 1) return casan.length
+                ? { varios: casan, nota: 'Hay más de un departamento con ese nombre: pregunta cuál.' }
+                : { error: 'No hay ningún departamento así. Los que hay: ' + nombres.join(', ') };
+            depto = casan[0];
+            elegidos = elegidos.filter(n => n.jefe.dept === depto);
+        }
+        if (e.supervisor_general) {
+            const { lista } = buscarPorNombre(elegidos.map(n => n.jefe), e.supervisor_general);
+            if (lista.length !== 1) return lista.length
+                ? { varios: lista.map(fichaCorta), nota: 'Hay más de uno con ese nombre: pregunta cuál.' }
+                : { error: 'Ningún supervisor general se llama así. Los que hay: ' + elegidos.map(n => n.jefe.name).join(', ') };
+            elegidos = elegidos.filter(n => n.jefe === lista[0]);
+        }
+        if (!elegidos.length) return { error: 'Ahí no hay ningún supervisor general, así que no hay grupos.' };
+
+        // Con el departamento entero dentro, lo que un mando tiene que calificar
+        // de gente de otro grupo cuenta igual que en el resumen.
+        const dentro = new Set(elegidos.flatMap(n => [...mandos.rama(n.jefe)]));
+        const g = await estadoDelGrupo(plantilla.filter(x => dentro.has(String(x.id)) || (depto && x.dept === depto)));
+        const aplanar = (n) => n.a_cargo.flatMap(x => [x, ...aplanar(x)]);
+        const todos = elegidos.map(n => {
+            const rama = mandos.rama(n.jefe);
+            const general = g.estadoConSuGente(n, mandos.rama);
+            return { general: { ...general, departamento: n.jefe.dept }, integrantes: aplanar(general), personas: rama.size, ...g.atrasoDe(rama) };
+        }).sort((a, b) => deMasAMenosPendientes(a.general, b.general));
+
+        // Al que va al día no se le pide reflexionar, salvo que lo pidan por su nombre.
+        const conAtraso = (x) => x.pendientes > 0 || (x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION);
+        const grupos = e.supervisor_general ? todos : todos.filter(x => conAtraso(x.general));
+        const alDia = todos.filter(x => !grupos.includes(x)).map(x => x.general.nombre);
+        if (!grupos.length) return { hecho: false, al_dia: alDia, nota: 'Ningún grupo tiene atraso: no hay hoja que hacer.' };
+
+        const { blob, paginas } = await window.pdfDeHojasDeReflexion(grupos);
+        const deQuien = grupos.length === 1 ? grupos[0].general.nombre : (depto || 'Toda la planta');
+        const id = (ctx && ctx.idUso) || 'hoja-' + Date.now();
+        window.hojasDeReflexion[id] = {
+            blob, paginas,
+            titulo: `Hoja de reflexión · ${deQuien}`,
+            grupos: grupos.map(x => `${nombreCortoDeMando(x.general.nombre)} · ${x.integrantes.length + 1} ${x.integrantes.length ? 'firmas' : 'firma'}`),
+            nombre: `hoja-de-reflexion-${sinAcentos(deQuien).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${window.diaLocal(new Date())}.pdf`
+        };
+        return {
+            hecho: true, paginas,
+            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)] })),
+            al_dia_sin_hoja: alDia,
+            sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)
+        };
     },
 
     async historial_de_empleado(e) {
@@ -2073,7 +2163,7 @@ window.preguntarAlAsistente = async (texto, imagenes = []) => {
             // se escribe de uno en uno (`loteDeEscrituras`).
             const resultados = new Array(usos.length);
             await Promise.all(usos.map(async (u, i) => {
-                if (!window.HERRAMIENTAS_QUE_ESCRIBEN.includes(u.name)) resultados[i] = await window.ejecutarHerramientaAsistente(u);
+                if (!window.HERRAMIENTAS_QUE_ESCRIBEN.includes(u.name)) resultados[i] = await window.ejecutarHerramientaAsistente(u, { idUso: u.id });
             }));
             const escriben = usos.map((_, i) => i).filter(i => !resultados[i]);
             if (escriben.length) {
@@ -2098,6 +2188,7 @@ window.preguntarAlAsistente = async (texto, imagenes = []) => {
                 window.pintarEstadoAsistente(true, 'Consultando datos…');
             }
             resultados.forEach((r, i) => chips[i].terminar(!r.is_error));
+            usos.forEach(u => { if (window.hojasDeReflexion[u.id]) turno.hoja(u.id); });
             if (a.detenido) throw new Anthropic.APIUserAbortError();
             // Todos los resultados en un solo mensaje.
             a.mensajes.push({ role: 'user', content: resultados });
@@ -2494,7 +2585,10 @@ window.redibujarHistorialAsistente = () => {
             const texto = m.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n');
             if (texto) turno.nuevoTexto().escribir(texto);
             m.content.filter(b => b.type === 'tool_use')
-                .forEach(u => turno.herramienta(window.rotuloDeHerramienta(u.name, u.input)).terminar(true));
+                .forEach(u => {
+                    turno.herramienta(window.rotuloDeHerramienta(u.name, u.input)).terminar(true);
+                    if (window.hojasDeReflexion[u.id]) turno.hoja(u.id);
+                });
         }
     });
     if (turno) turno.cerrar();
@@ -3051,6 +3145,12 @@ window.nuevoTurnoAsistente = (apunte) => {
                 };
                 return ctx;
             }
+        },
+        // La hoja de reflexión recién hecha: la pone la pantalla y no el modelo.
+        hoja(id) {
+            apuntar({ tipo: 'nota', texto: window.hojasDeReflexion[id].titulo + ' (PDF)' });
+            nodo.appendChild(window.tarjetaDeHojaDeReflexion(id));
+            bajarAlFinal();
         },
         nota(texto, esError) {
             apuntar({ tipo: 'nota', texto, error: !!esError });

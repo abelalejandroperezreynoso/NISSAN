@@ -44,6 +44,7 @@ Los mensajes de commit van en español.
 | `17-hoja-excel.js` | Convierte un libro de Excel en páginas de material: dibuja sus celdas, fotos y figuras en un lienzo |
 | `18-asistente.js` | El asistente del administrador: una conversación con Claude que lee los datos de la aplicación y, con la confirmación del administrador, los crea, modifica y borra |
 | `19-acceso.js` | El acceso con número de empleado y PIN: la pantalla de entrar, la primera vez, cambiar y restablecer el PIN y la hoja «Acceso y PINs»; las reglas viven en la base (`sql/acceso-con-pin.sql`) |
+| `20-hoja-reflexion.js` | La hoja de reflexión en PDF que hace el asistente: el dibujo y su tarjeta; las cifras las saca `18-asistente.js` |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -9079,6 +9080,16 @@ Las reglas para usarlo:
     gente de ahí. Los dos resúmenes salen del mismo cálculo (`estadoDelGrupo`);
     el de la planta va con `deTodos`, que suma a quien contestó y ya no está en
     el padrón, o no daría la cifra de la tarjeta.
+  - **La hoja de reflexión es un PDF para firmar en papel** (`hoja_de_reflexion`;
+    el dibujo, en `20-hoja-reflexion.js`): una por supervisor general —o quien
+    haga su papel, los 12T— con el resultado y los pendientes de toda su rama,
+    las encuestas que más debe su gente, las clasificaciones abajo de 80% y un
+    recuadro con renglones, firma y fecha para él y para cada supervisor y staff
+    suyo. Sin nombre se hacen sólo las de los grupos con atraso. Las cifras son
+    las de `estadoDelGrupo`, como los resúmenes. **La tarjeta la pone la pantalla
+    y no el modelo** (`turno.hoja(id)`, por el id del `tool_use`), y el PDF sólo
+    vive en memoria (`window.hojasDeReflexion`). En el teléfono se imprime desde la
+    hoja de compartir; por eso es un archivo y no `window.print()`.
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
     (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
     encuentra a «Munguia Reyes, Edgar Omar».
