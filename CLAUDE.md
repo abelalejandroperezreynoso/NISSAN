@@ -9104,7 +9104,8 @@ Las reglas para usarlo:
     porque éste se recorta; la del grupo va junto a sus pendientes. Sin nombre se hacen
     sólo las de los grupos con pendientes. Al final **firma de enterado el jefe del
     general** (`jefeDelGeneral`: el manager más cercano por encima o, sin él, su
-    jefe inmediato), sin recuadro de comentarios. **Cada grupo cabe en una
+    jefe inmediato), sin recuadro de comentarios. Junto a cada nombre va su foto o, si no
+    tiene, sus iniciales. **Cada grupo cabe en una
     página**: lo que queda se reparte entre los que firman, con la firma a la
     derecha de los renglones; sólo con más de unas once firmas pasa a otra. Las cifras son
     las de `estadoDelGrupo`, como los resúmenes. **La tarjeta la pone la pantalla

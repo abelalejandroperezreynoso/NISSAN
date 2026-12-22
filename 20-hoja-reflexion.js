@@ -45,6 +45,15 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
     const raya = (x1, x2, y, color = LINEA, grosor = 0.2) => {
         doc.setDrawColor(...color); doc.setLineWidth(grosor); doc.line(x1, y, x2, y);
     };
+    // La foto en su círculo o, sin ella, las iniciales. `x` e `y`, la esquina.
+    const cara = (p, x, y, d) => {
+        if (p.foto) return doc.addImage(p.foto, 'JPEG', x, y, d, d);
+        doc.setFillColor(229, 229, 234);
+        doc.circle(x + d / 2, y + d / 2, d / 2, 'F');
+        const letras = textoDeHojaPdf(p.nombre).split(' ').slice(0, 2).map(t => t[0] || '').join('').toUpperCase();
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(d * 1.15); doc.setTextColor(...GRIS);
+        doc.text(letras, x + d / 2, y + d / 2 + d * 0.145, { align: 'center' });
+    };
     const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
     const desglose = (x) => [
         x.sin_contestar && `${x.sin_contestar} sin contestar`,
@@ -62,7 +71,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         // El renglón de enterado del jefe del general va al final y se le guarda sitio.
         const FONDO = ALTO - 13 - (g.enterado ? 13 : 0);
 
-        escribir('Hoja de reflexión', M, 18, { talla: 18, fuerte: true });
+        escribir('Hoja de reflexión por bajo desempeño', M, 18, { talla: 18, fuerte: true });
         escribir(fecha, ANCHO - M, 18, { color: GRIS, derecha: true });
         escribir(`Grupo de ${jefe.nombre}`, M, 25, { talla: 12, fuerte: true, ancho: UTIL });
         escribir([jefe.puesto, jefe.departamento, cuenta(g.personas, 'persona', 'personas')].filter(Boolean).join(' · '), M, 30, { talla: 9.5, color: GRIS, ancho: UTIL });
@@ -123,17 +132,19 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             doc.roundedRect(M, y, UTIL, h, 2.5, 2.5, 'S');
             const estado = [x.resultado === null ? null : x.resultado + '%', desglose(x) || 'al día'].filter(Boolean).join(' · ');
             const w = escribir(estado, ANCHO - M - 4, y + 5, { talla: 9, fuerte: true, derecha: true });
-            const w2 = escribir(x.nombre, M + 4, y + 5, { talla: 10, fuerte: true, ancho: UTIL - w - 14 });
-            const libre = UTIL - w - w2 - 18;
+            const d = conRenglon ? 9 : 5.6, xNombre = M + 3 + d + 2.5, corrido = xNombre - M - 4;
+            cara(x, M + 3, y + (conRenglon ? 1.6 : 1), d);
+            const w2 = escribir(x.nombre, xNombre, y + 5, { talla: 10, fuerte: true, ancho: UTIL - w - 14 - corrido });
+            const libre = UTIL - w - w2 - 18 - corrido;
             const razon = x.razon ? 'Razón principal: ' + x.razon : '';
             if (conRenglon && razon) {
                 // Se encoge un poco antes de recortarse: lo último es desde cuándo.
                 let talla = 9;
                 doc.setFont('helvetica', 'normal');
-                while (talla > 8 && doc.setFontSize(talla).getTextWidth(razon) > UTIL - 8) talla -= 0.25;
-                escribir(razon, M + 4, y + 9.5, { talla, ancho: UTIL - 8 });
+                while (talla > 7.5 && doc.setFontSize(talla).getTextWidth(razon) > UTIL - 8 - corrido) talla -= 0.25;
+                escribir(razon, xNombre, y + 9.5, { talla, ancho: UTIL - 8 - corrido });
             }
-            if (libre > 12) escribir(conRenglon ? x.puesto : ((x.razon || '').startsWith('Falta de seguimiento') ? x.razon.split(':')[0] : x.razon || x.puesto), M + 7 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
+            if (libre > 12) escribir(conRenglon ? x.puesto : ((x.razon || '').startsWith('Falta de seguimiento') ? x.razon.split(':')[0] : x.razon || x.puesto), xNombre + 3 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
             const fin = y + tope + renglones * paso;
             // Las miniaturas de lo que hay que repetir: encima de la firma si
             // cabe y, si no, al final de los renglones, que se acortan. Por
@@ -165,8 +176,9 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         if (g.enterado) {
             const z = y + 8.5;
             const w = escribir('Enterado', M + 4, z, { talla: 8.5, color: GRIS });
-            const w2 = escribir(g.enterado.nombre, M + 7 + w, z, { talla: 10, fuerte: true, ancho: 72 });
-            escribir(g.enterado.puesto, M + 10 + w + w2, z, { talla: 8.5, color: GRIS, ancho: Math.max(8, 100 - w - w2) });
+            cara(g.enterado, M + 7 + w, z - 5, 7.5);
+            const w2 = escribir(g.enterado.nombre, M + 17 + w, z, { talla: 10, fuerte: true, ancho: 66 });
+            escribir(g.enterado.puesto, M + 20 + w + w2, z, { talla: 8.5, color: GRIS, ancho: Math.max(8, 100 - w - w2) });
             const xf = ANCHO - M - ANCHO_FIRMA;
             escribir('Firma', xf, z, { talla: 8.5, color: GRIS });
             raya(xf + 11, ANCHO - M - 4, z + 0.3, NEGRO);

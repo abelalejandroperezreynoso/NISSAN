@@ -1521,7 +1521,7 @@ window.EJECUTAR_HERRAMIENTA = {
             let y = enPlantilla.get(String(x.supId || ''));
             while (y && !vistos.has(String(y.id))) { vistos.add(String(y.id)); arriba.push(y); y = enPlantilla.get(String(y.supId || '')); }
             const j = arriba.find(z => /MANAGER/.test(puestoEnMayusculas(z))) || arriba[0];
-            return j ? { nombre: j.name, puesto: j.puesto } : null;
+            return j ? { id: String(j.id), nombre: j.name, puesto: j.puesto } : null;
         };
         const aplanar = (n) => n.a_cargo.flatMap(x => [x, ...aplanar(x)]);
         const todos = elegidos.map(n => {
@@ -1550,6 +1550,14 @@ window.EJECUTAR_HERRAMIENTA = {
             const r = recuadros.get(id);
             if (r) (r.evidencias = r.evidencias || []).push({ ...f, propia: id === f.id });
         });
+        // La cara de cada quien que firma; sin foto —o si no carga— van sus iniciales.
+        const caras = new Map();
+        const quienesFirman = [...recuadros.values(), ...grupos.map(x => x.enterado).filter(Boolean)];
+        await Promise.all([...new Set(quienesFirman.map(x => x.id))].map(async id => {
+            const avatar = (enPlantilla.get(id) || {}).avatar;
+            if (avatar) caras.set(id, await window.fotoRecortadaParaPptx(window.procesarUrlImagen(avatar), 90, 90, 45));
+        }));
+        quienesFirman.forEach(x => { x.foto = caras.get(x.id) || null; });
         const { blob, paginas, evidenciasFuera } = await window.pdfDeHojasDeReflexion(grupos);
         const deQuien = grupos.length === 1 ? grupos[0].general.nombre : (depto || 'Toda la planta');
         const id = (ctx && ctx.idUso) || 'hoja-' + Date.now();
