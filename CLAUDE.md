@@ -9094,6 +9094,10 @@ Las reglas para usarlo:
     de un supervisor suyo se dice como «Falta de seguimiento a ‹supervisor›:
     su grupo debe 6 encuestas» (sin lo de detrás de los dos puntos si no cabe), nunca con el nombre de quien debe. Lleva **desde cuándo**, en «hace 3 meses» (`textoDesde`; `desdeCuandoDebe`: el periodo más
     viejo sin contestar, y nunca antes de que le tocara;
+    una que hay
+    que **repetir** no se dice «sin contestar»: `claseDeDeuda` separa la anulada, la
+    que sacó menos de 80% y la mal revisada, y la razón, las cifras y los mensajes
+    de los resúmenes dicen cuál es —«debe repetir 6 anuladas»—;
     en una anulada, el día en que la contestó, que cuándo se anuló no se guarda), delante del título
     porque éste se recorta; la del grupo va junto a sus pendientes. Sin nombre se hacen
     sólo las de los grupos con pendientes. **Cada grupo cabe en una

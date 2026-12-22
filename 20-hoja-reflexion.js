@@ -48,6 +48,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
     const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
     const desglose = (x) => [
         x.sin_contestar && `${x.sin_contestar} sin contestar`,
+        x.por_repetir && `${x.por_repetir} por repetir`,
         x.por_firmar && `${x.por_firmar} por firmar`,
         x.por_calificar && `${x.por_calificar} por calificar`
     ].filter(Boolean).join(', ');
@@ -91,10 +92,10 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             if (filas.length > TOPE + 1) { escribir(`y ${filas.length - TOPE} ${rotuloDeMas}`, x, z, { talla: 8.5, color: GRIS }); z += 4.9; }
             return z;
         };
-        const encuestas = g.atraso.map(x => [x.encuesta, cuenta(x.faltan, 'persona', 'personas')]);
+        const encuestas = g.atraso.map(x => [x.encuesta, cuenta(x.faltan, 'persona', 'personas') + (x.repiten ? (x.repiten === x.faltan ? ' · repetir' : ` · ${x.repiten} ${x.repiten === 1 ? 'repite' : 'repiten'}`) : '')]);
         const bajas = g.bajas.map(x => [x.clasificacion, x.resultado + '%']);
         let y = Math.max(56,
-            lista(M, 'Encuestas sin contestar', encuestas, 'encuestas más'),
+            lista(M, 'Encuestas pendientes', encuestas, 'encuestas más'),
             lista(encuestas.length ? mitad : M, `Clasificaciones abajo de ${META}%`, bajas, 'clasificaciones más')) + 4;
         escribir('Reflexión de cada responsable', M, y, { talla: 11, fuerte: true });
         escribir('¿Por qué tenemos este atraso? ¿Qué voy a hacer para resolverlo y para cuándo? Cada cifra incluye a la gente a su cargo.', M, y + 4.5, { talla: 8.5, color: GRIS, ancho: UTIL });
@@ -122,7 +123,13 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             const w2 = escribir(x.nombre, M + 4, y + 5, { talla: 10, fuerte: true, ancho: UTIL - w - 14 });
             const libre = UTIL - w - w2 - 18;
             const razon = x.razon ? 'Razón principal: ' + x.razon : '';
-            if (conRenglon && razon) escribir(razon, M + 4, y + 9.5, { talla: 9, ancho: UTIL - 8 });
+            if (conRenglon && razon) {
+                // Se encoge un poco antes de recortarse: lo último es desde cuándo.
+                let talla = 9;
+                doc.setFont('helvetica', 'normal');
+                while (talla > 8 && doc.setFontSize(talla).getTextWidth(razon) > UTIL - 8) talla -= 0.25;
+                escribir(razon, M + 4, y + 9.5, { talla, ancho: UTIL - 8 });
+            }
             if (libre > 12) escribir(conRenglon ? x.puesto : ((x.razon || '').startsWith('Falta de seguimiento') ? x.razon.split(':')[0] : x.razon || x.puesto), M + 7 + w2, y + 5, { talla: 8.5, color: !conRenglon && x.razon ? NEGRO : GRIS, ancho: libre });
             for (let n = 1; n <= renglones; n++) raya(M + 4, xFirma - 5, y + tope + n * paso);
             const fin = y + tope + renglones * paso;

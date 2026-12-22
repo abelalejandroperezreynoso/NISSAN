@@ -279,7 +279,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'resumen_de_departamento',
-        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, registros por firmar, respuestas por calificar y de quién son, el estado de cada supervisor general, supervisor y staff (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
+        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, encuestas por repetir (ya contestadas pero anuladas, con menos del mínimo o mal revisadas; no las llames «sin contestar»), registros por firmar, respuestas por calificar y de quién son, el estado de cada supervisor general, supervisor y staff (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
         input_schema: {
             type: 'object',
             properties: { departamento: { type: 'string', description: 'El nombre o una parte: «ensamble» encuentra M150 ENSAMBLE.' } },
@@ -720,7 +720,7 @@ const trabajoConSuGente = async (emp, encuestas) => {
     equipo.forEach(sub => {
         const suyas = respuestas.filter(r => String(r.employee_id) === String(sub.id));
         const tieneEquipo = window.tieneEquipoDirecto(sub.id);
-        let cuantas = 0;
+        let cuantas = 0, repetir = 0;
         encuestas.forEach(ev => {
             // En modo jefe la encuesta es de éste sobre su gente.
             const jefe = ev.mode === 'boss';
@@ -728,9 +728,9 @@ const trabajoConSuGente = async (emp, encuestas) => {
             const v = window.esEvaluacionPendiente(suyas, ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, jefe, null, String(sub.id));
             if (!v.mostrar) return;
             if (jefe) porEvaluar.push({ encuesta: ev.title, persona: sub.name });
-            else cuantas++;
+            else { cuantas++; if (claseDeDeuda(v) !== 'sin_contestar') repetir++; }
         });
-        if (cuantas) sinContestar.push({ persona: sub.name, encuestas: cuantas });
+        if (cuantas) sinContestar.push({ persona: sub.name, encuestas: cuantas, por_repetir: repetir });
     });
 
     const cursos = !window.CURSOS_PREVIOS ? [] : encuestas.filter(ev => ev.mode !== 'boss').map(ev => ({
@@ -784,7 +784,7 @@ const motivoCorto = (v) => {
         case 'mal_revisada': return 'volver a contestarla';
         case 'anulada': return 'anulada, volver a contestarla';
         case 'relanzada': return 'se volvió a pedir';
-        case 'reintento': return `repetirla, sacaste ${Math.round(v.reintento.puntaje)}%`;
+        case 'reintento': return `repetirla, sacaste ${Math.round(v.reintento.puntaje)}% y se pide ${window.UMBRAL_CERTIFICACION}%`;
         default: return v.diasFaltantes <= 0 ? 'vence hoy' : (v.diasFaltantes === 1 ? 'vence mañana' : `vence en ${v.diasFaltantes} días`);
     }
 };
@@ -811,7 +811,7 @@ window.mensajeParaPersona = (r) => {
 
     const partes = [`*${limpio(nombreDePila(r.persona.nombre))}* · ${diaDeMensaje(new Date())}`];
     partes.push(p.encuestas.length
-        ? mal(`Encuestas por contestar: ${p.encuestas.length}`, p.encuestas.map(x => `${limpio(x.encuesta)}: ${x.motivo_corto}`), 8, 'más')
+        ? mal(`Encuestas ${p.encuestas.every(x => x.repetir) ? 'por repetir' : p.encuestas.some(x => x.repetir) ? 'pendientes' : 'por contestar'}: ${p.encuestas.length}`, p.encuestas.map(x => `${limpio(x.encuesta)}: ${x.motivo_corto}`), 8, 'más')
         : bien('Encuestas al día'));
     if (p.decir_si_le_aplica.length) partes.push(mal('Falta decir si te aplican', p.decir_si_le_aplica.map(limpio)));
     if (p.apoyos.length) partes.push(mal('Por cubrir (vacaciones)', p.apoyos.map(x => `${limpio(x.encuesta)}, de ${limpio(x.persona)}`)));
@@ -821,7 +821,7 @@ window.mensajeParaPersona = (r) => {
     if (p.elegir_jefe) partes.push(mal('Falta elegir a tu jefe inmediato'));
     if (porCalificar) partes.push(mal(`Respuestas por calificar: ${porCalificar}`, g.por_calificar.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
     else if (g.personas_a_cargo || g.revisa) partes.push(bien('Calificaciones al día'));
-    if (delEquipo) partes.push(mal(`Encuestas sin contestar de tu equipo: ${delEquipo}`, g.sin_contestar.map(x => `${limpio(x.persona)}: ${x.encuestas}`), 10, 'personas más'));
+    if (delEquipo) partes.push(mal(`Encuestas pendientes de tu equipo: ${delEquipo}`, g.sin_contestar.map(x => `${limpio(x.persona)}: ${x.encuestas}${x.por_repetir ? (x.por_repetir === x.encuestas ? ' por repetir' : ` (${x.por_repetir} por repetir)`) : ''}`), 10, 'personas más'));
     else if (g.personas_a_cargo) partes.push(bien('Tu equipo al día'));
     if (g.por_evaluar.length) partes.push(mal(`Te falta evaluar: ${g.por_evaluar.length}`, g.por_evaluar.map(x => limpio(x.persona))));
     if (g.cursos_por_programar.length) partes.push(mal('Cursos por programar', g.cursos_por_programar.map(x => `${limpio(x.curso)}: ${plural(x.personas, 'persona', 'personas')}`)));
@@ -923,6 +923,7 @@ const cabezaDeMensaje = (titulo, r) => {
     if (r.resultado !== null) cabeza.push((r.resultado < window.UMBRAL_CERTIFICACION ? mal : bien)(`Resultado: ${r.resultado}%`));
     cabeza.push(r.pendientes ? mal(`Pendientes: ${r.pendientes}`, [
         r.encuestas_sin_contestar && `Encuestas sin contestar: ${r.encuestas_sin_contestar}`,
+        r.encuestas_por_repetir && `Encuestas por repetir: ${r.encuestas_por_repetir} (${desgloseDeClases(r.por_repetir_motivos)})`,
         r.firmas && r.firmas.faltan && `Registros por firmar: ${r.firmas.faltan}`,
         r.por_calificar.total && `Respuestas por calificar: ${r.por_calificar.total}`
     ].filter(Boolean)) : bien('Sin pendientes'));
@@ -984,6 +985,30 @@ const textoDesde = (f) => {
     return meses < 12 ? hace(meses, 'mes', 'meses') : hace(Math.floor(meses / 12), 'año', 'años');
 };
 
+// Deber una encuesta es una de dos cosas: que falte contestarla, o que ya se
+// contestó y hay que repetirla. Y se repite por tres motivos distintos, que no
+// se arreglan igual: se anuló, sacó menos del mínimo o quedó mal revisada.
+const MOTIVO_DE_REPETIR = { anulada: 'anuladas', reintento: 'abajo_del_minimo', mal_revisada: 'mal_revisadas' };
+const TEXTO_DE_MOTIVO = {
+    sin_contestar: () => 'sin contestar',
+    anuladas: (n) => n === 1 ? 'anulada' : 'anuladas',
+    abajo_del_minimo: () => `con menos de ${window.UMBRAL_CERTIFICACION}%`,
+    mal_revisadas: (n) => n === 1 ? 'mal revisada' : 'mal revisadas'
+};
+const claseDeDeuda = (v) => MOTIVO_DE_REPETIR[v.tipoAviso] || 'sin_contestar';
+const contarClases = (clases) => clases.reduce((t, c) => { t[c] = (t[c] || 0) + 1; return t; }, {});
+const desgloseDeClases = (t) => Object.keys(TEXTO_DE_MOTIVO).filter(c => t[c]).map(c => `${t[c]} ${TEXTO_DE_MOTIVO[c](t[c])}`).join(', ');
+// «debe contestar 3 encuestas desde…», «debe repetir 6 anuladas desde…»
+// o, si hay de las dos, «debe 7 encuestas desde… (4 sin contestar, 3
+// anuladas)».
+const textoDeDeuda = (verbo, clases, desde) => {
+    const n = clases.length, t = contarClases(clases), cuales = Object.keys(t);
+    const encuestas = plural(n, 'encuesta', 'encuestas');
+    if (cuales.length > 1) return `${verbo} ${encuestas}${desde} (${desgloseDeClases(t)})`;
+    return cuales[0] === 'sin_contestar' ? `${verbo} contestar ${encuestas}${desde}`
+        : `${verbo} repetir ${n} ${TEXTO_DE_MOTIVO[cuales[0]](n)}${desde}`;
+};
+
 const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const ids = gente.map(x => String(x.id));
     const deLosIds = deTodos ? window.todosLosEmpleadosData.map(x => String(x.id)) : ids;
@@ -1016,12 +1041,13 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     respuestas.forEach(x => (suyas[String(x.employee_id)] = suyas[String(x.employee_id)] || []).push(x));
 
     const ahora = new Date();
-    const personas = new Map(gente.map(x => [String(x.id), { persona: x.name, jefe: window.jefeInmediatoDe(x.id) ? x.sup : 'Sin jefe inmediato', sin_contestar: 0 }]));
+    const personas = new Map(gente.map(x => [String(x.id), { persona: x.name, jefe: window.jefeInmediatoDe(x.id) ? x.sup : 'Sin jefe inmediato', sin_contestar: 0, por_repetir: 0 }]));
     const filas = encuestas.map(ev => {
         const padron = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id)));
         if (!padron.length) return null;
         let faltan = 0;
         const quienes = new Map();   // quién la debe y desde cuándo
+        const clases = new Map();    // y si le falta contestarla o repetirla, y por qué
         padron.forEach(x => {
             const id = String(x.id);
             if (!window.seExigeLaEncuesta(ev, id)) return;
@@ -1029,12 +1055,14 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             if (!v.mostrar) return;
             faltan++;
             quienes.set(id, desdeCuandoDebe(ev, x, v));
-            personas.get(id).sin_contestar++;
+            const clase = claseDeDeuda(v);
+            clases.set(id, clase);
+            personas.get(id)[clase === 'sin_contestar' ? 'sin_contestar' : 'por_repetir']++;
         });
         const enPadron = new Set(padron.map(x => String(x.id)));
         const delPadron = (deEncuesta[ev.id] || []).filter(x => enPadron.has(String(x.employee_id)));
         const resumen = window.resumenDeEncuestaAdmin(ev, deTodos ? (deEncuesta[ev.id] || []) : delPadron, ahora, padron);
-        return { ev, resumen, faltan, quienes, padron, delPadron };
+        return { ev, resumen, faltan, quienes, clases, padron, delPadron };
     }).filter(Boolean);
 
     const grupos = {};
@@ -1060,16 +1088,19 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     }).filter(Boolean);
     const estadoDe = (rama) => {
         const suyasFilas = filasDe(rama);
-        let contestar = 0, firmar = 0;
+        let contestar = 0, repetir = 0, firmar = 0;
         const calificar = new Set();
         rama.forEach(id => {
             contestar += personas.get(id).sin_contestar;
+            repetir += personas.get(id).por_repetir;
             firmar += ((sinFirmar && sinFirmar.get(id)) || []).length;
             (deQuien[id] || []).forEach(z => calificar.add(z));
         });
         return { personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
-                 pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
+                 pendientes: contestar + repetir + firmar + calificar.size, sin_contestar: contestar, por_repetir: repetir, por_firmar: firmar, por_calificar: calificar.size };
     };
+    const clasesDe = (rama) => filas.flatMap(f => [...rama].map(id => f.clases.get(id))).filter(Boolean);
+    const debeDe = (id) => personas.get(id).sin_contestar + personas.get(id).por_repetir;
     const fechaDeRespuesta = new Map(esperan.map(x => [x.id, new Date(x.submitted_at)]));
     // Desde cuándo viene cada clase de pendiente de una rama: el más viejo.
     const desdeDe = (rama) => {
@@ -1087,17 +1118,21 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const x = estadoDe(rama);
         if (!x.pendientes) return '';
         const desde = desdeDe(rama);
-        const mayor = Math.max(x.sin_contestar, x.por_firmar, x.por_calificar);
+        const mayor = Math.max(x.sin_contestar + x.por_repetir, x.por_firmar, x.por_calificar);
         if (mayor === x.por_calificar) return (mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`) + textoDesde(desde.calificar);
         if (mayor === x.por_firmar) return (mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`) + textoDesde(desde.firmar);
         // Si es uno solo se dice quién, también si es técnico: es a quien hay que buscar.
         const uno = (id) => id === idMando ? 'Debe' : `Falta de seguimiento a ${personas.get(id).persona}: debe`;
-        const deben = filas.map(f => ({ titulo: f.ev.title, quienes: f.quienes, ids: [...f.quienes.keys()].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
-        const [quien, cuantas] = [...rama].map(id => [id, personas.get(id).sin_contestar]).sort((a, b) => b[1] - a[1])[0];
-        if (cuantas > deben.ids.length) return `${uno(quien)} ${cuantas} encuestas${textoDesde(masVieja(filas.map(f => f.quienes.get(quien))))}`;
+        const deben = filas.map(f => ({ titulo: f.ev.title, quienes: f.quienes, clases: f.clases, ids: [...f.quienes.keys()].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
+        const [quien, cuantas] = [...rama].map(id => [id, debeDe(id)]).sort((a, b) => b[1] - a[1])[0];
+        if (cuantas > deben.ids.length) return textoDeDeuda(uno(quien), clasesDe(new Set([quien])), textoDesde(masVieja(filas.map(f => f.quienes.get(quien)))));
         const sujeto = deben.ids.length > 1 ? `${deben.ids.length} personas deben` : uno(deben.ids[0]);
         // La fecha va antes del título, que es lo que se recorta si no cabe.
-        return `${sujeto}${textoDesde(masVieja(deben.ids.map(id => deben.quienes.get(id))))} «${deben.titulo}»`;
+        const t = contarClases(deben.ids.map(id => deben.clases.get(id))), cuales = Object.keys(t);
+        const que = cuales.length > 1 ? ` (${desgloseDeClases(t)})`
+            : cuales[0] === 'sin_contestar' ? ' contestar'
+            : ` repetir (${cuales[0] === 'abajo_del_minimo' ? TEXTO_DE_MOTIVO[cuales[0]]().replace('con ', '') : TEXTO_DE_MOTIVO[cuales[0]](1)})`;
+        return `${sujeto}${que}${textoDesde(masVieja(deben.ids.map(id => deben.quienes.get(id))))} «${deben.titulo}»`;
     };
     // Cada mando responde de quien le reporta a él: por la gente de un
     // supervisor suyo se le nombra al supervisor, no a la persona que debe. Lo
@@ -1116,11 +1151,12 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const peor = grupos.sort((a, b) => deMasAMenosPendientes(a.estado, b.estado))[0];
         if (!peor || estadoDe(directa).pendientes >= peor.estado.pendientes) return razonDe(String(n.jefe.id), directa);
         const e = peor.estado, desde = desdeDe(peor.suya);
-        const mayor = Math.max(e.sin_contestar, e.por_firmar, e.por_calificar);
-        const [verbo, uno, varios, f] = mayor === e.por_calificar ? ['tiene', 'respuesta sin calificar', 'respuestas sin calificar', desde.calificar]
-            : mayor === e.por_firmar ? ['tiene', 'registro sin firmar', 'registros sin firmar', desde.firmar]
-            : ['debe', 'encuesta', 'encuestas', desde.contestar];
-        return `Falta de seguimiento a ${peor.x.jefe.name}: su grupo ${verbo} ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
+        const mayor = Math.max(e.sin_contestar + e.por_repetir, e.por_firmar, e.por_calificar);
+        const quien = `Falta de seguimiento a ${peor.x.jefe.name}: su grupo`;
+        if (mayor !== e.por_calificar && mayor !== e.por_firmar) return textoDeDeuda(`${quien} debe`, clasesDe(peor.suya), textoDesde(desde.contestar));
+        const [uno, varios, f] = mayor === e.por_calificar ? ['respuesta sin calificar', 'respuestas sin calificar', desde.calificar]
+            : ['registro sin firmar', 'registros sin firmar', desde.firmar];
+        return `${quien} tiene ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
     };
     const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
                                              razon: razonDeMando(n, rama),
@@ -1135,9 +1171,12 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             const t = window.totalDeEncuestasAdmin(g);
             return { clasificacion: g[0].ev.category || 'General', resultado: t.promedio, contestaron: t.contestaron, de: t.total };
         }).sort((a, b) => (a.resultado ?? 999) - (b.resultado ?? 999)),
-        encuestas_sin_contestar: filas.reduce((t, f) => t + f.faltan, 0),
-        por_encuesta: filas.map(f => ({ encuesta: f.ev.title, sin_contestar: f.faltan, le_toca_a: f.resumen.total, resultado: f.resumen.promedio }))
-            .sort((a, b) => b.sin_contestar - a.sin_contestar),
+        encuestas_sin_contestar: [...personas.values()].reduce((t, x) => t + x.sin_contestar, 0),
+        // Las que ya contestaron y no valieron, con su motivo.
+        encuestas_por_repetir: [...personas.values()].reduce((t, x) => t + x.por_repetir, 0),
+        por_repetir_motivos: contarClases(filas.flatMap(f => [...f.clases.values()]).filter(c => c !== 'sin_contestar')),
+        por_encuesta: filas.map(f => ({ encuesta: f.ev.title, sin_contestar: [...f.clases.values()].filter(c => c === 'sin_contestar').length, por_repetir: [...f.clases.values()].filter(c => c !== 'sin_contestar').length, le_toca_a: f.resumen.total, resultado: f.resumen.promedio }))
+            .sort((a, b) => (b.sin_contestar + b.por_repetir) - (a.sin_contestar + a.por_repetir)),
         firmas: sinFirmar ? { faltan: conFirmas.reduce((t, l) => t + l.length, 0), personas: conFirmas.length } : null,
         por_calificar: {
             total: esperan.length,
@@ -1146,17 +1185,17 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         },
         sin_jefe: sinJefe.length,
         sin_jefe_quienes: sinJefe,
-        personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar).sort((a, b) => b.sin_contestar - a.sin_contestar).slice(0, 40),
+        personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar + x.por_repetir).sort((a, b) => (b.sin_contestar + b.por_repetir) - (a.sin_contestar + a.por_repetir)).slice(0, 40),
         nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
     };
-    datos.pendientes = datos.encuestas_sin_contestar + (datos.firmas ? datos.firmas.faltan : 0) + datos.por_calificar.total;
+    datos.pendientes = datos.encuestas_sin_contestar + datos.encuestas_por_repetir + (datos.firmas ? datos.firmas.faltan : 0) + datos.por_calificar.total;
     // En qué se le va a una rama: las encuestas que más gente suya debe y las
     // clasificaciones por debajo de la meta, de la peor a la mejor.
     const atrasoDe = (rama) => {
         const porClasificacion = {};
         filasDe(rama).forEach(f => { const c = window.normalizarClasificacion(f.ev.category); (porClasificacion[c] = porClasificacion[c] || []).push(f); });
         return {
-            atraso: filas.map(f => ({ encuesta: f.ev.title, faltan: [...f.quienes.keys()].filter(id => rama.has(id)).length }))
+            atraso: filas.map(f => ({ encuesta: f.ev.title, faltan: [...f.quienes.keys()].filter(id => rama.has(id)).length, repiten: [...f.clases].filter(([id, c]) => rama.has(id) && c !== 'sin_contestar').length }))
                 .filter(x => x.faltan).sort((a, b) => b.faltan - a.faltan),
             bajas: Object.values(porClasificacion).map(l => ({ clasificacion: l[0].ev.category || 'General', resultado: window.totalDeEncuestasAdmin(l).promedio }))
                 .filter(x => x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION).sort((a, b) => a.resultado - b.resultado)
@@ -1328,7 +1367,7 @@ window.EJECUTAR_HERRAMIENTA = {
 
         const pendientes = filas.filter(f => f.vencimiento.mostrar)
             .sort((a, b) => (b.vencimiento.vencida - a.vencimiento.vencida) || (b.vencimiento.periodosOmitidos - a.vencimiento.periodosOmitidos));
-        const renglon = (f) => ({ encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento), motivo_corto: motivoCorto(f.vencimiento) });
+        const renglon = (f) => ({ encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento), repetir: claseDeDeuda(f.vencimiento) !== 'sin_contestar', motivo_corto: motivoCorto(f.vencimiento) });
 
         const ahora = new Date();
         let apoyos = window.apoyosPendientes && window.VACACIONES ? window.apoyosPendientes(id, encuestas, [], ahora) : [];
