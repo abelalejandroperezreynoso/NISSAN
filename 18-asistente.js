@@ -190,6 +190,9 @@ Cuando pidan el resumen, el detalle o los pendientes de una persona, de un depar
 - Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
 
 Cuando pidan una hoja, un formato o un documento de reflexión para imprimir y firmar, llama directamente a hoja_de_reflexion con el departamento o el supervisor general que dijeron, o sin nada si es de toda la planta. No hace falta buscar antes a nadie ni pedir confirmación: no escribe en la base. La pantalla pone la tarjeta con el PDF y sus botones: no inventes enlaces ni repitas su contenido. Contesta con uno o dos renglones: de quién es, y si alguien se quedó sin hoja (al_dia_sin_hoja porque va al día, sin_supervisor_general porque no tiene un supervisor general arriba).
+Cuando pidan una gráfica, la tendencia o el comportamiento por meses, llama directamente a grafica_por_meses: la pantalla pone la imagen con sus botones, así que no la describas ni repitas la lista de meses. Contesta con dos o tres renglones: cuánto subió o bajó en total, en qué mes fue el mayor cambio y qué clasificación pesa más en eso. El mes actual va a medias: si bajó, dilo así, que lo de este mes todavía se está contestando, y no lo des por caída. Una clasificación en null en un mes es que todavía no existía: si en los primeros meses había una o dos, di que esos meses no se comparan parejo con los de ahora. No inventes causas. Sólo hay gráfica de línea y por meses: si piden otra cosa (barras, semanas, una sola persona, dos departamentos en la misma), dilo y ofrece ésta.
+
+Para los textos que se mandan:
 - Usa ese mismo bloque para cualquier otro texto que te pidan redactar para enviarlo a alguien. Tú no puedes enviarlo: lo copia o comparte el administrador.
 
 Cómo responder (se lee en un teléfono de unos 375 px de ancho):
@@ -300,6 +303,20 @@ window.HERRAMIENTAS_ASISTENTE = [
             properties: {
                 departamento: { type: 'string', description: 'Sólo los grupos de este departamento; el nombre o una parte.' },
                 supervisor_general: { type: 'string', description: 'Sólo el grupo de esta persona: su nombre o su employee_id.' }
+            },
+            additionalProperties: false
+        }
+    },
+    {
+        name: 'grafica_por_meses',
+        description: 'Dibuja una gráfica de línea con el resultado mes a mes (el porcentaje, con lo no contestado en 0) de un departamento, del grupo de un jefe con toda su gente, o de toda la planta si no se dice ninguno; de todas las encuestas o de una sola clasificación. La imagen, con sus botones para compartirla y descargarla, la pone la pantalla. Devuelve la cifra de cada mes, el mayor cambio y cada clasificación. Úsala cuando pidan una gráfica, el comportamiento, la tendencia, la evolución o el histórico por meses.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                departamento: { type: 'string', description: 'El nombre del departamento o una parte.' },
+                jefe: { type: 'string', description: 'El grupo de esta persona con toda su gente (manager, supervisor general, supervisor o staff): su nombre o su employee_id. Si se da, no hace falta el departamento.' },
+                clasificacion: { type: 'string', description: 'Sólo las encuestas de esta clasificación. Sin ella, todas.' },
+                meses: { type: 'integer', description: 'Cuántos meses, contando el actual: de 2 a 12. Por defecto 6.' }
             },
             additionalProperties: false
         }
@@ -528,6 +545,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'resumen_de_persona': return 'Revisó cómo va ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'resumen_de_departamento': return 'Revisó cómo va ' + (e.departamento || 'un departamento');
         case 'hoja_de_reflexion': return 'Preparó la hoja de reflexión' + (e.supervisor_general || e.departamento ? ' de ' + (e.supervisor_general || e.departamento) : '');
+        case 'grafica_por_meses': return 'Hizo la gráfica por meses' + (e.jefe || e.departamento ? ' de ' + (e.jefe || e.departamento) : ' de la planta');
         case 'resumen_general': return 'Revisó cómo va toda la planta';
         case 'historial_de_empleado': return 'Revisó el historial de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'consultar_tabla': return (e.contar ? 'Contó ' : 'Consultó ') + tabla;
@@ -1009,6 +1027,17 @@ const textoDeDeuda = (verbo, clases, desde) => {
         : `${verbo} repetir ${n} ${TEXTO_DE_MOTIVO[cuales[0]](n)}${desde}`;
 };
 
+// Todo lo que ha contestado esa gente de esas encuestas. De treinta en treinta
+// personas y a la vez: en serie, un departamento grande tarda varias veces más.
+const respuestasDeGente = async (ids, encuestas) => {
+    if (!encuestas.length) return [];
+    const campos = await window.camposConApoyo('id, evaluation_id, employee_id, submitted_at, review_status, grades_json');
+    const tramos = [];
+    for (let i = 0; i < ids.length; i += 30) tramos.push(ids.slice(i, i + 30));
+    return (await Promise.all(tramos.map(t => todasLasPaginas(() => sb.from('evaluation_responses').select(campos)
+        .in('employee_id', t).in('evaluation_id', encuestas.map(ev => ev.id)))))).flat();
+};
+
 const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const ids = gente.map(x => String(x.id));
     const deLosIds = deTodos ? window.todosLosEmpleadosData.map(x => String(x.id)) : ids;
@@ -1018,14 +1047,8 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const encuestas = activas.filter(ev => ev.mode !== 'boss');
     recordarEncuestas(encuestas);
 
-    // De treinta en treinta personas y a la vez: en serie, un departamento
-    // grande tarda varias veces más.
-    const campos = await window.camposConApoyo('id, evaluation_id, employee_id, submitted_at, review_status, grades_json');
-    const tramos = [];
-    for (let i = 0; i < deLosIds.length; i += 30) tramos.push(deLosIds.slice(i, i + 30));
-    const [paginas, sinFirmar] = await Promise.all([
-        encuestas.length ? Promise.all(tramos.map(t => todasLasPaginas(() => sb.from('evaluation_responses').select(campos)
-            .in('employee_id', t).in('evaluation_id', encuestas.map(ev => ev.id))))) : [],
+    const [respuestas, sinFirmar] = await Promise.all([
+        respuestasDeGente(deLosIds, encuestas),
         window.incidentesSinFirmar(ids)
     ]);
     // Las fechas de los registros sin firmar, para decir desde cuándo.
@@ -1035,7 +1058,6 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const { data } = await sb.from('incidents').select('id, date').in('id', registros.slice(0, 200));
         (data || []).forEach(i => fechaDeRegistro.set(String(i.id), window.fechaDeRegistro(i.date)));
     }
-    const respuestas = paginas.flat();
     const suyas = {}, deEncuesta = {};
     respuestas.forEach(x => (deEncuesta[x.evaluation_id] = deEncuesta[x.evaluation_id] || []).push(x));
     respuestas.forEach(x => (suyas[String(x.employee_id)] = suyas[String(x.employee_id)] || []).push(x));
@@ -1583,6 +1605,101 @@ window.EJECUTAR_HERRAMIENTA = {
             grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], firma_de_enterado: x.enterado ? x.enterado.nombre : 'nadie: no tiene jefe inmediato', al_dia_no_firman: x.alDia })),
             al_dia_sin_hoja: alDia,
             sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)
+        };
+    },
+
+    // El resultado de cada mes sale de `historialDeRevision`, el de la gráfica de
+    // la tarjeta del panel, con el padrón y las respuestas de este grupo: el
+    // último punto es la cifra de su resumen. Los meses de atrás se cuentan con la
+    // gente de hoy, que es lo único que sabe la aplicación.
+    async grafica_por_meses(e, ctx) {
+        await window.prepararDatosDelAsistente();
+        const plantilla = window.todosLosEmpleadosData.filter(x => window.empleadoActivo(x));
+        let gente = plantilla, deQuien = 'Toda la planta', deTodos = true;
+        if (e.jefe) {
+            const jefes = new Set(plantilla.map(x => String(x.supId || '')));
+            const { lista } = buscarPorNombre(plantilla.filter(x => jefes.has(String(x.id))), e.jefe);
+            if (lista.length !== 1) return lista.length
+                ? { varios: lista.map(fichaCorta), nota: 'Hay más de uno con ese nombre: pregunta cuál.' }
+                : { error: 'Nadie con gente a su cargo se llama así.' };
+            const rama = arbolDeMandos(plantilla, lista).rama(lista[0]);
+            gente = plantilla.filter(x => rama.has(String(x.id)));
+            deQuien = 'Grupo de ' + lista[0].name; deTodos = false;
+        } else if (e.departamento) {
+            const { casan, nombres } = departamentosQueCasan(e.departamento);
+            if (casan.length !== 1) return casan.length
+                ? { varios: casan, nota: 'Hay más de un departamento con ese nombre: pregunta cuál.' }
+                : { error: 'No hay ningún departamento así. Los que hay: ' + nombres.join(', ') };
+            gente = plantilla.filter(x => x.dept === casan[0]);
+            deQuien = casan[0]; deTodos = false;
+        }
+
+        const activas = await window.encuestasActivasParaTarjeta();
+        if (!activas) throw new Error('No se pudieron leer las encuestas.');
+        const claseDe = (ev) => window.normalizarClasificacion(ev.category);
+        const nombreDeClase = {};
+        activas.forEach(ev => { nombreDeClase[claseDe(ev)] = nombreDeClase[claseDe(ev)] || String(ev.category || 'General').trim(); });
+        let encuestas = activas.filter(ev => ev.mode !== 'boss');
+        let clase = null;
+        if (e.clasificacion) {
+            const buscada = sinAcentos(e.clasificacion);
+            const claves = Object.keys(nombreDeClase);
+            const exacta = claves.filter(k => sinAcentos(nombreDeClase[k]) === buscada);
+            const casan = exacta.length ? exacta : claves.filter(k => buscada && sinAcentos(nombreDeClase[k]).includes(buscada));
+            if (casan.length !== 1) return casan.length
+                ? { varios: casan.map(k => nombreDeClase[k]), nota: 'Hay más de una clasificación así: pregunta cuál.' }
+                : { error: 'No hay ninguna clasificación así. Las que hay: ' + Object.values(nombreDeClase).join(', ') };
+            clase = casan[0];
+            encuestas = encuestas.filter(ev => claseDe(ev) === clase);
+        }
+        const padrones = {};
+        encuestas.forEach(ev => { padrones[ev.id] = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id))); });
+        encuestas = encuestas.filter(ev => padrones[ev.id].length);
+        if (!encuestas.length) return { hecha: false, nota: 'A esa gente no le toca ninguna encuesta de ésas: no hay nada que graficar.' };
+
+        const ids = (deTodos ? window.todosLosEmpleadosData : gente).map(x => String(x.id));
+        let respuestas = await respuestasDeGente(ids, encuestas);
+        // Lo que contestó quien no está en el padrón sólo cuenta en la planta.
+        if (!deTodos) {
+            const enPadron = Object.fromEntries(encuestas.map(ev => [ev.id, new Set(padrones[ev.id].map(x => String(x.id)))]));
+            respuestas = respuestas.filter(x => enPadron[x.evaluation_id].has(String(x.employee_id)));
+        }
+        const cuantos = Math.min(Math.max(parseInt(e.meses, 10) || 6, 2), 12);
+        const historial = (unas) => window.historialDeRevision({ filas: unas.map(ev => ({ ev })) }, respuestas,
+            { sobrePadron: true, porClasificacion: true, frecuencia: 'monthly', cuantos, padrones });
+        let puntos = historial(encuestas);
+        // Los meses de antes de que hubiera nada no se dibujan.
+        const primero = puntos.findIndex(p => p.promedio !== null);
+        const omitidos = Math.max(primero, 0);
+        puntos = primero < 0 ? [] : puntos.slice(primero);
+        const con = puntos.filter(p => p.promedio !== null);
+        if (con.length < 2) return { hecha: false, meses_con_resultado: con.map(p => ({ mes: p.etiqueta, resultado: p.promedio })), nota: 'Hay menos de dos meses con resultado: todavía no hay línea que dibujar.' };
+
+        const cambios = con.slice(1).map((p, i) => ({ de: con[i].etiqueta, a: p.etiqueta, puntos: p.promedio - con[i].promedio, mes_en_curso: p.actual }));
+        const mayor = cambios.slice().sort((a, b) => Math.abs(b.puntos) - Math.abs(a.puntos))[0];
+        const titulo = deQuien + (clase ? ' · ' + nombreDeClase[clase] : '');
+        const blob = await window.imagenDeGraficaMensual({
+            titulo: e.jefe ? 'Grupo de ' + nombreCortoDeMando(deQuien.replace('Grupo de ', '')) : deQuien,
+            subtitulo: `${clase ? nombreDeClase[clase] : 'Resultado por mes'} · ${plural(gente.length, 'persona', 'personas')}`,
+            puntos, nota: 'Con la gente de hoy · lo no contestado cuenta como 0'
+        });
+        const id = (ctx && ctx.idUso) || 'grafica-' + Date.now();
+        window.graficasDelAsistente[id] = {
+            blob, url: URL.createObjectURL(blob), titulo: 'Gráfica por meses · ' + titulo,
+            texto: `Resultado por mes de ${titulo}: ` + con.map(p => `${p.etiqueta} ${p.promedio}%`).join(', '),
+            nombre: `grafica-${sinAcentos(titulo).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}-${window.diaLocal(new Date())}.png`
+        };
+        const clases = clase ? [] : [...new Set(encuestas.map(claseDe))];
+        return {
+            hecha: true, de: titulo, personas: gente.length, meta: window.UMBRAL_CERTIFICACION,
+            meses: puntos.map(p => ({ mes: p.etiqueta, resultado: p.promedio, contestaron: p.total, de: p.divisor, ...(p.actual ? { en_curso: true } : {}) })),
+            cambio_total: con[con.length - 1].promedio - con[0].promedio,
+            mayor_cambio: mayor,
+            por_clasificacion: clases.map(k => {
+                const suyos = historial(encuestas.filter(ev => claseDe(ev) === k)).slice(omitidos);
+                return { clasificacion: nombreDeClase[k], resultados: suyos.map(p => p.promedio) };
+            }),
+            ...(omitidos ? { meses_sin_datos: `${omitidos} de los ${cuantos} pedidos son de antes de que hubiera resultados: dilo.` } : {})
         };
     },
 
@@ -2389,7 +2506,7 @@ window.preguntarAlAsistente = async (texto, imagenes = []) => {
                 window.pintarEstadoAsistente(true, 'Consultando datos…');
             }
             resultados.forEach((r, i) => chips[i].terminar(!r.is_error));
-            usos.forEach(u => { if (window.hojasDeReflexion[u.id]) turno.hoja(u.id); });
+            usos.forEach(u => { if (window.hojasDeReflexion[u.id]) turno.hoja(u.id); if (window.graficasDelAsistente[u.id]) turno.grafica(u.id); });
             if (a.detenido) throw new Anthropic.APIUserAbortError();
             // Todos los resultados en un solo mensaje.
             a.mensajes.push({ role: 'user', content: resultados });
@@ -2789,6 +2906,7 @@ window.redibujarHistorialAsistente = () => {
                 .forEach(u => {
                     turno.herramienta(window.rotuloDeHerramienta(u.name, u.input)).terminar(true);
                     if (window.hojasDeReflexion[u.id]) turno.hoja(u.id);
+                    if (window.graficasDelAsistente[u.id]) turno.grafica(u.id);
                 });
         }
     });
@@ -3351,6 +3469,11 @@ window.nuevoTurnoAsistente = (apunte) => {
         hoja(id) {
             apuntar({ tipo: 'nota', texto: window.hojasDeReflexion[id].titulo + ' (PDF)' });
             nodo.appendChild(window.tarjetaDeHojaDeReflexion(id));
+            bajarAlFinal();
+        },
+        grafica(id) {
+            apuntar({ tipo: 'nota', texto: window.graficasDelAsistente[id].titulo + ' (imagen)' });
+            nodo.appendChild(window.tarjetaDeGraficaDelAsistente(id));
             bajarAlFinal();
         },
         nota(texto, esError) {

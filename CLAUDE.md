@@ -45,6 +45,7 @@ Los mensajes de commit van en español.
 | `18-asistente.js` | El asistente del administrador: una conversación con Claude que lee los datos de la aplicación y, con la confirmación del administrador, los crea, modifica y borra |
 | `19-acceso.js` | El acceso con número de empleado y PIN: la pantalla de entrar, la primera vez, cambiar y restablecer el PIN y la hoja «Acceso y PINs»; las reglas viven en la base (`sql/acceso-con-pin.sql`) |
 | `20-hoja-reflexion.js` | La hoja de reflexión en PDF que hace el asistente: el dibujo y su tarjeta; las cifras las saca `18-asistente.js` |
+| `21-grafica-asistente.js` | La gráfica por meses que hace el asistente: el dibujo en PNG y su tarjeta; las cifras las saca `18-asistente.js` |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -9126,6 +9127,15 @@ Las reglas para usarlo:
     y no el modelo** (`turno.hoja(id)`, por el id del `tool_use`), y el PDF sólo
     vive en memoria (`window.hojasDeReflexion`). En el teléfono se imprime desde la
     hoja de compartir; por eso es un archivo y no `window.print()`.
+  - **La gráfica por meses** (`grafica_por_meses`; el dibujo, en
+    `21-grafica-asistente.js`) es de un departamento, de la rama de un jefe o de
+    la planta, de todo o de una clasificación, de 2 a 12 meses (6 si no se dice).
+    Las cifras son las de `historialDeRevision` con el padrón y las respuestas de
+    ese grupo, así que **el último punto es la cifra de su resumen**; los meses de
+    atrás se cuentan con la gente de hoy, y la imagen lo dice. Es un PNG con cada
+    cifra escrita —se manda por WhatsApp, donde no hay globo que tocar— y, como la
+    hoja de reflexión, la tarjeta la pone la pantalla (`turno.grafica(id)`) y vive
+    en memoria (`window.graficasDelAsistente`).
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
     (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
     encuentra a «Munguia Reyes, Edgar Omar».

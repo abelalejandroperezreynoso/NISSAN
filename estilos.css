@@ -7813,6 +7813,7 @@ html.fondo-anclado body {
     margin: 0 0 10px;
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
 }
+.asistente-grafica { display: block; width: calc(100% + 16px); margin: -4px -8px 0; max-width: none; height: auto; border-radius: 10px; }
 .asistente-mensaje-rotulo { font-size: 0.8rem; color: #6b7280; margin-bottom: 8px; }
 .asistente-mensaje-texto { white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.45; }
 .asistente-mensaje-cita { border-left: 3px solid #d1d5db; padding-left: 10px; margin: 6px 0; }
