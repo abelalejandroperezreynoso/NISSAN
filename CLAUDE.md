@@ -9088,7 +9088,8 @@ Las reglas para usarlo:
     suyo **que tenga pendientes**, propios o de su gente; el que va al día no
     firma, y los técnicos nunca: responde su supervisor. Cada recuadro dice su
     **razón principal** en una línea (`razonDe`, en `estadoDelGrupo`): lo que más
-    pesa de sus pendientes; si es de una sola persona dice su nombre, aunque sea
+    pesa de sus pendientes; si es de una sola persona dice «Falta de seguimiento a
+    ‹persona›: debe 6 encuestas», aunque sea
     técnico y no firme. **Es de quien le reporta a él** (`razonDeMando`): lo que debe la gente
     de un supervisor suyo se dice como «Falta de seguimiento a ‹supervisor›:
     su grupo debe 6 encuestas» (sin lo de detrás de los dos puntos si no cabe), nunca con el nombre de quien debe. Lleva **desde cuándo**, en «hace 3 meses» (`textoDesde`; `desdeCuandoDebe`: el periodo más

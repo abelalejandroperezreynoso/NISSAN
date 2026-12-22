@@ -1091,7 +1091,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         if (mayor === x.por_calificar) return (mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`) + textoDesde(desde.calificar);
         if (mayor === x.por_firmar) return (mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`) + textoDesde(desde.firmar);
         // Si es uno solo se dice quién, también si es técnico: es a quien hay que buscar.
-        const uno = (id) => id === idMando ? 'Debe' : `${personas.get(id).persona} debe`;
+        const uno = (id) => id === idMando ? 'Debe' : `Falta de seguimiento a ${personas.get(id).persona}: debe`;
         const deben = filas.map(f => ({ titulo: f.ev.title, quienes: f.quienes, ids: [...f.quienes.keys()].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
         const [quien, cuantas] = [...rama].map(id => [id, personas.get(id).sin_contestar]).sort((a, b) => b[1] - a[1])[0];
         if (cuantas > deben.ids.length) return `${uno(quien)} ${cuantas} encuestas${textoDesde(masVieja(filas.map(f => f.quienes.get(quien))))}`;
