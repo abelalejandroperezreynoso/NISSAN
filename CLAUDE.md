@@ -9087,7 +9087,9 @@ Las reglas para usarlo:
     recuadro con renglones, firma y fecha para él y para cada supervisor y staff
     suyo **que tenga pendientes**, propios o de su gente; el que va al día no
     firma, y los técnicos nunca: responde su supervisor. Sin nombre se hacen
-    sólo las de los grupos con pendientes. Las cifras son
+    sólo las de los grupos con pendientes. **Cada grupo cabe en una
+    página**: lo que queda se reparte entre los que firman, con la firma a la
+    derecha de los renglones; sólo con más de unas once firmas pasa a otra. Las cifras son
     las de `estadoDelGrupo`, como los resúmenes. **La tarjeta la pone la pantalla
     y no el modelo** (`turno.hoja(id)`, por el id del `tool_use`), y el PDF sólo
     vive en memoria (`window.hojasDeReflexion`). En el teléfono se imprime desde la

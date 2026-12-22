@@ -26,7 +26,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
     await window.cargarLibreria(window.LIBRERIA_PDF);
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter' });
     const ANCHO = doc.internal.pageSize.getWidth(), ALTO = doc.internal.pageSize.getHeight();
-    const M = 15, UTIL = ANCHO - M * 2, FONDO = ALTO - 16, RENGLON = 8;
+    const M = 15, UTIL = ANCHO - M * 2, FONDO = ALTO - 13;
     const NEGRO = [28, 28, 30], GRIS = [99, 99, 102], LINEA = [174, 174, 178];
     const META = window.UMBRAL_CERTIFICACION;
 
@@ -58,86 +58,88 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         const primera = doc.getNumberOfPages();
         const jefe = g.general;
 
-        escribir('Hoja de reflexión', M, 22, { talla: 20, fuerte: true });
-        escribir(fecha, ANCHO - M, 22, { color: GRIS, derecha: true });
-        escribir(`Grupo de ${jefe.nombre}`, M, 30, { talla: 13, fuerte: true, ancho: UTIL });
-        escribir([jefe.puesto, jefe.departamento, cuenta(g.personas, 'persona', 'personas')].filter(Boolean).join(' · '), M, 35.5, { color: GRIS, ancho: UTIL });
+        escribir('Hoja de reflexión', M, 18, { talla: 18, fuerte: true });
+        escribir(fecha, ANCHO - M, 18, { color: GRIS, derecha: true });
+        escribir(`Grupo de ${jefe.nombre}`, M, 25, { talla: 12, fuerte: true, ancho: UTIL });
+        escribir([jefe.puesto, jefe.departamento, cuenta(g.personas, 'persona', 'personas')].filter(Boolean).join(' · '), M, 30, { talla: 9.5, color: GRIS, ancho: UTIL });
 
         doc.setFillColor(242, 242, 247);
-        doc.roundedRect(M, 40, UTIL, 19, 3, 3, 'F');
-        const mitad = M + UTIL / 2;
-        escribir('Resultado del grupo', M + 5, 46, { talla: 8.5, color: GRIS });
-        const largo = escribir(jefe.resultado === null ? 'Sin resultados' : jefe.resultado + '%', M + 5, 54.5, { talla: 17, fuerte: true });
-        if (jefe.resultado !== null) escribir(`meta ${META}%`, M + 8 + largo, 54.5, { talla: 9, color: GRIS });
-        escribir('Pendientes del grupo', mitad, 46, { talla: 8.5, color: GRIS });
-        const largo2 = escribir(String(jefe.pendientes), mitad, 54.5, { talla: 17, fuerte: true });
-        escribir(desglose(jefe), mitad + largo2 + 3, 54.5, { talla: 9, color: GRIS, ancho: UTIL / 2 - largo2 - 7 });
+        doc.roundedRect(M, 33.5, UTIL, 16, 3, 3, 'F');
+        const HUECO = 10, COLUMNA = (UTIL - HUECO) / 2, mitad = M + COLUMNA + HUECO;
+        escribir('Resultado del grupo', M + 5, 38.5, { talla: 8.5, color: GRIS });
+        const largo = escribir(jefe.resultado === null ? 'Sin resultados' : jefe.resultado + '%', M + 5, 46, { talla: 16, fuerte: true });
+        if (jefe.resultado !== null) escribir(`meta ${META}%`, M + 8 + largo, 46, { talla: 9, color: GRIS });
+        escribir('Pendientes del grupo', mitad, 38.5, { talla: 8.5, color: GRIS });
+        const largo2 = escribir(String(jefe.pendientes), mitad, 46, { talla: 16, fuerte: true });
+        escribir(desglose(jefe), mitad + largo2 + 3, 46, { talla: 9, color: GRIS, ancho: COLUMNA - largo2 - 7 });
 
-        let y = 67;
-        const lista = (titulo, filas, rotuloDeMas) => {
-            if (!filas.length) return;
-            escribir(titulo, M, y, { fuerte: true });
-            y += 5.5;
-            filas.slice(0, 5).forEach(([a, b]) => {
-                escribir(a, M, y, { talla: 9.5, ancho: UTIL - 45 });
-                escribir(b, ANCHO - M, y, { talla: 9.5, derecha: true });
-                raya(M, ANCHO - M, y + 1.7, [229, 229, 234]);
-                y += 5.6;
-            });
-            if (filas.length > 5) { escribir(`y ${filas.length - 5} ${rotuloDeMas}`, M, y, { talla: 9, color: GRIS }); y += 5.6; }
-            y += 2.5;
-        };
-        lista('Encuestas sin contestar', g.atraso.map(x => [x.encuesta, cuenta(x.faltan, 'persona', 'personas')]), 'encuestas más');
-        lista(`Clasificaciones abajo de ${META}%`, g.bajas.map(x => [x.clasificacion, x.resultado + '%']), 'clasificaciones más');
-
-        const instrucciones = () => {
-            escribir('Reflexión de cada responsable', M, y, { talla: 12, fuerte: true });
-            escribir('¿Por qué tenemos este atraso? ¿Qué voy a hacer para resolverlo y para cuándo? Cada cifra incluye a la gente a su cargo.', M, y + 5, { talla: 9, color: GRIS, ancho: UTIL });
-            y += 9;
-        };
+        // Las dos listas van lado a lado, y con mucha gente que firma se
+        // acortan: el sitio es para lo que se escribe a mano.
         const gente = [jefe, ...g.integrantes];
-        // El título, los renglones y la firma de un recuadro. Con tres renglones
-        // se sabe cuántas páginas hacen falta; el sitio que sobra en ellas se
-        // reparte en más renglones para escribir.
-        const alto = (n) => 12 + n * RENGLON + 13;
-        y += 3;
-        const paginasCon = (n) => {
-            let p = 1, z = y + 9;
-            if (z + alto(n) > FONDO) { p++; z = 29; }
-            gente.forEach(() => { if (z + alto(n) > FONDO) { p++; z = 16; } z += alto(n) + 3; });
-            return p;
+        const TOPE = gente.length > 6 ? 3 : 5;
+        const lista = (x, titulo, filas, rotuloDeMas) => {
+            if (!filas.length) return 0;
+            let z = 56;
+            escribir(titulo, x, z, { talla: 9.5, fuerte: true });
+            z += 5;
+            filas.slice(0, filas.length === TOPE + 1 ? TOPE + 1 : TOPE).forEach(([a, b]) => {
+                const w = escribir(b, x + COLUMNA, z, { talla: 9, derecha: true });
+                escribir(a, x, z, { talla: 9, ancho: COLUMNA - w - 4 });
+                raya(x, x + COLUMNA, z + 1.4, [229, 229, 234]);
+                z += 4.9;
+            });
+            if (filas.length > TOPE + 1) { escribir(`y ${filas.length - TOPE} ${rotuloDeMas}`, x, z, { talla: 8.5, color: GRIS }); z += 4.9; }
+            return z;
         };
-        let renglones = 3;
-        while (renglones < 7 && paginasCon(renglones + 1) === paginasCon(3)) renglones++;
+        const encuestas = g.atraso.map(x => [x.encuesta, cuenta(x.faltan, 'persona', 'personas')]);
+        const bajas = g.bajas.map(x => [x.clasificacion, x.resultado + '%']);
+        let y = Math.max(56,
+            lista(M, 'Encuestas sin contestar', encuestas, 'encuestas más'),
+            lista(encuestas.length ? mitad : M, `Clasificaciones abajo de ${META}%`, bajas, 'clasificaciones más')) + 4;
+        escribir('Reflexión de cada responsable', M, y, { talla: 11, fuerte: true });
+        escribir('¿Por qué tenemos este atraso? ¿Qué voy a hacer para resolverlo y para cuándo? Cada cifra incluye a la gente a su cargo.', M, y + 4.5, { talla: 8.5, color: GRIS, ancho: UTIL });
+        y += 7;
 
-        // Sin sitio para el primer recuadro, el título se va con él.
-        if (y + 9 + alto(renglones) > FONDO) { doc.addPage(); y = 20; }
-        instrucciones();
+        // **Una sola página por grupo**: lo que queda se reparte entre los que
+        // firman. La firma va a la derecha y no debajo, que es lo que deja sitio
+        // para escribir. Sólo con más gente de la que cabe legible —unas once
+        // personas— se pasa a otra: nunca se deja a nadie fuera.
+        const SEPARACION = 2.5, ALTO_MINIMO = 13, ANCHO_FIRMA = 58;
+        const h = Math.max(ALTO_MINIMO, Math.min(62, (FONDO - y + SEPARACION) / gente.length - SEPARACION));
+        const renglones = Math.max(h >= 18 ? 2 : 1, Math.floor((h - 8) / 6));
+        const paso = (h - 8) / renglones;
+        const xFirma = ANCHO - M - ANCHO_FIRMA;
         gente.forEach(x => {
-            const h = alto(renglones);
-            if (y + h > FONDO) { doc.addPage(); y = 16; }
+            if (y + h > FONDO + 0.1) { doc.addPage(); y = 16; }
             doc.setDrawColor(...LINEA); doc.setLineWidth(0.3);
-            doc.roundedRect(M, y, UTIL, h, 3, 3, 'S');
-            const estado = [x.resultado === null ? null : x.resultado + '%', x.pendientes ? cuenta(x.pendientes, 'pendiente', 'pendientes') : 'al día'].filter(Boolean).join(' · ');
-            const w = escribir(estado, ANCHO - M - 4, y + 6, { fuerte: true, derecha: true });
-            escribir(x.nombre, M + 4, y + 6, { talla: 11, fuerte: true, ancho: UTIL - w - 14 });
-            const detalle = desglose(x);
-            const w2 = detalle ? escribir(detalle, ANCHO - M - 4, y + 10.5, { talla: 8.5, color: GRIS, derecha: true }) : 0;
-            escribir(x.puesto, M + 4, y + 10.5, { talla: 8.5, color: GRIS, ancho: UTIL - w2 - 14 });
-            for (let n = 1; n <= renglones; n++) raya(M + 4, ANCHO - M - 4, y + 11 + n * RENGLON);
-            const pie = y + h - 3.5;
-            escribir('Firma', M + 4, pie, { talla: 9, color: GRIS });
-            raya(M + 15, M + 115, pie + 0.5, NEGRO);
-            escribir('Fecha', M + 122, pie, { talla: 9, color: GRIS });
-            raya(M + 133, ANCHO - M - 4, pie + 0.5, NEGRO);
-            y += h + 3;
+            doc.roundedRect(M, y, UTIL, h, 2.5, 2.5, 'S');
+            const estado = [x.resultado === null ? null : x.resultado + '%', desglose(x) || 'al día'].filter(Boolean).join(' · ');
+            const w = escribir(estado, ANCHO - M - 4, y + 5, { talla: 9, fuerte: true, derecha: true });
+            const w2 = escribir(x.nombre, M + 4, y + 5, { talla: 10, fuerte: true, ancho: UTIL - w - 14 });
+            const libre = UTIL - w - w2 - 18;
+            if (libre > 12) escribir(x.puesto, M + 7 + w2, y + 5, { talla: 8.5, color: GRIS, ancho: libre });
+            for (let n = 1; n <= renglones; n++) raya(M + 4, xFirma - 5, y + 5 + n * paso);
+            const fin = y + 5 + renglones * paso;
+            // La fecha en el último renglón y la firma encima; en un recuadro
+            // muy bajo, las dos en el mismo.
+            if (h >= 17) {
+                escribir('Fecha', xFirma, fin, { talla: 8.5, color: GRIS });
+                raya(xFirma + 11, ANCHO - M - 4, fin + 0.3, NEGRO);
+                escribir('Firma', xFirma, fin - 6, { talla: 8.5, color: GRIS });
+                raya(xFirma + 11, ANCHO - M - 4, fin - 5.7, NEGRO);
+            } else {
+                escribir('Firma', xFirma, fin, { talla: 8.5, color: GRIS });
+                raya(xFirma + 9, xFirma + 32, fin + 0.3, NEGRO);
+                escribir('Fecha', xFirma + 34, fin, { talla: 8.5, color: GRIS });
+                raya(xFirma + 44, ANCHO - M - 4, fin + 0.3, NEGRO);
+            }
+            y += h + SEPARACION;
         });
 
         const ultima = doc.getNumberOfPages();
-        for (let n = primera; n <= ultima; n++) {
+        for (let n = primera; ultima > primera && n <= ultima; n++) {
             doc.setPage(n);
-            escribir(`Grupo de ${jefe.nombre}`, M, ALTO - 9, { talla: 8, color: GRIS, ancho: UTIL - 40 });
-            escribir(`Página ${n - primera + 1} de ${ultima - primera + 1}`, ANCHO - M, ALTO - 9, { talla: 8, color: GRIS, derecha: true });
+            escribir(`Grupo de ${jefe.nombre} · página ${n - primera + 1} de ${ultima - primera + 1}`, M, ALTO - 7, { talla: 8, color: GRIS, ancho: UTIL });
         }
     });
     return { blob: doc.output('blob'), paginas: doc.getNumberOfPages() };
