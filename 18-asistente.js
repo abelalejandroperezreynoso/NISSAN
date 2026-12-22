@@ -294,7 +294,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'hoja_de_reflexion',
-        description: 'Hace un PDF tamaño carta para imprimir: una hoja de reflexión por supervisor general, con cómo va su grupo, qué tiene atrasado y un recuadro para él y para cada supervisor y staff de su grupo, donde escriben sus comentarios a mano y firman. La tarjeta con los botones para imprimir la pone la pantalla. Úsala cuando pidan la hoja, el formato o el documento de reflexión, o algo impreso para que firmen por su atraso. Sin parámetros hace la de todos los grupos con atraso de la planta.',
+        description: 'Hace un PDF tamaño carta para imprimir: una hoja de reflexión por supervisor general, con cómo va su grupo, qué tiene atrasado y un recuadro para él y para cada supervisor y staff de su grupo que tenga pendientes, donde escriben sus comentarios a mano y firman. La tarjeta con los botones para imprimir la pone la pantalla. Úsala cuando pidan la hoja, el formato o el documento de reflexión, o algo impreso para que firmen por su atraso. Sin parámetros hace la de todos los grupos con atraso de la planta.',
         input_schema: {
             type: 'object',
             properties: {
@@ -1359,12 +1359,15 @@ window.EJECUTAR_HERRAMIENTA = {
         const todos = elegidos.map(n => {
             const rama = mandos.rama(n.jefe);
             const general = g.estadoConSuGente(n, mandos.rama);
-            return { general: { ...general, departamento: n.jefe.dept }, integrantes: aplanar(general), personas: rama.size, ...g.atrasoDe(rama) };
+            // Sólo firma quien tiene pendientes, suyos o de su gente. El general va
+            // siempre: es quien responde por la hoja.
+            const mandosSuyos = aplanar(general);
+            return { general: { ...general, departamento: n.jefe.dept }, integrantes: mandosSuyos.filter(x => x.pendientes > 0), alDia: mandosSuyos.filter(x => !x.pendientes).map(x => x.nombre), personas: rama.size, ...g.atrasoDe(rama) };
         }).sort((a, b) => deMasAMenosPendientes(a.general, b.general));
 
         // Al que va al día no se le pide reflexionar, salvo que lo pidan por su nombre.
-        const conAtraso = (x) => x.pendientes > 0 || (x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION);
-        const grupos = e.supervisor_general ? todos : todos.filter(x => conAtraso(x.general));
+        // Es la misma regla de las firmas: atraso es tener pendientes.
+        const grupos = e.supervisor_general ? todos : todos.filter(x => x.general.pendientes > 0);
         const alDia = todos.filter(x => !grupos.includes(x)).map(x => x.general.nombre);
         if (!grupos.length) return { hecho: false, al_dia: alDia, nota: 'Ningún grupo tiene atraso: no hay hoja que hacer.' };
 
@@ -1379,7 +1382,7 @@ window.EJECUTAR_HERRAMIENTA = {
         };
         return {
             hecho: true, paginas,
-            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)] })),
+            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], al_dia_no_firman: x.alDia })),
             al_dia_sin_hoja: alDia,
             sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)
         };

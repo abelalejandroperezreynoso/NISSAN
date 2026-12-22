@@ -9085,7 +9085,9 @@ Las reglas para usarlo:
     haga su papel, los 12T— con el resultado y los pendientes de toda su rama,
     las encuestas que más debe su gente, las clasificaciones abajo de 80% y un
     recuadro con renglones, firma y fecha para él y para cada supervisor y staff
-    suyo. Sin nombre se hacen sólo las de los grupos con atraso. Las cifras son
+    suyo **que tenga pendientes**, propios o de su gente; el que va al día no
+    firma, y los técnicos nunca: responde su supervisor. Sin nombre se hacen
+    sólo las de los grupos con pendientes. Las cifras son
     las de `estadoDelGrupo`, como los resúmenes. **La tarjeta la pone la pantalla
     y no el modelo** (`turno.hoja(id)`, por el id del `tool_use`), y el PDF sólo
     vive en memoria (`window.hojasDeReflexion`). En el teléfono se imprime desde la

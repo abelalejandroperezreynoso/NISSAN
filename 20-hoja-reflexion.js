@@ -1,8 +1,8 @@
 // --- LA HOJA DE REFLEXIÓN ---
 //
 // Una hoja en papel por supervisor general: cómo va su grupo, qué tiene
-// atrasado y un recuadro para él y para cada supervisor y staff suyo, donde
-// escriben su reflexión a mano y firman. La pide el asistente
+// atrasado y un recuadro para él y para cada supervisor y staff suyo con
+// pendientes, donde escriben su reflexión a mano y firman. La pide el asistente
 // (`hoja_de_reflexion`, en `18-asistente.js`), que es quien saca las cifras.
 //
 //   - **Es un PDF y no `window.print()`**: en la aplicación instalada en un
