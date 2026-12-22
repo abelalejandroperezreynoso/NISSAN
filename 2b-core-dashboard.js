@@ -3936,6 +3936,8 @@ window.incidentesSinFirmar = async (ids) => {
         return window.empleadoActivo(emp) && !window.esPuestoExentoDeFirmar(emp ? emp.puesto : '');
     });
     const resultado = new Map(firmantes.map(id => [id, []]));
+    // Los mismos registros por su id, para quien necesite su fecha.
+    resultado.registros = new Map(firmantes.map(id => [id, []]));
     if (firmantes.length === 0) return resultado;
 
     // Los tramos van a la vez: cada vuelta es casi toda red, y en serie la
@@ -3951,7 +3953,7 @@ window.incidentesSinFirmar = async (ids) => {
             if (error || !Array.isArray(data) || data.length >= window.TOPE_FILAS_POSTGREST) return null;
             data.forEach(f => {
                 const lista = resultado.get(String(f.employee_id));
-                if (lista) lista.push(f.tipo);
+                if (lista) { lista.push(f.tipo); resultado.registros.get(String(f.employee_id)).push(f.incident_id); }
             });
         }
         return resultado;

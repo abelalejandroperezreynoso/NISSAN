@@ -71,7 +71,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         if (jefe.resultado !== null) escribir(`meta ${META}%`, M + 8 + largo, 46, { talla: 9, color: GRIS });
         escribir('Pendientes del grupo', mitad, 38.5, { talla: 8.5, color: GRIS });
         const largo2 = escribir(String(jefe.pendientes), mitad, 46, { talla: 16, fuerte: true });
-        escribir(desglose(jefe), mitad + largo2 + 3, 46, { talla: 9, color: GRIS, ancho: COLUMNA - largo2 - 7 });
+        escribir([desglose(jefe), jefe.desde].filter(Boolean).join(' · '), mitad + largo2 + 3, 46, { talla: 9, color: GRIS, ancho: COLUMNA - largo2 - 7 });
 
         // Las dos listas van lado a lado, y con mucha gente que firma se
         // acortan: el sitio es para lo que se escribe a mano.

@@ -952,6 +952,25 @@ window.mensajeParaPlanta = (r) => {
 // ya no está en el padrón, como la tarjeta de la empresa: sin eso la cifra de la
 // planta no sería la que se lee ahí.
 const deMasAMenosPendientes = (a, b) => b.pendientes - a.pendientes || (a.resultado ?? 999) - (b.resultado ?? 999);
+// Desde cuándo debe alguien una encuesta: el día en que le empezó a tocar el
+// periodo más viejo que dejó sin contestar. Una que ya contestó y no valió, o
+// la que se volvió a pedir, desde ese momento.
+const desdeCuandoDebe = (ev, emp, v) => {
+    const fechas = [window.inicioDeEncuesta(ev), window.desdeCuandoLeToca(ev, emp)];
+    if (v.tipoAviso === 'relanzada') fechas.push(window.fechaDeRelanzamiento(ev));
+    else if (v.ultimaFecha) {
+        const p = ['vencida', 'por_vencer', 'falta_periodo'].includes(v.tipoAviso) && window.periodoVigente(ev.frequency, new Date(v.ultimaFecha));
+        fechas.push(p ? p.fin : v.ultimaFecha);
+    }
+    const curso = window.filaDeCursoPrevio(ev.id, emp.id);
+    if (curso && curso.fecha_programada) fechas.push(curso.fecha_programada);
+    const validas = fechas.filter(Boolean).map(f => new Date(f)).filter(f => !isNaN(f) && f <= new Date());
+    return validas.length ? new Date(Math.max(...validas)) : null;
+};
+const masVieja = (fechas) => { const l = fechas.filter(f => f && !isNaN(f)); return l.length ? new Date(Math.min(...l)) : null; };
+// « desde 23 oct», con el año sólo si no es éste.
+const textoDesde = (f) => f ? ` desde ${f.getDate()} ${window.MESES_CORTOS[f.getMonth()]}${f.getFullYear() === new Date().getFullYear() ? '' : ' ' + f.getFullYear()}` : '';
+
 const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const ids = gente.map(x => String(x.id));
     const deLosIds = deTodos ? window.todosLosEmpleadosData.map(x => String(x.id)) : ids;
@@ -971,6 +990,13 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             .in('employee_id', t).in('evaluation_id', encuestas.map(ev => ev.id))))) : [],
         window.incidentesSinFirmar(ids)
     ]);
+    // Las fechas de los registros sin firmar, para decir desde cuándo.
+    const registros = sinFirmar ? [...new Set([...sinFirmar.registros.values()].flat())] : [];
+    const fechaDeRegistro = new Map();
+    if (registros.length) {
+        const { data } = await sb.from('incidents').select('id, date').in('id', registros.slice(0, 200));
+        (data || []).forEach(i => fechaDeRegistro.set(String(i.id), window.fechaDeRegistro(i.date)));
+    }
     const respuestas = paginas.flat();
     const suyas = {}, deEncuesta = {};
     respuestas.forEach(x => (deEncuesta[x.evaluation_id] = deEncuesta[x.evaluation_id] || []).push(x));
@@ -982,13 +1008,14 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const padron = gente.filter(x => window.leTocaEstaEncuesta(ev, x, window.tieneEquipoDirecto(x.id)));
         if (!padron.length) return null;
         let faltan = 0;
-        const quienes = new Set();
+        const quienes = new Map();   // quién la debe y desde cuándo
         padron.forEach(x => {
             const id = String(x.id);
             if (!window.seExigeLaEncuesta(ev, id)) return;
-            if (!window.esEvaluacionPendiente(suyas[id] || [], ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, true, null, id).mostrar) return;
+            const v = window.esEvaluacionPendiente(suyas[id] || [], ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, true, null, id);
+            if (!v.mostrar) return;
             faltan++;
-            quienes.add(id);
+            quienes.set(id, desdeCuandoDebe(ev, x, v));
             personas.get(id).sin_contestar++;
         });
         const enPadron = new Set(padron.map(x => String(x.id)));
@@ -1030,22 +1057,34 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         return { personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
                  pendientes: contestar + firmar + calificar.size, sin_contestar: contestar, por_firmar: firmar, por_calificar: calificar.size };
     };
+    const fechaDeRespuesta = new Map(esperan.map(x => [x.id, new Date(x.submitted_at)]));
+    // Desde cuándo viene cada clase de pendiente de una rama: el más viejo.
+    const desdeDe = (rama) => {
+        const l = [...rama];
+        return {
+            contestar: masVieja(filas.flatMap(f => l.map(id => f.quienes.get(id)))),
+            firmar: masVieja(l.flatMap(id => (sinFirmar && sinFirmar.registros.get(id)) || []).map(id => fechaDeRegistro.get(String(id)))),
+            calificar: masVieja(l.flatMap(id => [...(deQuien[id] || [])]).map(id => fechaDeRespuesta.get(id)))
+        };
+    };
     // Por qué va atrasado un mando, en una línea: lo que más pesa de sus
     // pendientes. De lo que falta contestar, la encuesta que más gente suya debe
     // o, si pesa más, que una sola persona las debe casi todas.
     const razonDe = (idMando, rama) => {
         const x = estadoDe(rama);
         if (!x.pendientes) return '';
+        const desde = desdeDe(rama);
         const mayor = Math.max(x.sin_contestar, x.por_firmar, x.por_calificar);
-        if (mayor === x.por_calificar) return mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`;
-        if (mayor === x.por_firmar) return mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`;
+        if (mayor === x.por_calificar) return (mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`) + textoDesde(desde.calificar);
+        if (mayor === x.por_firmar) return (mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`) + textoDesde(desde.firmar);
         // Si es uno solo se dice quién, también si es técnico: es a quien hay que buscar.
         const uno = (id) => id === idMando ? 'Debe' : `${personas.get(id).persona} debe`;
-        const deben = filas.map(f => ({ titulo: f.ev.title, ids: [...f.quienes].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
+        const deben = filas.map(f => ({ titulo: f.ev.title, quienes: f.quienes, ids: [...f.quienes.keys()].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
         const [quien, cuantas] = [...rama].map(id => [id, personas.get(id).sin_contestar]).sort((a, b) => b[1] - a[1])[0];
-        if (cuantas > deben.ids.length) return `${uno(quien)} ${cuantas} encuestas`;
+        if (cuantas > deben.ids.length) return `${uno(quien)} ${cuantas} encuestas${textoDesde(masVieja(filas.map(f => f.quienes.get(quien))))}`;
         const sujeto = deben.ids.length > 1 ? `${deben.ids.length} personas deben` : uno(deben.ids[0]);
-        return `${sujeto} «${deben.titulo}»`;
+        // La fecha va antes del título, que es lo que se recorta si no cabe.
+        return `${sujeto}${textoDesde(masVieja(deben.ids.map(id => deben.quienes.get(id))))} «${deben.titulo}»`;
     };
     const estadoConSuGente = (n, rama) => ({ nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
                                              razon: razonDe(String(n.jefe.id), rama(n.jefe)),
@@ -1081,13 +1120,13 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const porClasificacion = {};
         filasDe(rama).forEach(f => { const c = window.normalizarClasificacion(f.ev.category); (porClasificacion[c] = porClasificacion[c] || []).push(f); });
         return {
-            atraso: filas.map(f => ({ encuesta: f.ev.title, faltan: [...f.quienes].filter(id => rama.has(id)).length }))
+            atraso: filas.map(f => ({ encuesta: f.ev.title, faltan: [...f.quienes.keys()].filter(id => rama.has(id)).length }))
                 .filter(x => x.faltan).sort((a, b) => b.faltan - a.faltan),
             bajas: Object.values(porClasificacion).map(l => ({ clasificacion: l[0].ev.category || 'General', resultado: window.totalDeEncuestasAdmin(l).promedio }))
                 .filter(x => x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION).sort((a, b) => a.resultado - b.resultado)
         };
     };
-    return { datos, estadoDe, estadoConSuGente, atrasoDe };
+    return { datos, estadoDe, estadoConSuGente, atrasoDe, desdeDe };
 };
 
 window.EJECUTAR_HERRAMIENTA = {
@@ -1380,7 +1419,7 @@ window.EJECUTAR_HERRAMIENTA = {
             // Sólo firma quien tiene pendientes, suyos o de su gente. El general va
             // siempre: es quien responde por la hoja.
             const mandosSuyos = aplanar(general);
-            return { general: { ...general, departamento: n.jefe.dept }, integrantes: mandosSuyos.filter(x => x.pendientes > 0), alDia: mandosSuyos.filter(x => !x.pendientes).map(x => x.nombre), personas: rama.size, ...g.atrasoDe(rama) };
+            return { general: { ...general, departamento: n.jefe.dept, desde: textoDesde(masVieja(Object.values(g.desdeDe(rama)))).trim() }, integrantes: mandosSuyos.filter(x => x.pendientes > 0), alDia: mandosSuyos.filter(x => !x.pendientes).map(x => x.nombre), personas: rama.size, ...g.atrasoDe(rama) };
         }).sort((a, b) => deMasAMenosPendientes(a.general, b.general));
 
         // Al que va al día no se le pide reflexionar, salvo que lo pidan por su nombre.
@@ -1400,7 +1439,7 @@ window.EJECUTAR_HERRAMIENTA = {
         };
         return {
             hecho: true, paginas,
-            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], al_dia_no_firman: x.alDia })),
+            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], al_dia_no_firman: x.alDia })),
             al_dia_sin_hoja: alDia,
             sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)
         };

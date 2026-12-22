@@ -9089,7 +9089,10 @@ Las reglas para usarlo:
     firma, y los técnicos nunca: responde su supervisor. Cada recuadro dice su
     **razón principal** en una línea (`razonDe`, en `estadoDelGrupo`): lo que más
     pesa de sus pendientes; si es de una sola persona dice su nombre, aunque sea
-    técnico y no firme. Sin nombre se hacen
+    técnico y no firme. Lleva **desde cuándo** (`desdeCuandoDebe`: el periodo más
+    viejo sin contestar, y nunca antes de que le tocara;
+    en una anulada, el día en que la contestó, que cuándo se anuló no se guarda), delante del título
+    porque éste se recorta; la del grupo va junto a sus pendientes. Sin nombre se hacen
     sólo las de los grupos con pendientes. **Cada grupo cabe en una
     página**: lo que queda se reparte entre los que firman, con la firma a la
     derecha de los renglones; sólo con más de unas once firmas pasa a otra. Las cifras son
