@@ -170,6 +170,7 @@ Cómo funciona la aplicación:
 - Las encuestas hechas sólo de constancias (foto, firma, asistencia, curso previo) no se califican: entregarlas vale 100.
 - Los empleados se identifican por employee_id (texto); el nombre va como «Apellidos Nombres». supervisor_id es el employee_id de su jefe inmediato.
 - Para dar de alta a una persona nueva usa alta_de_empleado, nunca crear_registros. Pide lo que falte: número de empleado, nombre completo, departamento, puesto y jefe inmediato (área, encargos y fecha de ingreso si los dan). Busca al jefe con buscar_empleados. Si la herramienta rechaza un departamento, puesto, área o encargo porque no existe, enséñale al administrador los parecidos que devuelve y pregúntale si es uno de ésos o uno nuevo; sólo con su «es nuevo» vuelve a llamar con ese campo en nuevos. Si el número ya existe, dilo: si estaba de baja, se reactiva con modificar_registros (is_active = true), no se da de alta otra vez.
+- Para cambiar a alguien de puesto, de departamento o de jefe inmediato usa cambiar_puesto_o_jefe, con todas las personas en una sola llamada: su tarjeta dice qué encuestas dejan de tocarles y cuáles empiezan. Si el administrador te pasa la petición de otra persona (un mensaje, una captura) y te pide ayuda con ella, tómala como lo que quiere hacer y propón la tarjeta sin preguntar antes, con quienes estén claros. En esa captura, un nombre tachado o tapado es alguien que dejaron fuera a propósito: no lo incluyas ni adivines quién es, sólo di que quedó fuera. Si piden cambiar a «los supervisores» y en la lista hay alguien con otro puesto, déjalo fuera y dilo. Si la captura muestra a gente de un jefe, búscala con su nombre completo y comprueba que sea de ese jefe.
 - Los registros de incidentes viven en la tabla incidents, y la columna tipo dice qué son: «Incidente», «Difusión» o «Capacitación» (sin tipo cuenta como Incidente). Una difusión es un registro con tipo = 'Difusión', no una encuesta: para contarlas o buscarlas, filtra incidents por tipo. title es el nombre, date la fecha, grado la severidad de un incidente y linked_incident_id el registro al que está vinculado. Cada uno se firma de enterado (incident_signatures, una fila por persona) y tiene sus fotos en incident_gallery.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). Tú no puedes subir archivos ni abrir enlaces: el material (fotos, PDF, presentaciones) lo sube el administrador desde la hoja de la encuesta.
@@ -234,7 +235,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'estado_de_encuesta',
-        description: 'Cómo va una encuesta en su periodo: padrón, cuántos contestaron, promedio de la empresa (con lo no contestado en 0) y de quienes contestaron, lo que espera calificación, quién falta (con departamento y jefe), avance por departamento, resultado por pregunta y quién la revisa. Son las mismas cifras de la tarjeta del panel.',
+        description: 'Cómo va una encuesta en su periodo: padrón, cuántos contestaron, promedio de la empresa (con lo no contestado en 0) y de quienes contestaron, lo que espera calificación, quién falta (con departamento y jefe), avance por departamento, resultado por pregunta a quién va dirigida (puestos, departamentos o personas) y quién la revisa. Son las mismas cifras de la tarjeta del panel.',
         input_schema: {
             type: 'object',
             properties: {
@@ -449,6 +450,24 @@ window.HERRAMIENTAS_ASISTENTE = [
         }
     },
     {
+        name: 'cambiar_puesto_o_jefe',
+        description: 'Cambia el puesto, el departamento o el jefe inmediato de una o varias personas, y dice qué encuestas dejan de tocarles y cuáles les empiezan a tocar con ese cambio (van dirigidas por puesto y departamento). Es la única manera de cambiar esos tres datos: no uses modificar_registros. Con solo_revisar=true devuelve el efecto sin proponer nada: úsala así cuando sólo pregunten qué pasaría. Sin él enseña una sola tarjeta con todas las personas y el efecto, y no se escribe nada hasta que el administrador la confirma. Un puesto o departamento que no existe se rechaza con sus parecidos.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                empleados_ids: { type: 'array', items: { type: 'string' }, description: 'Los employee_id, buscados antes con buscar_empleados. Hasta 50.' },
+                puesto: { type: 'string', description: 'El puesto nuevo, si cambia.' },
+                departamento: { type: 'string', description: 'El departamento nuevo, si cambia.' },
+                jefe_id: { type: 'string', description: 'El employee_id del jefe inmediato nuevo, si cambia.' },
+                nuevos: { type: 'array', items: { type: 'string', enum: ['departamento', 'puesto'] }, description: 'Los campos cuyo valor el administrador confirmó que es nuevo y hay que crear.' },
+                solo_revisar: { type: 'boolean', description: 'true: sólo dice el efecto, sin tarjeta.' },
+                motivo: { type: 'string', description: 'En una frase, por qué se cambia.' }
+            },
+            required: ['empleados_ids'],
+            additionalProperties: false
+        }
+    },
+    {
         name: 'crear_registros',
         description: 'Propone dar de alta registros nuevos en una tabla. No se escribe nada hasta que el administrador lo confirma en pantalla; la herramienta devuelve si lo aprobó y qué quedó guardado. Hasta 50 filas por llamada. Consulta antes las columnas de la tabla para no inventarlas.',
         input_schema: {
@@ -509,7 +528,7 @@ window.ESCRITURA_DEL_ASISTENTE = {
     cursos_previos: 'cmb', evaluaciones_aplica: 'cmb', clasificaciones_revisores: 'cmb', clasificaciones_objetivo: 'cmb'
 };
 window.MAX_FILAS_ESCRITURA = 50;
-window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'restablecer_pin'];
+window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'restablecer_pin'];
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
     'areas', 'plantas', 'lineas', 'equipos', 'incidents', 'incident_signatures', 'incident_gallery', 'hallazgos', 'objectives',
@@ -555,6 +574,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'estado_de_acceso': return e.empleado_id ? 'Revisó el acceso de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id) : 'Revisó cómo va el acceso con PIN';
         case 'restablecer_pin': return 'Propuso restablecer el PIN de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'alta_de_empleado': return 'Propuso dar de alta a ' + (e.nombre || 'una persona');
+        case 'cambiar_puesto_o_jefe': return (e.solo_revisar ? 'Revisó qué pasa al cambiar a ' : 'Propuso cambiar a ') + ((e.empleados_ids || []).length === 1 ? (window.employeeNameMap?.[e.empleados_ids[0]] || e.empleados_ids[0]) : `${(e.empleados_ids || []).length} personas`);
         case 'crear_registros': return `Propuso un alta en ${tabla}`;
         case 'modificar_registros': return `Propuso un cambio en ${tabla}`;
         case 'borrar_registros': return `Propuso borrar en ${tabla}`;
@@ -595,6 +615,37 @@ const referenciaDeFecha = (fecha) => {
     const d = window.fechaDeRegistro ? window.fechaDeRegistro(fecha) : new Date(fecha + 'T00:00:00');
     d.setHours(23, 59, 59, 999);
     return d > new Date() ? new Date() : d;
+};
+
+// A quién va dirigida, con las palabras de la hoja: una lista de nombres manda
+// sobre el puesto y el departamento.
+const aQuienVaDirigida = (ev) => {
+    const lista = (v) => {
+        if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = []; } }
+        return Array.isArray(v) && v.length && !v.includes('ALL') ? v : null;
+    };
+    const personas = window.destinatariosConcretos(ev);
+    if (personas) return { personas_nombradas: personas.length, nombres: window.nombresDeEmpleados(personas.slice(0, 40)) };
+    return { puestos: lista(ev.target_positions) || 'todos', departamentos: lista(ev.target_departments) || 'todos',
+        ...(ev.mode === 'boss' ? { nota: 'La contesta cada jefe sobre su gente.' } : {}) };
+};
+
+// Un valor de catálogo: el que ya existe clavado, el que se escribe casi igual
+// (se toma su forma) o uno nuevo, que sólo pasa si el administrador lo confirmó.
+// Los parecidos son los que comparten alguna palabra, para que pueda elegir.
+const claveDeCatalogo = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const resolverDeCatalogo = (nuevos) => (campo, rotulo, valor, existentes) => {
+    const limpio = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    const v = limpio(valor);
+    if (!v) return { valor: null };
+    const lista = Array.from(new Set(existentes.map(limpio).filter(Boolean)));
+    if (lista.includes(v)) return { valor: v };
+    const igual = lista.find(x => claveDeCatalogo(x) === claveDeCatalogo(v));
+    if (igual) return { valor: igual, corregido: `${rotulo}: «${v}» → «${igual}»` };
+    if (nuevos.has(campo)) return { valor: v, nuevo: true };
+    const palabras = claveDeCatalogo(v).split(' ').filter(p => p.length > 2);
+    const parecidos = lista.filter(x => palabras.some(p => claveDeCatalogo(x).includes(p)));
+    return { error: `${rotulo} «${v}» no existe todavía.`, parecidos: (parecidos.length ? parecidos : lista).slice(0, 15) };
 };
 
 const periodoEnTexto = (ev, referencia) => {
@@ -1336,6 +1387,7 @@ window.EJECUTAR_HERRAMIENTA = {
                 descripcion: ev.description || null, puntua: window.encuestaPuntua(ev),
                 pregunta_si_le_aplica: window.preguntaSiAplica ? window.preguntaSiAplica(ev) : false
             },
+            dirigida_a: aQuienVaDirigida(ev),
             periodo: periodoEnTexto(ev, referencia),
             padron: resumen.padron,
             contestaron_fuera_del_padron: resumen.ajenos,
@@ -1738,7 +1790,15 @@ window.EJECUTAR_HERRAMIENTA = {
         consulta = filtrada.consulta;
         if (e.orden && !e.contar) consulta = consulta.order(e.orden, { ascending: !!e.ascendente });
         const { data, error, count } = await consulta;
-        if (error) return { error: error.message };
+        if (error) {
+            // Una columna que no existe: se dicen las de verdad, o el modelo
+            // sigue adivinando y acaba sin el dato.
+            if (/^(42703|PGRST204)$/.test(error.code || '')) {
+                const { data: una } = await sb.from(e.tabla).select(e.tabla === 'incident_signatures' ? 'id, incident_id, employee_id, created_at' : '*').limit(1);
+                if ((una || []).length) return { error: error.message, columnas_que_existen: Object.keys(una[0]) };
+            }
+            return { error: error.message };
+        }
         return e.contar ? { filas: count } : { filas: (data || []).length, datos: data };
     },
 
@@ -1959,24 +2019,8 @@ window.EJECUTAR_HERRAMIENTA = {
         if (!(window.todosLosEmpleadosData || []).length) await window.cargarDatosEmpleados();
         const gente = window.todosLosEmpleadosData || [];
         if (!gente.length) return { error: 'No se pudo cargar la plantilla para comprobar los datos.' };
-        const clave = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-
-        // Un valor de catálogo: el que ya existe clavado, el que se escribe
-        // casi igual (se toma su forma) o uno nuevo, que sólo pasa si el
-        // administrador lo confirmó. Los parecidos son los que comparten alguna
-        // palabra, para que pueda elegir.
-        const resolver = (campo, rotulo, valor, existentes) => {
-            const v = limpio(valor);
-            if (!v) return { valor: null };
-            const lista = Array.from(new Set(existentes.map(limpio).filter(Boolean)));
-            if (lista.includes(v)) return { valor: v };
-            const igual = lista.find(x => clave(x) === clave(v));
-            if (igual) return { valor: igual, corregido: `${rotulo}: «${v}» → «${igual}»` };
-            if (nuevos.has(campo)) return { valor: v, nuevo: true };
-            const palabras = clave(v).split(' ').filter(p => p.length > 2);
-            const parecidos = lista.filter(x => palabras.some(p => clave(x).includes(p)));
-            return { error: `${rotulo} «${v}» no existe todavía.`, parecidos: (parecidos.length ? parecidos : lista).slice(0, 15) };
-        };
+        const clave = claveDeCatalogo;
+        const resolver = resolverDeCatalogo(nuevos);
 
         const activos = gente.filter(p => window.empleadoActivo(p));
         const depto = resolver('departamento', 'Departamento', e.departamento, activos.map(p => p.dept).filter(d => d !== 'General'));
@@ -2079,6 +2123,105 @@ window.EJECUTAR_HERRAMIENTA = {
             primer_acceso: abierta ? 'Entra con su número de empleado y crea su PIN.' : 'La entrada por número está cerrada: hace falta restablecer_pin para darle un PIN temporal.' };
     },
 
+    // El puesto y el departamento deciden qué encuestas le tocan a alguien, y el
+    // jefe, quién lo califica: por eso no es un update cualquiera. El efecto
+    // sale de `esCandidataDeEncuesta`, la misma regla del panel, preguntada con
+    // la ficha de hoy y con la que quedaría.
+    async cambiar_puesto_o_jefe(e, ctx) {
+        const limpio = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+        const ids = Array.from(new Set((Array.isArray(e.empleados_ids) ? e.empleados_ids : []).map(limpio).filter(Boolean)));
+        if (!ids.length) return { error: 'No se dijo a quién cambiar.' };
+        if (ids.length > window.MAX_FILAS_ESCRITURA) return { error: `Son ${ids.length} personas; el tope es ${window.MAX_FILAS_ESCRITURA} por llamada.` };
+        if (!limpio(e.puesto) && !limpio(e.departamento) && !limpio(e.jefe_id)) return { error: 'Falta decir qué cambia: el puesto, el departamento o el jefe inmediato.' };
+
+        if (!(window.todosLosEmpleadosData || []).length) await window.cargarDatosEmpleados();
+        const gente = window.todosLosEmpleadosData || [];
+        const porId = new Map(gente.map(p => [String(p.id), p]));
+        const desconocidos = ids.filter(id => !porId.has(id));
+        if (desconocidos.length) return { error: `No hay nadie con estos números: ${desconocidos.join(', ')}. Búscalos con buscar_empleados.` };
+
+        const activos = gente.filter(p => window.empleadoActivo(p));
+        const resolver = resolverDeCatalogo(new Set(Array.isArray(e.nuevos) ? e.nuevos : []));
+        const puesto = resolver('puesto', 'Puesto', e.puesto, activos.map(p => p.puesto));
+        const depto = resolver('departamento', 'Departamento', e.departamento, activos.map(p => p.dept).filter(d => d !== 'General'));
+        const errores = [puesto, depto].filter(x => x.error);
+        if (errores.length) return { error: 'No se escribió nada. Pregúntale al administrador si es alguno de los que ya existen o uno nuevo.',
+            problemas: errores.map(x => ({ problema: x.error, parecidos: x.parecidos })) };
+
+        let jefe = null;
+        if (limpio(e.jefe_id)) {
+            jefe = porId.get(limpio(e.jefe_id));
+            if (!jefe) return { error: `No hay nadie con el número ${limpio(e.jefe_id)} para ponerlo de jefe inmediato.` };
+            if (!window.empleadoActivo(jefe)) return { error: `${jefe.name} está dado de baja y no puede ser jefe inmediato.` };
+            // La cadena de mando no se muerde la cola.
+            const vistos = new Set();
+            for (let p = jefe; p && !vistos.has(String(p.id)); p = porId.get(String(p.supId))) {
+                vistos.add(String(p.id));
+                if (ids.includes(String(p.id))) return { error: String(p.id) === String(jefe.id) ? `${jefe.name} no puede ser su propio jefe.` : `${jefe.name} depende de ${p.name}: no puede ser su jefe inmediato.` };
+            }
+        }
+
+        const cambia = (p) => (puesto.valor && p.puesto !== puesto.valor) || (depto.valor && p.dept !== depto.valor) || (jefe && String(p.supId) !== String(jefe.id));
+        const personas = ids.map(id => porId.get(id)).filter(cambia);
+        const yaEstaban = ids.map(id => porId.get(id)).filter(p => !cambia(p)).map(p => p.name);
+        if (!personas.length) return { sin_cambios: true, resultado: 'Todos tienen ya esos datos: no hay nada que cambiar.' };
+
+        // Lo que pierde y lo que gana cada quien. A una baja no le toca nada.
+        const encuestas = await window.encuestasActivasParaTarjeta();
+        if (!encuestas) return { error: 'No se pudieron leer las encuestas para saber qué les cambia. No se escribió nada.' };
+        const dejan = new Map(), empiezan = new Map();
+        const apuntar = (mapa, ev, p) => { if (!mapa.has(ev.id)) mapa.set(ev.id, { ev, gente: [] }); mapa.get(ev.id).gente.push(p.name); };
+        personas.filter(p => window.empleadoActivo(p)).forEach(p => {
+            const equipo = window.tieneEquipoDirecto(p.id);
+            const despues = { ...p, puesto: puesto.valor || p.puesto, dept: depto.valor || p.dept };
+            encuestas.forEach(ev => {
+                const antes = window.esCandidataDeEncuesta(ev, p, equipo), luego = window.esCandidataDeEncuesta(ev, despues, equipo);
+                if (antes && !luego) apuntar(dejan, ev, p);
+                if (!antes && luego) apuntar(empiezan, ev, p);
+            });
+        });
+        const enTexto = (mapa) => [...mapa.values()].map(({ ev, gente: g }) =>
+            `${ev.title}${g.length < personas.length ? ` (${g.length} de ${personas.length})` : ''}`).join(' · ') || 'Ninguna';
+        const enDatos = (mapa) => [...mapa.values()].map(({ ev, gente: g }) => ({ encuesta: ev.title, frecuencia: window.textoDeFrecuencia(ev.frequency),
+            obligatoria: ev.is_obligatory !== false, personas: g.length === personas.length ? 'todos' : g }));
+        const conGente = personas.map(p => ({ nombre: p.name, a_su_cargo: activos.filter(x => String(x.supId) === String(p.id)).length })).filter(x => x.a_su_cargo);
+        const efecto = {
+            personas: personas.map(p => ({ nombre: p.name, puesto_actual: p.puesto || null, departamento_actual: p.dept, jefe_actual: p.sup || null })),
+            ya_estaban_asi: yaEstaban, dejan_de_tocarles: enDatos(dejan), les_empiezan_a_tocar: enDatos(empiezan),
+            siguen_con_gente_a_su_cargo: conGente,
+            corregido: [puesto.corregido, depto.corregido].filter(Boolean),
+            nota: 'Lo que ya contestaron se conserva. El efecto cuenta también para los periodos anteriores, que se calculan con el puesto de hoy.'
+        };
+        if (e.solo_revisar) return { ...efecto, resultado: 'Sólo se revisó: no se propuso ni se escribió nada.' };
+
+        const detalle = (p) => [puesto.valor && p.puesto !== puesto.valor ? p.puesto || 'sin puesto' : '', depto.valor && p.dept !== depto.valor ? p.dept : '',
+            jefe && String(p.supId) !== String(jefe.id) ? 'con ' + (p.sup || 'nadie') : ''].filter(Boolean).join(', ');
+        const una = personas.length === 1 ? personas[0] : null;
+        const nuevoTxt = (x) => x.valor ? x.valor + (x.nuevo ? ' (nuevo)' : '') : null;
+        const aprobado = await ctx.confirmar({
+            accion: 'modificar', motivo: e.motivo,
+            titulo: una ? `Cambiar a «${una.name}»` : `Cambiar a ${personas.length} personas`,
+            campos: [['Puesto', nuevoTxt(puesto)], ['Departamento', nuevoTxt(depto)], ['Jefe inmediato', jefe ? jefe.name : null],
+                ...(una ? [['Hoy', detalle(una)]] : []),
+                ['Dejan de tocarle' + (una ? '' : 's'), enTexto(dejan)], ['Le' + (una ? '' : 's') + ' empiezan a tocar', enTexto(empiezan)]],
+            // Todas, sin recortar: hay que poder ver a quién se cambia.
+            filas: una ? [] : personas.map(p => `${p.name} (hoy: ${detalle(p)})`),
+            nota: conGente.length ? 'Siguen de jefes de su gente: ' + conGente.map(x => `${x.nombre} (${x.a_su_cargo})`).join(', ') + '.' : ''
+        });
+        if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló el cambio. No se escribió nada.' };
+
+        const cambios = {};
+        if (puesto.valor) cambios.puesto = puesto.valor;
+        if (depto.valor) cambios.department = depto.valor;
+        if (jefe) cambios.supervisor_id = String(jefe.id);
+        const { data, error } = await sb.from('employees').update(cambios).in('employee_id', personas.map(p => String(p.id))).select('employee_id, name');
+        if (error) { ctx.resultado(false, error.message); return { error: 'La base lo rechazó: ' + error.message }; }
+        const n = (data || []).length;
+        ctx.resultado(n === personas.length, n === personas.length ? `Modificado${n === 1 ? '' : 's'} ${n}` : `Sólo cambiaron ${n} de ${personas.length}`);
+        despuesDeEscribir('employees');
+        return { aprobado: true, modificadas: n, esperadas: personas.length, ...efecto };
+    },
+
     // --- LAS QUE ESCRIBEN ---
     // Las tres siguen el mismo camino: comprobar, enseñar el cambio exacto en
     // una tarjeta de la conversación, esperar el «Confirmar» del administrador y
@@ -2120,6 +2263,9 @@ window.EJECUTAR_HERRAMIENTA = {
         const cambios = e.cambios && typeof e.cambios === 'object' && !Array.isArray(e.cambios) ? e.cambios : null;
         if (!cambios || !Object.keys(cambios).length) return { error: 'No hay ningún cambio que aplicar.' };
         if ('id' in cambios) return { error: 'El id de un registro no se cambia.' };
+        if (e.tabla === 'employees' && ['puesto', 'department', 'supervisor_id'].some(k => k in cambios)) {
+            return { error: 'El puesto, el departamento y el jefe inmediato se cambian con cambiar_puesto_o_jefe, que comprueba el valor y dice qué encuestas les cambian.' };
+        }
 
         const previa = await previaDeEscritura(e.tabla, e.filtros);
         if (previa.error) return { error: previa.error };

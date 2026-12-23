@@ -9016,6 +9016,16 @@ Las reglas para usarlo:
       abierta (`acceso_estado`), o con un PIN temporal si no. `hiring_date` es
       un dato de la ficha: para firmas y encuestas cuenta `created_at`, el día
       del alta.
+    - **El puesto, el departamento y el jefe se cambian con
+      `cambiar_puesto_o_jefe`, y sólo por ahí**: `modificar_registros` se niega
+      con esas tres columnas. De ellas cuelga qué encuestas le tocan a cada
+      quien, así que la tarjeta dice cuáles dejan de tocarle y cuáles empiezan,
+      preguntando a `esCandidataDeEncuesta` con la ficha de hoy y con la que
+      quedaría. Va una tarjeta para todas las personas, todas a la vista; el
+      valor pasa por `resolverDeCatalogo`, el mismo del alta, y el jefe no puede
+      depender de quien se cambia. Con `solo_revisar` dice el efecto sin
+      proponer nada. Y en una captura, un nombre tachado es alguien que dejaron
+      fuera: no se incluye ni se adivina quién es.
     - **Las de leer van a la vez; las que escriben, detrás, con todas sus
       tarjetas juntas** (`turno.loteDeEscrituras(cuantas)`). Salían de una en
       una —la siguiente no aparecía hasta terminar de escribir la anterior— y
