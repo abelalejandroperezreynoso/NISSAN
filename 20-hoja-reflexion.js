@@ -67,7 +67,6 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
     const desglose = (x) => [
         x.sin_contestar && `${x.sin_contestar} sin contestar`,
         x.por_repetir && `${x.por_repetir} por repetir`,
-        x.por_firmar && `${x.por_firmar} por firmar`,
         x.por_calificar && `${x.por_calificar} por calificar`
     ].filter(Boolean).join(', ');
     const fecha = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });

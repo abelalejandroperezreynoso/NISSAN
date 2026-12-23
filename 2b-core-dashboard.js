@@ -34,82 +34,6 @@ window.cargarEmpleadosParaLogin = async () => {
     }
     return window.empleadosLoginCache || [];
 };
-// --- CARGAR ÚLTIMOS INCIDENTES (OPTIMIZADO CON CACHÉ Y SKELETON) ---
-window.cargarUltimosIncidentes = async () => {
-    const container = document.getElementById('container-ultimos-incidentes');
-    if(!container) return;
-    
-    // 1. MOSTRAR SKELETON (CARGA) INMEDIATAMENTE
-    container.style.display = 'block';
-    container.innerHTML = `
-        <div style="background: white; border-radius: 16px; padding: 15px; margin-top: 20px; border: 1px solid #f1f5f9;">
-            <div class="skeleton" style="width: 150px; height: 15px; margin-bottom: 15px;"></div>
-            <div style="display: flex; gap: 15px; overflow-x: hidden;">
-                <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
-                    <div class="skeleton" style="width:60px; height:60px; border-radius:12px;"></div>
-                    <div class="skeleton" style="width:80px; height:10px;"></div>
-                </div>
-                <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
-                    <div class="skeleton" style="width:60px; height:60px; border-radius:12px;"></div>
-                    <div class="skeleton" style="width:80px; height:10px;"></div>
-                </div>
-                <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
-                    <div class="skeleton" style="width:60px; height:60px; border-radius:12px;"></div>
-                    <div class="skeleton" style="width:80px; height:10px;"></div>
-                </div>
-                 <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
-                    <div class="skeleton" style="width:60px; height:60px; border-radius:12px;"></div>
-                    <div class="skeleton" style="width:80px; height:10px;"></div>
-                </div>
-            </div>
-        </div>
-    `;
-
-    const now = Date.now();
-    const isCacheValid = (now - window.CACHE_DASHBOARD.timestamp) < window.CACHE_DASHBOARD.TTL;
-
-    let data = [];
-    if (isCacheValid && window.CACHE_DASHBOARD.ultimos) {
-        data = window.CACHE_DASHBOARD.ultimos;
-    } else {
-        const { data: dbData, error } = await sb.from('incidents')
-            .select('id, title, date, tipo, grado')
-            .eq('tipo', 'Incidente')
-            .order('date', { ascending: false })
-            .limit(5);
-
-        if (error || !dbData || dbData.length === 0) {
-            container.style.display = 'none';
-            return;
-        }
-        data = dbData;
-        window.CACHE_DASHBOARD.ultimos = data;
-    }
-
-    let html = `
-        <div style="background: white; border-radius: 16px; padding: 15px 15px 20px 15px; margin-top: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border: 1px solid #f1f5f9;">
-            <h3 style="margin: 0 0 15px 5px; color:#ef4444; font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px; font-weight:700;">🚨 Últimos Incidentes</h3>
-            <div style="display: flex; flex-direction: row; gap: 15px; overflow-x: auto; padding-bottom: 5px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;">
-    `;
-    data.forEach(inc => {
-        let badgeHtml = '';
-        if (inc.grado) {
-            const gradoTexto = inc.grado.replace('Incidente ', '').trim();
-            badgeHtml = `<div style="position: absolute; top: 0; right: 0; background: #dc2626; color: white; font-size: 0.65rem; font-weight: 800; padding: 1px 4px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); border: 1px solid white; z-index: 5;">${gradoTexto}</div>`;
-        }
-        html += `
-        <div onclick="window.verIncidenteUnico('${inc.id}')" style="min-width: 100px; width: 100px; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; flex-shrink: 0;">
-            <div style="position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
-                <img src="Incidente.png" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.1));">
-                ${badgeHtml}
-            </div>
-            <div style="font-weight:600; color:#475569; font-size:0.75rem; line-height:1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">${inc.title}</div>
-        </div>`;
-    });
-    html += `   </div></div>`;
-    container.innerHTML = html;
-};
-
 // ==========================================
 // RADAR GENERAL DASHBOARD (HEADER)
 // ==========================================
@@ -649,7 +573,6 @@ if (!window.empleadosLoginCache || window.empleadosLoginCache.length === 0) {
     const topPendientes = document.getElementById('top-pendientes-container');
     if(topPendientes) topPendientes.style.display = 'flex';
 
-    document.getElementById('global-stats').classList.add('hidden');
     document.getElementById('btn-volver').style.display = 'none';
     
     document.getElementById('container-incidentes').innerHTML = '';
@@ -661,7 +584,6 @@ if (!window.empleadosLoginCache || window.empleadosLoginCache.length === 0) {
     if(btnMas) btnMas.style.display = 'none';
     
     window.mostrandoPendientes = false;
-    window.tempIdFiltro = null;
     
     setTimeout(() => {
         window.calcularPendientesBatch([user.id]);
@@ -786,12 +708,13 @@ window.iconoDeAsignada = (estado) => {
 // que la tarjeta enseña de una persona, sólo que de todo el mundo. Eso además
 // acota la consulta: el historial entero de 455 personas no cabe en el arranque
 // de un panel.
-// Fueron 6: el 14 de octubre de 2026 las respuestas de las encuestas activas
-// pasaron de 6000 —las de «única vez» arrastran la consulta hasta la primera— y
-// con el tope la tarjeta se quedó sin gráfica y sin presentación. Una fila
-// pesa unos 800 bytes antes de comprimir, así que doce páginas son unos 10 MB
-// de JSON, del orden de 1–2 MB por el cable, y sólo en modo administrador.
-window.MAX_PAGINAS_RESPUESTAS = 12;   // 12000 filas, el tope de esta pantalla
+// Fueron 6 y después 12. Al pasar los incidentes viejos a encuestas de «única
+// vez» —que arrastran la consulta hasta la primera respuesta— quedaron más de
+// 41 000, y con el tope en 12 000 la tarjeta decía 27% de participación donde
+// iba al 99%. Se repiten mucho y comprimen bien, y sólo se bajan en modo
+// administrador.
+window.MAX_PAGINAS_RESPUESTAS = 90;   // 90000 filas, el tope de esta pantalla
+window.PAGINAS_A_LA_VEZ = 6;
 
 // El ritmo del eje de la gráfica de la tarjeta. Va fijo y no sale de las
 // encuestas: la tarjeta habla de todas las de la empresa a la vez, y el mes es
@@ -861,19 +784,32 @@ window.respuestasDelPeriodoDeTodos = async (encuestas, ahora, frecuencia, cuanto
 
     const filas = [];
     let tope = false;
-    for (let pagina = 0; pagina < window.MAX_PAGINAS_RESPUESTAS; pagina++) {
-        let consulta = sb.from('evaluation_responses')
-            .select(await window.camposConRevisor(await window.camposConApoyo('evaluation_id, employee_id, submitted_at, review_status, grades_json')))
+    const campos = await window.camposConRevisor(await window.camposConApoyo('evaluation_id, employee_id, submitted_at, review_status, grades_json'));
+    const pedir = (pagina) => {
+        const consulta = sb.from('evaluation_responses').select(campos)
             .in('evaluation_id', ids)
             .order('submitted_at', { ascending: false })
+            // Desempate: las firmas migradas comparten hora, y sin él unas se
+            // repiten entre páginas y otras se pierden.
+            .order('id', { ascending: false })
             .range(pagina * 1000, pagina * 1000 + 999);
-        if (desde) consulta = consulta.gte('submitted_at', desde.toISOString());
-
-        const { data, error } = await consulta;
-        if (error || !data || data.length === 0) break;
-        filas.push(...data);
-        if (data.length < 1000) break;
-        if (pagina === window.MAX_PAGINAS_RESPUESTAS - 1) tope = true;
+        return desde ? consulta.gte('submitted_at', desde.toISOString()) : consulta;
+    };
+    // La primera sola, que casi siempre basta con poco; el resto, por tandas:
+    // de una en una, cuarenta páginas eran un cuarto de minuto.
+    for (let pagina = 0; pagina < window.MAX_PAGINAS_RESPUESTAS && !tope;) {
+        const cuantas = pagina === 0 ? 1 : Math.min(window.PAGINAS_A_LA_VEZ, window.MAX_PAGINAS_RESPUESTAS - pagina);
+        const tanda = await Promise.all(Array.from({ length: cuantas }, (_, k) => pedir(pagina + k)));
+        let acabo = false;
+        for (const { data, error } of tanda) {
+            // Una página que falla deja la lista a medias, y se dice.
+            if (error || !data) { tope = true; break; }
+            filas.push(...data);
+            if (data.length < 1000) { acabo = true; break; }
+        }
+        if (acabo) break;
+        pagina += cuantas;
+        if (pagina >= window.MAX_PAGINAS_RESPUESTAS) tope = true;
     }
     return { respuestas: filas, tope, desde };
 };
@@ -1060,6 +996,26 @@ window.textoDeRespuestasAdmin = (resumen) => {
         : `${n} respuesta${n === 1 ? '' : 's'}`;
 };
 
+// Las respuestas de una encuesta, de la lista de todas. Se reparten por encuesta
+// una sola vez por lista: la gráfica del administrador pregunta por cada
+// encuesta en cada semana, y recorrer cada vez las 41 000 respuestas de la
+// empresa eran varios segundos con la pantalla parada.
+const repartoPorEncuesta = new WeakMap();
+const respuestasDeUnaEncuesta = (respuestas, id) => {
+    if (!Array.isArray(respuestas) || respuestas.length === 0) return [];
+    let r = repartoPorEncuesta.get(respuestas);
+    // Una lista a la que se le agregó o se le quitó algo se vuelve a repartir.
+    if (!r || r.cuantas !== respuestas.length) {
+        r = { cuantas: respuestas.length, porId: new Map() };
+        respuestas.forEach(x => {
+            const k = String(x.evaluation_id);
+            if (r.porId.has(k)) r.porId.get(k).push(x); else r.porId.set(k, [x]);
+        });
+        repartoPorEncuesta.set(respuestas, r);
+    }
+    return r.porId.get(String(id)) || [];
+};
+
 // La última respuesta de cada persona en el periodo de la encuesta que
 // contiene `ahora`, sin nada de lo enviado después. Es lo que resume la
 // empresa y lo que usa la presentación para puntuar a cada quien: las dos
@@ -1070,8 +1026,7 @@ window.ultimaDeCadaUnoEnPeriodo = (ev, respuestas, ahora) => {
     const periodo = window.periodoDeEncuesta(ev, referencia);
     const ultimaDeCadaUno = {};
 
-    (respuestas || []).forEach(r => {
-        if (String(r.evaluation_id) !== String(ev.id)) return;
+    respuestasDeUnaEncuesta(respuestas, ev.id).forEach(r => {
         const enviada = new Date(r.submitted_at);
         if (isNaN(enviada) || enviada < periodo.inicio) return;
         if (periodo.fin && enviada >= periodo.fin) return;
@@ -3912,56 +3867,6 @@ window.calcularPendientesBatch = async (idsEmpleados) => {
     actualizarBadgeEquipo();
 };
 
-// --- LOS REGISTROS QUE A CADA QUIEN LE FALTAN POR FIRMAR ---
-//
-// Una sola llamada a `incidentes_sin_firmar` (sql/incidentes-sin-firmar.sql)
-// por cada veinte personas, que devuelve sólo lo que falta —casi siempre
-// nada— en vez de todo lo firmado. La regla de quién firma sigue siendo la de
-// `leTocaFirmar`: las bajas y los puestos exentos no se le preguntan a la base,
-// y la fecha de alta va calculada aquí, con `fechaDeAltaEmpleado`, que es la
-// medianoche local que compara el resto de la aplicación.
-//
-// Devuelve un Map { idEmpleado: [tipo, …] } con todos los preguntados —vacío
-// quien lo tiene todo firmado—, o **null** si algo falla: sin la función, sin
-// red, o con un tramo que llegó al tope de filas de PostgREST (mil), que
-// cortaría la lista en silencio. Con null se cuenta como antes.
-window.TOPE_FILAS_POSTGREST = 1000;
-window.incidentesSinFirmar = async (ids) => {
-    // Quien no está en la plantilla de memoria se pregunta igual, desde el
-    // principio de los tiempos: es lo que hacía la cuenta de antes con una
-    // ficha que no encontraba, y callarlo aquí le borraría sus pendientes.
-    const fichaDe = (id) => (window.todosLosEmpleadosData || []).find(e => String(e.id) === id);
-    const firmantes = (ids || []).map(id => String(id).trim()).filter(id => {
-        const emp = fichaDe(id);
-        return window.empleadoActivo(emp) && !window.esPuestoExentoDeFirmar(emp ? emp.puesto : '');
-    });
-    const resultado = new Map(firmantes.map(id => [id, []]));
-    // Los mismos registros por su id, para quien necesite su fecha.
-    resultado.registros = new Map(firmantes.map(id => [id, []]));
-    if (firmantes.length === 0) return resultado;
-
-    // Los tramos van a la vez: cada vuelta es casi toda red, y en serie la
-    // lista de toda la plantilla tardaba lo que tardan veintitrés.
-    const tramos = [];
-    for (let i = 0; i < firmantes.length; i += 20) tramos.push(firmantes.slice(i, i + 20));
-    try {
-        const respuestas = await Promise.all(tramos.map(tramo => sb.rpc('incidentes_sin_firmar', {
-            p_empleados: tramo,
-            p_desdes: tramo.map(id => window.diaLocal(window.fechaDeAltaEmpleado(fichaDe(id))))
-        })));
-        for (const { data, error } of respuestas) {
-            if (error || !Array.isArray(data) || data.length >= window.TOPE_FILAS_POSTGREST) return null;
-            data.forEach(f => {
-                const lista = resultado.get(String(f.employee_id));
-                if (lista) { lista.push(f.tipo); resultado.registros.get(String(f.employee_id)).push(f.incident_id); }
-            });
-        }
-        return resultado;
-    } catch (e) {
-        return null;
-    }
-};
-
 // Lo que va de camino, por persona: { idEmpleado: promesa }.
 window.pendientesEnCurso = {};
 
@@ -3998,17 +3903,6 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             
         const activeEvals = activeEvalsDb ? activeEvalsDb : [];
 
-        // Los registros sin firmar de todos de una vez, ya contados en la base
-        // (`incidentes_sin_firmar`): antes se traía, persona por persona, la
-        // lista entera de lo que había firmado —unos trescientos ids cada una—
-        // para restarla aquí, y en el panel de un jefe eso era la mitad de lo
-        // que bajaba. `null` en cualquier problema, y entonces se hace como antes.
-        const sinFirmar = await window.incidentesSinFirmar(idsFaltantes);
-        let incidentes = null;
-        if (!sinFirmar) {
-            ({ data: incidentes } = await sb.from('incidents').select('id, tipo, date'));
-        }
-
         await Promise.all(idsFaltantes.map(async (empId) => {
             const empStrId = String(empId).trim();
             const empleadoData = window.todosLosEmpleadosData.find(e => String(e.id) === empStrId);
@@ -4019,7 +3913,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             // responde. Se guarda el cero para que el badge desaparezca en vez
             // de arrastrar el conteo del día que se le dio de baja.
             if (!window.empleadoActivo(empleadoData)) {
-                const sinPendientes = { incidentes: 0, difusiones: 0, evaluaciones: 0, porCalificar: 0, total: 0 };
+                const sinPendientes = { evaluaciones: 0, porCalificar: 0, total: 0 };
                 window.statsPendientes[empId] = sinPendientes;
                 window.CACHE_DASHBOARD.pendientes[empId] = sinPendientes;
                 actualizarBadgeUI(empId, sinPendientes);
@@ -4112,35 +4006,6 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                         countEvals += window.apoyosPendientes(empStrId, activeEvals, deApoyo || [], ahoraApoyo).length;
                     }
                 }
-            }
-
-            let countInc = 0;
-            let countDif = 0;
-
-            if (sinFirmar && sinFirmar.has(empStrId)) {
-                sinFirmar.get(empStrId).forEach(tipo => {
-                    if (tipo === 'Difusión') countDif++; else countInc++;
-                });
-            } else if (!sinFirmar && !window.esPuestoExentoDeFirmar(puestoEmpleado) && incidentes && incidentes.length > 0) {
-                const { data: firmas } = await sb.from('incident_signatures')
-                    .select('incident_id')
-                    .eq('employee_id', empId);
-                
-                const firmadosIds = firmas ? firmas.map(f => f.incident_id) : [];
-                const fechaIngresoEmp = window.fechaDeAltaEmpleado(empleadoData);
-
-                incidentes.forEach(inc => {
-                    const incDate = window.fechaDeRegistro(inc.date);
-                    if (!incDate) return;
-
-                    if (incDate >= fechaIngresoEmp) {
-                        if (!firmadosIds.includes(inc.id)) {
-                            if (inc.tipo === 'Capacitación') return;
-                            else if (inc.tipo === 'Difusión') countDif++;
-                            else countInc++;
-                        }
-                    }
-                });
             }
 
             let countPorCalificar = 0;
@@ -4288,12 +4153,10 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             }
 
             const stats = {
-                incidentes: countInc,
-                difusiones: countDif,
                 evaluaciones: countEvals,
                 porCalificar: countPorCalificar,
                 cursos: countCursos,
-                total: countInc + countDif + countEvals + countPorCalificar + countCursos
+                total: countEvals + countPorCalificar + countCursos
             };
 
             window.statsPendientes[empId] = stats;
@@ -4508,8 +4371,6 @@ window.fichaDePersona = (emp, empId, nombre, puesto) => {
 window.listaDePendientesDePersona = (stats) => {
     if (!stats) return `<div class="fila-ios persona-fila-cargando">Calculando…</div>`;
     const filas = [
-        ['Firmas de incidentes', stats.incidentes, '#dc2626'],
-        ['Difusiones', stats.difusiones, '#2563eb'],
         ['Encuestas', stats.evaluaciones, '#7c3aed'],
         ['Por calificar', stats.porCalificar, '#ea580c']
     ].filter(([, n]) => n > 0);
@@ -4848,7 +4709,7 @@ const colorDePuntaje = (p) => (p !== null && p !== undefined && typeof window.ge
 // Lo que le falta al equipo: la suma de las cuentas de cada quien, las mismas
 // del globo de su foto. Sin las de quien está de baja, que no cuentan.
 window.pendientesDelEquipo = (miembros) => {
-    const suma = { total: 0, incidentes: 0, difusiones: 0, evaluaciones: 0, porCalificar: 0 };
+    const suma = { total: 0, evaluaciones: 0, porCalificar: 0 };
     let alguno = false;
     miembros.forEach(emp => {
         const s = window.statsPendientes && window.statsPendientes[emp.id];

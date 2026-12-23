@@ -2,92 +2,6 @@
 // 7-pendientes.js (BANDEJA DE ENTRADA UNIFICADA - V19: FIX DISPLAY BLOCK + TIEMPO TRANSCURRIDO)
 // ==========================================
 
-window.mostrarModalFirmaPendiente = async (id) => {
-    try {
-        let modal = document.getElementById('modal-detalle-independiente');
-        if (!modal) {
-            const modalHTML = `
-            <div id="modal-detalle-independiente" class="hoja-overlay" style="z-index:2500;">
-                <div class="form-content hoja-contenido" style="max-width: 600px; background: #f8fafc; overflow: hidden; padding: 12px 0 0;">
-                    <div class="hoja-encabezado-lista">
-                        <h3 id="titulo-modal-detalle" class="hoja-titulo">Detalles de la evidencia</h3>
-                        <button onclick="document.getElementById('modal-detalle-independiente').style.display='none'" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
-                    </div>
-                    <div id="contenido-modal-detalle" style="flex:1; overflow-y: auto; padding: 20px;"></div>
-                </div>
-            </div>`;
-            document.body.insertAdjacentHTML('beforeend', modalHTML);
-            modal = document.getElementById('modal-detalle-independiente');
-        }
-
-        const content = document.getElementById('contenido-modal-detalle');
-        const titleEl = document.getElementById('titulo-modal-detalle');
-        
-        modal.style.display = 'flex';
-        content.innerHTML = '<div style="text-align:center; padding:40px;"><div class="spinner" style="margin: 0 auto 15px auto;"></div><p style="color:#64748b;">Cargando evidencia...</p></div>';
-
-        const user = JSON.parse(localStorage.getItem("usuarioLogueado"));
-        const data = window.incidentCache[id];
-        
-        if (!data) {
-            content.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">⚠️ Datos no encontrados en caché.</div>';
-            return;
-        }
-
-        titleEl.innerText = data.title;
-        const parentId = data.linked_incident_id;
-        let imageHtml = '';
-        
-        if (data.image_url) {
-            const safeUrl = window.procesarUrlImagen ? window.procesarUrlImagen(data.image_url) : data.image_url;
-            imageHtml = `<img src="${safeUrl}" onclick="if(window.abrirVisor) window.abrirVisor('${id}')" style="width:100%; border-radius:12px; margin-bottom:15px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05);" title="Toca para ampliar">`;
-        } else if (parentId) {
-            const { data: parentData } = await sb.from('incidents').select('image_url').eq('id', parentId).single();
-            if(parentData && parentData.image_url) {
-                 const safeParentUrl = window.procesarUrlImagen ? window.procesarUrlImagen(parentData.image_url) : parentData.image_url;
-                 imageHtml = `<img src="${safeParentUrl}" onclick="if(window.abrirVisor) window.abrirVisor('${id}')" style="width:100%; border-radius:12px; margin-bottom:10px; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05);" title="Toca para ampliar">`;
-                 imageHtml += `<div style="text-align:center; font-size:0.8rem; color:#64748b; margin-bottom:15px;">(Imagen vinculada de la Capacitación principal)</div>`;
-            }
-        }
-
-        if (data.tipo === 'Capacitación' && !parentId) {
-            content.innerHTML = imageHtml || '<p style="text-align:center; color:#64748b;">Sin imágenes registradas.</p>';
-            return;
-        }
-
-        const { data: signatures } = await sb.from('incident_signatures').select('employee_id').eq('incident_id', id);
-        const myIdStr = String(user.id);
-        const signedIds = new Set(signatures ? signatures.map(s => String(s.employee_id)) : []);
-        const yaFirme = signedIds.has(myIdStr);
-        
-        const myPuesto = user.puesto ? user.puesto.trim().toUpperCase() : "";
-        // Igual que en el detalle de incidentes: la baja no cierra la sesión
-        // abierta, así que el estado se mira en la caché de empleados.
-        const miFicha = (window.todosLosEmpleadosData || []).find(e => String(e.id) === myIdStr);
-        const exentoDeFirmar = window.esPuestoExentoDeFirmar(myPuesto) || !window.empleadoActivo(miFicha);
-
-        let html = imageHtml;
-        if(parentId) html += `<div style="background:#eff6ff; padding:10px; border-radius:8px; color:#1e40af; font-size:0.85rem; margin-bottom:15px; border:1px dashed #bfdbfe;">🔗 <b>Imágenes vinculadas.</b></div>`;
-
-        if (!yaFirme && !exentoDeFirmar && data.tipo !== 'Capacitación') {
-            html += `
-            <div style="background:#f0fdf4; border:2px dashed #4ade80; padding:25px; border-radius:16px; text-align:center; margin-bottom:20px;">
-                <p style="margin-top:0; margin-bottom:8px; color:#166534; font-size:1.2rem; font-weight:bold;">¿Confirmas de enterado?</p>
-                <p style="color:#15803d; font-size:0.9rem; margin-bottom:20px; margin-top:0;">He revisado la evidencia y estoy de acuerdo.</p>
-                <button onclick="if(window.abrirFirma) window.abrirFirma('${id}')" style="background:#22c55e; color:white; border:none; padding:14px 35px; border-radius:50px; font-weight:bold; cursor:pointer; font-size:1.1rem; box-shadow:0 4px 6px -1px rgba(34,197,94,0.4); transition: transform 0.2s;">Firmar de enterado</button>
-            </div>`;
-        } else if (yaFirme) {
-            html += `<div style="text-align:center; padding:15px; background:#f1f5f9; border-radius:12px; color:#475569; font-weight:bold;">✅ Ya has firmado este registro</div>`;
-        }
-
-        content.innerHTML = html;
-
-    } catch(e) {
-        console.error(e);
-        alert("Ocurrió un error al cargar el detalle: " + e.message);
-    }
-};
-
 // Función auxiliar para calcular el tiempo transcurrido
 const obtenerTiempoTranscurrido = (fechaStr) => {
     if (!fechaStr) return 'Desconocido';
@@ -496,7 +410,6 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
     
     if (document.getElementById('init-load-container')) document.getElementById('init-load-container').style.display = 'block';
     if (document.getElementById('top-pendientes-container')) document.getElementById('top-pendientes-container').style.display = 'flex';
-    if (document.getElementById('container-ultimos-incidentes')) document.getElementById('container-ultimos-incidentes').style.display = 'block';
     if (document.getElementById('quick-team-view') && document.getElementById('quick-team-view').innerHTML !== '') {
         document.getElementById('quick-team-view').style.display = 'flex';
     }
@@ -506,7 +419,6 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
     if (document.getElementById('container-evaluaciones')) document.getElementById('container-evaluaciones').style.display = 'none';
     if (document.getElementById('container-evaluaciones-historial')) document.getElementById('container-evaluaciones-historial').style.display = 'none';
     if (document.getElementById('search-bar-container')) document.getElementById('search-bar-container').style.display = 'none';
-    if (document.getElementById('global-stats')) document.getElementById('global-stats').style.display = 'none';
 
     // 🔥 FIX: USAMOS BLOCK EN LUGAR DE FLEX PARA PRESERVAR EL DISEÑO
     setTimeout(() => {
@@ -568,35 +480,6 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
             try {
             const myPuesto = user.puesto ? user.puesto.trim().toUpperCase() : "SIN PUESTO";
             const miFicha = window.todosLosEmpleadosData.find(e => String(e.id) === String(user.id));
-            const exentoDeFirmar = window.esPuestoExentoDeFirmar(myPuesto) || !window.empleadoActivo(miFicha);
-
-            if (!exentoDeFirmar) {
-                const { data: rpcData } = await sb.rpc('get_pending_incidents', { p_employee_id: user.id });
-                
-                if(rpcData && rpcData.length > 0) {
-                    const { data: incidentsData } = await sb.from('incidents')
-                        .select('*, incident_signatures(employee_id)')
-                        .in('id', rpcData.map(d => d.id))
-                        .neq('tipo', 'Capacitación')
-                        .order('date', { ascending: false });
-                    
-                    if(incidentsData) {
-                        const myFullData = window.todosLosEmpleadosData.find(e => String(e.id) === String(user.id));
-                        const miFechaIngreso = myFullData ? new Date(myFullData.date) : new Date(0);
-                        miFechaIngreso.setHours(0,0,0,0);
-
-                        const validIncidents = incidentsData.filter(inc => {
-                            if (!inc.date) return false;
-                            const [y, m, d] = inc.date.split('-');
-                            const incDate = new Date(y, m - 1, d);
-                            return incDate >= miFechaIngreso;
-                        });
-
-                        items = [...items, ...validIncidents];
-                    }
-                }
-            }
-
             // `requires_min_score` hace falta para el plazo de reintento tanto
             // como `retry_days`: sin ella, `exigeMinimo` da por hecho que la
             // encuesta exige el 80% y se pedía repetir hasta las encuestas que
@@ -1575,43 +1458,7 @@ if (item.virtual_type === 'waiting_boss') {
             }
                     
 
-            window.incidentCache[item.id] = item;
-            
-            const tipo = item.tipo || 'Incidente';
-            let colorClase = tipo === 'Difusión' ? 'type-difusion' : 'type-incidente';
-            let badgeColor = tipo === 'Difusión' ? '#3b82f6' : '#ef4444';
-            const gradoHtml = (tipo === 'Incidente') ? `<span style="background:#f1f5f9; padding:2px 6px; border-radius:4px;">${item.grado||'General'}</span>` : '';
-            
-            let nombreIcono = 'Difusion.png';
-            if (tipo === 'Incidente') nombreIcono = 'Incidente.png';
-
-            let thumbHtml = `
-                <div class="thumb-container" style="background:white; border:1px solid #e2e8f0;">
-                    <img src="${nombreIcono}" class="thumb-img" style="object-fit: contain; padding: 2px;">
-                </div>`;
-
-            const firmado = (item.incident_signatures || []).some(s => String(s.employee_id) === String(user.id));
-            if (firmado) return null;
-
-            const btnHtml = `<button class="btn-firmar" id="btn-sign-${item.id}" onclick="window.abrirDetalleIndependiente('${item.id}')" style="background:#f0fdf4; color:#166534; border-color:#4ade80; font-weight:bold;">Ver y Firmar</button>`;
-
-                        return `
-                        <div class="incident-card ${colorClase}" id="card-${item.id}" style="border-left: none;">
-                            <div class="card-header">
-                                ${thumbHtml}
-                                <div class="card-info" onclick="window.abrirDetalleIndependiente('${item.id}')">
-                        <h3 class="card-title">${item.title}</h3>
-                        <div class="card-meta" style="display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:4px;">
-                            <span class="badge-type" style="background-color:${badgeColor}">${tipo}</span>
-                            ${gradoHtml} • ${item.date}
-                            ${badgeTiempoHtml}
-                        </div>
-                    </div>
-                    <div class="card-actions">
-                        ${btnHtml}
-                    </div>
-                </div>
-            </div>`;
+            return null;
                     });
 
         const cards = await Promise.all(htmlPromises);

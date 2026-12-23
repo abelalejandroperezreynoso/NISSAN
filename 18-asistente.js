@@ -171,13 +171,13 @@ Cómo funciona la aplicación:
 - Los empleados se identifican por employee_id (texto); el nombre va como «Apellidos Nombres». supervisor_id es el employee_id de su jefe inmediato.
 - Para dar de alta a una persona nueva usa alta_de_empleado, nunca crear_registros. Pide lo que falte: número de empleado, nombre completo, departamento, puesto y jefe inmediato (área, encargos y fecha de ingreso si los dan). Busca al jefe con buscar_empleados. Si la herramienta rechaza un departamento, puesto, área o encargo porque no existe, enséñale al administrador los parecidos que devuelve y pregúntale si es uno de ésos o uno nuevo; sólo con su «es nuevo» vuelve a llamar con ese campo en nuevos. Si el número ya existe, dilo: si estaba de baja, se reactiva con modificar_registros (is_active = true), no se da de alta otra vez.
 - Para cambiar a alguien de puesto, de departamento o de jefe inmediato usa cambiar_puesto_o_jefe, con todas las personas en una sola llamada: su tarjeta dice qué encuestas dejan de tocarles y cuáles empiezan. Si el administrador te pasa la petición de otra persona (un mensaje, una captura) y te pide ayuda con ella, tómala como lo que quiere hacer y propón la tarjeta sin preguntar antes, con quienes estén claros. En esa captura, un nombre tachado o tapado es alguien que dejaron fuera a propósito: no lo incluyas ni adivines quién es, sólo di que quedó fuera. Si piden cambiar a «los supervisores» y en la lista hay alguien con otro puesto, déjalo fuera y dilo. Si la captura muestra a gente de un jefe, búscala con su nombre completo y comprueba que sea de ese jefe.
-- Los registros de incidentes viven en la tabla incidents, y la columna tipo dice qué son: «Incidente», «Difusión» o «Capacitación» (sin tipo cuenta como Incidente). Una difusión es un registro con tipo = 'Difusión', no una encuesta: para contarlas o buscarlas, filtra incidents por tipo. title es el nombre, date la fecha, grado la severidad de un incidente y linked_incident_id el registro al que está vinculado. Cada uno se firma de enterado (incident_signatures, una fila por persona) y tiene sus fotos en incident_gallery.
+- De la tabla incidents sólo quedan las capacitaciones viejas (tipo = «Capacitación»), que en la aplicación son los «Cursos»: title es el nombre, date la fecha, y sus fotos están en incident_gallery; no se firman. Los incidentes, las difusiones y las juntas ya no están ahí: son encuestas, en su propia clasificación. Si te preguntan por uno, búscalo en evaluations por su título.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). Tú no puedes subir archivos ni abrir enlaces: el material (fotos, PDF, presentaciones) lo sube el administrador desde la hoja de la encuesta.
 - El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Una imagen pegada en la conversación no se guarda en ningún lado: si debe quedar como material de una encuesta, se sube desde su hoja.
-- El sistema de incidentes ya es obsoleto: hoy se cargan como encuestas de firma en una clasificación propia. Para pasar uno viejo a encuesta usa migrar_incidente_a_encuesta. «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación», «transfiérelo a encuesta» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Si el administrador no dice a cuál, consulta clasificaciones_de_encuestas y usa la de incidentes sin preguntar: llama a migrar_incidente_a_encuesta en el mismo turno, que su tarjeta dice la clasificación y no escribe nada hasta que la confirma. Pregunta sólo si no hay ninguna de incidentes o hay dos que podrían serlo. «El 1» o «el tercero» es el de tu última lista: usa su id y no lo vuelvas a preguntar. Busca antes el id del registro en incidents por su título o su fecha. Al migrar, sus fotos pasan al material, cada firma de alguien que sigue activo pasa como respuesta firmada con su fecha, las de gente dada de baja o que ya no está en la plantilla se eliminan, y el registro deja de salir en el listado de incidentes. Para migrar varios, uno por llamada pero con todas las llamadas juntas en el mismo turno (hasta 15), y las difusiones vinculadas a un incidente antes que el incidente: usan sus fotos. Si son más de 15, sigue con la siguiente tanda en cuanto termine la anterior, sin preguntar.
+- Para pasar un curso viejo a encuesta usa migrar_incidente_a_encuesta: sus fotos pasan al material y el curso deja de salir en «Cursos». «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Consulta clasificaciones_de_encuestas y propón una que sea de capacitación, nunca la de incidentes; pregunta sólo si no hay ninguna clara. Al migrar, la encuesta nueva se le pide a quien le toque según la encuesta que se copia: dilo antes, que la tarjeta trae a cuántas personas. «El 1» o «el tercero» es el de tu última lista. Para migrar varios, uno por llamada pero con todas juntas en el mismo turno (hasta 15), y sigue con la siguiente tanda sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
-- Borrar un registro de incidentes con borrar_registros lo elimina por completo: sus firmas, sus fotos y los archivos de ambas en Storage, que es lo que libera espacio (cerca de 1 MB de firmas por registro). Los registros vinculados a él no se borran: se quedan sin vínculo. Las firmas no se borran sueltas.
+- Borrar un curso de incidents con borrar_registros lo elimina por completo, con sus fotos y sus archivos en Storage, que es lo que libera espacio.
 
 ${window.catalogoDeTiposParaAsistente()}
 
@@ -273,7 +273,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'resumen_de_persona',
-        description: 'Cómo va una persona hoy, con las reglas de su propio panel: qué encuestas le faltan y desde cuándo, qué registros no ha firmado, qué respuestas esperan su calificación, qué le falta a su equipo directo, sus resultados bajos con las preguntas que los bajaron, y un mensaje ya redactado para mandárselo (mensaje_para_enviar). Úsala siempre que pidan el resumen, el detalle, los pendientes o el estado de alguien.',
+        description: 'Cómo va una persona hoy, con las reglas de su propio panel: qué encuestas le faltan y desde cuándo, qué respuestas esperan su calificación, qué le falta a su equipo directo, sus resultados bajos con las preguntas que los bajaron, y un mensaje ya redactado para mandárselo (mensaje_para_enviar). Úsala siempre que pidan el resumen, el detalle, los pendientes o el estado de alguien.',
         input_schema: {
             type: 'object',
             properties: { empleado_id: { type: 'string', description: 'El employee_id; búscalo antes con buscar_empleados.' } },
@@ -283,7 +283,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'resumen_de_departamento',
-        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, encuestas por repetir (ya contestadas pero anuladas, con menos del mínimo o mal revisadas; no las llames «sin contestar»), registros por firmar, respuestas por calificar y de quién son, el estado de cada supervisor general, supervisor y staff (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
+        description: 'Cómo va un departamento entero hoy: su resultado y el de cada clasificación (con lo no contestado en 0), encuestas sin contestar, encuestas por repetir (ya contestadas pero anuladas, con menos del mínimo o mal revisadas; no las llames «sin contestar»), respuestas por calificar y de quién son, el estado de cada supervisor general, supervisor y staff (cada uno con toda su gente), las personas que más deben, y un mensaje ya redactado para mandarlo (mensaje_para_enviar). Úsala siempre que pidan el resumen o el estado de un departamento («Ensamble», «Motor 1»): no hace falta buscar antes en la plantilla.',
         input_schema: {
             type: 'object',
             properties: { departamento: { type: 'string', description: 'El nombre o una parte: «ensamble» encuentra M150 ENSAMBLE.' } },
@@ -740,21 +740,6 @@ const todasLasPaginas = async (armar) => {
     }
 };
 
-// Los registros de incidentes que le faltan por firmar, con su nombre. null si
-// no se pudo saber, que no es lo mismo que ninguno.
-const registrosSinFirmar = async (emp) => {
-    if (window.esPuestoExentoDeFirmar(emp.puesto)) return { cuantos: 0, lista: [] };
-    const { data, error } = await sb.rpc('incidentes_sin_firmar', {
-        p_empleados: [String(emp.id)], p_desdes: [window.diaLocal(window.fechaDeAltaEmpleado(emp))]
-    });
-    if (error || !Array.isArray(data)) return null;
-    if (!data.length) return { cuantos: 0, lista: [] };
-    const { data: registros, error: fallo } = await sb.from('incidents').select('id, title, tipo, date')
-        .in('id', data.slice(0, 100).map(f => f.incident_id)).order('date', { ascending: false });
-    if (fallo) return null;
-    return { cuantos: data.length, lista: (registros || []).map(i => ({ titulo: i.title, tipo: i.tipo || 'Incidente', fecha: i.date })) };
-};
-
 // Lo que tiene que resolver por otros: respuestas que esperan su calificación,
 // gente de su equipo directo que no ha contestado, evaluaciones de modo jefe y
 // cursos por programar.
@@ -874,7 +859,6 @@ window.mensajeParaPersona = (r) => {
     const { limpio, mal, bien } = PIEZAS_DE_MENSAJE;
     const p = r.pendientes;
     const g = r.con_su_gente;
-    const firmas = p.registros_por_firmar;
     const porCalificar = g.por_calificar.reduce((t, x) => t + x.respuestas, 0);
     const delEquipo = g.sin_contestar.reduce((t, x) => t + x.encuestas, 0);
 
@@ -884,9 +868,6 @@ window.mensajeParaPersona = (r) => {
         : bien('Encuestas al día'));
     if (p.decir_si_le_aplica.length) partes.push(mal('Falta decir si te aplican', p.decir_si_le_aplica.map(limpio)));
     if (p.apoyos.length) partes.push(mal('Por cubrir (vacaciones)', p.apoyos.map(x => `${limpio(x.encuesta)}, de ${limpio(x.persona)}`)));
-    // Sin poder comprobarlas no se dice ni una cosa ni la otra.
-    if (firmas) partes.push(firmas.cuantos
-        ? mal(`Registros por firmar: ${firmas.cuantos}`, firmas.lista.map(x => limpio(x.titulo)), 3) : bien('Registros firmados'));
     if (p.elegir_jefe) partes.push(mal('Falta elegir a tu jefe inmediato'));
     if (porCalificar) partes.push(mal(`Respuestas por calificar: ${porCalificar}`, g.por_calificar.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
     else if (g.personas_a_cargo || g.revisa) partes.push(bien('Calificaciones al día'));
@@ -993,7 +974,6 @@ const cabezaDeMensaje = (titulo, r) => {
     cabeza.push(r.pendientes ? mal(`Pendientes: ${r.pendientes}`, [
         r.encuestas_sin_contestar && `Encuestas sin contestar: ${r.encuestas_sin_contestar}`,
         r.encuestas_por_repetir && `Encuestas por repetir: ${r.encuestas_por_repetir} (${desgloseDeClases(r.por_repetir_motivos)})`,
-        r.firmas && r.firmas.faltan && `Registros por firmar: ${r.firmas.faltan}`,
         r.por_calificar.total && `Respuestas por calificar: ${r.por_calificar.total}`
     ].filter(Boolean)) : bien('Sin pendientes'));
     if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`, (r.sin_jefe_quienes || []).map(limpio), Infinity));
@@ -1098,17 +1078,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const encuestas = activas.filter(ev => ev.mode !== 'boss');
     recordarEncuestas(encuestas);
 
-    const [respuestas, sinFirmar] = await Promise.all([
-        respuestasDeGente(deLosIds, encuestas),
-        window.incidentesSinFirmar(ids)
-    ]);
-    // Las fechas de los registros sin firmar, para decir desde cuándo.
-    const registros = sinFirmar ? [...new Set([...sinFirmar.registros.values()].flat())] : [];
-    const fechaDeRegistro = new Map();
-    if (registros.length) {
-        const { data } = await sb.from('incidents').select('id, date').in('id', registros.slice(0, 200));
-        (data || []).forEach(i => fechaDeRegistro.set(String(i.id), window.fechaDeRegistro(i.date)));
-    }
+    const respuestas = await respuestasDeGente(deLosIds, encuestas);
     const suyas = {}, deEncuesta = {};
     respuestas.forEach(x => (deEncuesta[x.evaluation_id] = deEncuesta[x.evaluation_id] || []).push(x));
     respuestas.forEach(x => (suyas[String(x.employee_id)] = suyas[String(x.employee_id)] || []).push(x));
@@ -1167,16 +1137,15 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     }).filter(Boolean);
     const estadoDe = (rama) => {
         const suyasFilas = filasDe(rama);
-        let contestar = 0, repetir = 0, firmar = 0;
+        let contestar = 0, repetir = 0;
         const calificar = new Set();
         rama.forEach(id => {
             contestar += personas.get(id).sin_contestar;
             repetir += personas.get(id).por_repetir;
-            firmar += ((sinFirmar && sinFirmar.get(id)) || []).length;
             (deQuien[id] || []).forEach(z => calificar.add(z));
         });
         return { personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
-                 pendientes: contestar + repetir + firmar + calificar.size, sin_contestar: contestar, por_repetir: repetir, por_firmar: firmar, por_calificar: calificar.size };
+                 pendientes: contestar + repetir + calificar.size, sin_contestar: contestar, por_repetir: repetir, por_calificar: calificar.size };
     };
     const clasesDe = (rama) => filas.flatMap(f => [...rama].map(id => f.clases.get(id))).filter(Boolean);
     const debeDe = (id) => personas.get(id).sin_contestar + personas.get(id).por_repetir;
@@ -1186,7 +1155,6 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const l = [...rama];
         return {
             contestar: masVieja(filas.flatMap(f => l.map(id => f.quienes.get(id)))),
-            firmar: masVieja(l.flatMap(id => (sinFirmar && sinFirmar.registros.get(id)) || []).map(id => fechaDeRegistro.get(String(id)))),
             calificar: masVieja(l.flatMap(id => [...(deQuien[id] || [])]).map(id => fechaDeRespuesta.get(id)))
         };
     };
@@ -1197,9 +1165,8 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const x = estadoDe(rama);
         if (!x.pendientes) return '';
         const desde = desdeDe(rama);
-        const mayor = Math.max(x.sin_contestar + x.por_repetir, x.por_firmar, x.por_calificar);
+        const mayor = Math.max(x.sin_contestar + x.por_repetir, x.por_calificar);
         if (mayor === x.por_calificar) return (mayor === 1 ? '1 respuesta sin calificar' : `${mayor} respuestas sin calificar`) + textoDesde(desde.calificar);
-        if (mayor === x.por_firmar) return (mayor === 1 ? '1 registro sin firmar' : `${mayor} registros sin firmar`) + textoDesde(desde.firmar);
         // Si es uno solo se dice quién, también si es técnico: es a quien hay que buscar.
         const uno = (id) => id === idMando ? 'Debe' : `Falta de seguimiento a ${personas.get(id).persona}: debe`;
         const deben = filas.map(f => ({ titulo: f.ev.title, quienes: f.quienes, clases: f.clases, ids: [...f.quienes.keys()].filter(id => rama.has(id)) })).sort((a, b) => b.ids.length - a.ids.length)[0];
@@ -1230,17 +1197,14 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const peor = grupos.sort((a, b) => deMasAMenosPendientes(a.estado, b.estado))[0];
         if (!peor || estadoDe(directa).pendientes >= peor.estado.pendientes) return razonDe(String(n.jefe.id), directa);
         const e = peor.estado, desde = desdeDe(peor.suya);
-        const mayor = Math.max(e.sin_contestar + e.por_repetir, e.por_firmar, e.por_calificar);
+        const mayor = Math.max(e.sin_contestar + e.por_repetir, e.por_calificar);
         const quien = `Falta de seguimiento a ${peor.x.jefe.name}: su grupo`;
-        if (mayor !== e.por_calificar && mayor !== e.por_firmar) return textoDeDeuda(`${quien} debe`, clasesDe(peor.suya), textoDesde(desde.contestar));
-        const [uno, varios, f] = mayor === e.por_calificar ? ['respuesta sin calificar', 'respuestas sin calificar', desde.calificar]
-            : ['registro sin firmar', 'registros sin firmar', desde.firmar];
-        return `${quien} tiene ${mayor} ${mayor === 1 ? uno : varios}${textoDesde(f)}`;
+        if (mayor !== e.por_calificar) return textoDeDeuda(`${quien} debe`, clasesDe(peor.suya), textoDesde(desde.contestar));
+        return `${quien} tiene ${mayor} ${mayor === 1 ? 'respuesta sin calificar' : 'respuestas sin calificar'}${textoDesde(desde.calificar)}`;
     };
     const estadoConSuGente = (n, rama) => ({ id: String(n.jefe.id), nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
                                              razon: razonDeMando(n, rama),
                                              a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
-    const conFirmas = sinFirmar ? [...sinFirmar.values()].filter(l => l.length) : [];
 
     const sinJefe = gente.filter(x => window.necesitaElegirJefe(x)).map(x => x.name).sort((a, b) => a.localeCompare(b, 'es'));
     const datos = {
@@ -1256,7 +1220,6 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         por_repetir_motivos: contarClases(filas.flatMap(f => [...f.clases.values()]).filter(c => c !== 'sin_contestar')),
         por_encuesta: filas.map(f => ({ encuesta: f.ev.title, sin_contestar: [...f.clases.values()].filter(c => c === 'sin_contestar').length, por_repetir: [...f.clases.values()].filter(c => c !== 'sin_contestar').length, le_toca_a: f.resumen.total, resultado: f.resumen.promedio }))
             .sort((a, b) => (b.sin_contestar + b.por_repetir) - (a.sin_contestar + a.por_repetir)),
-        firmas: sinFirmar ? { faltan: conFirmas.reduce((t, l) => t + l.length, 0), personas: conFirmas.length } : null,
         por_calificar: {
             total: esperan.length,
             quien: Object.entries(deQuien).map(([id, n]) => ({ revisor: (window.employeeNameMap || {})[id] || (id ? 'ID ' + id : 'Sin jefe inmediato'), respuestas: n.size }))
@@ -1264,10 +1227,9 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         },
         sin_jefe: sinJefe.length,
         sin_jefe_quienes: sinJefe,
-        personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar + x.por_repetir).sort((a, b) => (b.sin_contestar + b.por_repetir) - (a.sin_contestar + a.por_repetir)).slice(0, 40),
-        nota: sinFirmar ? null : 'No se pudo comprobar qué registros faltan por firmar: dilo.'
+        personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar + x.por_repetir).sort((a, b) => (b.sin_contestar + b.por_repetir) - (a.sin_contestar + a.por_repetir)).slice(0, 40)
     };
-    datos.pendientes = datos.encuestas_sin_contestar + datos.encuestas_por_repetir + (datos.firmas ? datos.firmas.faltan : 0) + datos.por_calificar.total;
+    datos.pendientes = datos.encuestas_sin_contestar + datos.encuestas_por_repetir + datos.por_calificar.total;
     // En qué se le va a una rama: las encuestas que más gente suya debe y las
     // clasificaciones por debajo de la meta, de la peor a la mejor.
     const atrasoDe = (rama) => {
@@ -1486,8 +1448,8 @@ window.EJECUTAR_HERRAMIENTA = {
             apoyos = window.apoyosPendientes(id, encuestas, data || [], ahora);
         }
 
-        const [firmas, gente, porMejorar] = await Promise.all([
-            registrosSinFirmar(emp), trabajoConSuGente(emp, encuestas), resultadosPorMejorar(filas, respuestas)
+        const [gente, porMejorar] = await Promise.all([
+            trabajoConSuGente(emp, encuestas), resultadosPorMejorar(filas, respuestas)
         ]);
 
         const resumen = {
@@ -1500,15 +1462,13 @@ window.EJECUTAR_HERRAMIENTA = {
                 opcionales: pendientes.filter(f => !window.seExigeLaEncuesta(f.ev, id)).map(renglon),
                 decir_si_le_aplica: encuestas.filter(ev => window.leTocaDecidirSiAplica(ev, emp, tieneEquipo)).map(ev => ev.title),
                 apoyos: apoyos.map(a => ({ encuesta: a.ev.title, persona: a.ausente.name })),
-                registros_por_firmar: firmas,
                 elegir_jefe: !!(window.necesitaElegirJefe && window.necesitaElegirJefe(emp)),
                 en_espera: filas.filter(f => ['esperando_curso', 'curso_programado', 'relevada'].includes(f.vencimiento.tipoAviso))
                     .map(f => ({ encuesta: f.ev.title, motivo: f.estado.texto }))
             },
             con_su_gente: gente,
             por_mejorar: porMejorar,
-            hay_resultados: filas.some(f => respuestas.some(x => String(x.evaluation_id) === String(f.ev.id) && window.puntajeDeRespuesta(x) !== null)),
-            nota: firmas ? null : 'No se pudo comprobar qué registros le faltan por firmar: dilo.'
+            hay_resultados: filas.some(f => respuestas.some(x => String(x.evaluation_id) === String(f.ev.id) && window.puntajeDeRespuesta(x) !== null))
         };
         // El mensaje, el primero: un resultado recortado no se lo lleva.
         return { mensaje_para_enviar: window.mensajeParaPersona(resumen), ...resumen };

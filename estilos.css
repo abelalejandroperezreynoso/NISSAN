@@ -561,17 +561,6 @@ button.btn-login:disabled {
     gap: 10px;
 }
 
-.filter-select {
-    padding: 8px 15px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-    color: #475569;
-    background: white;
-    font-weight: 500;
-    font-size: 0.85rem;
-    cursor: pointer;
-    outline: none;
-}
 
 /* Los dos filtros de estadísticas, uno junto al otro: la etiqueta encima y en
    pequeño, que no es campo y puede encogerse. El desplegable no: a menos de
@@ -582,36 +571,9 @@ button.btn-login:disabled {
     margin-bottom: 12px;
 }
 
-.stats-filtro {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
 
-.stats-filtro-etiqueta {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
 
-.stats-filtro .filter-select {
-    width: 100%;
-    padding: 6px 8px;
-    border-radius: 10px;
-    font-size: 16px;
-}
 
-.filter-select:focus {
-    border-color: #007AFF;
-    color: #1e293b;
-}
 
 #filtro-supervisor {
     min-width: 200px;
@@ -637,211 +599,6 @@ button.btn-login:disabled {
     color: #1e293b;
     font-size: 1.1rem;
     font-weight: 700;
-}
-
-.global-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 10px;
-    margin-bottom: 6px;
-    font-size: 0.85rem;
-    color: #334155;
-}
-
-/* El título del registro abierto puede ser largo: se recorta antes que
-   empujar el porcentaje fuera de la hoja. */
-#global-label {
-    color: #64748b;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-#global-text {
-    font-weight: bold;
-    flex-shrink: 0;
-}
-
-.global-track {
-    background-color: #f1f5f9;
-    border-radius: 12px;
-    height: 10px;
-    overflow: hidden;
-    width: 100%;
-}
-
-.global-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #007AFF, #60a5fa);
-    width: 0%;
-    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-#dept-stats-container {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px dashed #e2e8f0;
-}
-
-#stats-nav-header {
-    display: none;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid #f1f5f9;
-    margin-bottom: 0;
-    color: #1e40af;
-    font-weight: bold;
-    font-size: 0.85rem;
-}
-
-/* La ruta se recorta en una línea: con dos se comía media pantalla. */
-#stats-nav-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.btn-back-small {
-    background: white;
-    border: 1px solid #cbd5e1;
-    border-radius: 50px;
-    padding: 5px 14px;
-    cursor: pointer;
-    font-size: 0.8rem;
-    color: #475569;
-    font-weight: 700;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-}
-
-.btn-back-small:hover {
-    background: #f8fafc;
-    color: #1e293b;
-    border-color: #94a3b8;
-    transform: translateX(-3px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-}
-
-.btn-back-small::before {
-    content: "⬅";
-    font-size: 0.9rem;
-}
-
-.dept-row {
-    margin-bottom: 2px;
-    cursor: pointer;
-    transition: all 0.2s;
-    padding: 6px 8px;
-    border-radius: 8px;
-    border: none;
-}
-
-.dept-row:hover {
-    background-color: #f8fafc;
-}
-
-.dept-row.no-click {
-    cursor: default;
-    background: transparent;
-}
-
-.dept-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 0.82rem;
-    color: #475569;
-    margin-bottom: 4px;
-    font-weight: 600;
-}
-
-/* Un nombre de departamento o un título largo se recorta; el porcentaje de la
-   derecha no se mueve de su sitio. */
-.dept-nombre {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* La barra y su conteo comparten línea: cada fila baja de tres líneas a dos. */
-.dept-pie {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dept-pie .dept-track {
-    flex: 1;
-}
-
-.dept-dato {
-    font-size: 0.68rem;
-    color: #94a3b8;
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-/* Último nivel del desglose: una fila por colaborador. */
-.stats-fila-empleado {
-    background: white;
-    border-bottom: 1px solid #f1f5f9;
-    padding: 8px 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-}
-
-.stats-fila-empleado .stats-empleado-nombre {
-    font-weight: bold;
-    color: #334155;
-    font-size: 0.85rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.stats-fila-empleado .stats-empleado-puesto {
-    font-size: 0.7rem;
-    color: #64748b;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.stats-subtitulo {
-    color: #475569;
-    margin: 0 0 6px;
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.dept-track {
-    background-color: #f1f5f9;
-    border-radius: 6px;
-    height: 8px;
-    width: 100%;
-    overflow: hidden;
-}
-
-.dept-fill {
-    height: 100%;
-    background-color: #94a3b8;
-    width: 0%;
-    border-radius: 6px;
-    transition: width 0.5s;
 }
 
 .drill-hint {
@@ -893,25 +650,7 @@ button.btn-login:disabled {
     justify-content: space-between;
 }
 
-.thumb-container {
-    width: 60px;
-    height: 60px;
-    flex-shrink: 0;
-    background: #f1f5f9;
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: zoom-in;
-    border: none;
-}
 
-.thumb-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
 
 .card-info {
     flex-grow: 1;
@@ -978,12 +717,6 @@ button.btn-login:disabled {
     cursor: default;
 }
 
-.btn-firmado {
-    color: #34C759 !important;
-    background: white !important;
-    cursor: default !important;
-    border: none !important;
-}
 
 .action-row {
     display: flex;
@@ -1012,83 +745,13 @@ button.btn-login:disabled {
     padding: 20px;
 }
 
-.group-dept {
-    margin-bottom: 20px;
-    padding-left: 12px;
-    border-left: 2px solid #e2e8f0;
-}
 
-.group-dept-title {
-    font-weight: 700;
-    color: #334155;
-    font-size: 0.85rem;
-    margin-bottom: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
 
-.group-sup {
-    margin-left: 0;
-    margin-bottom: 15px;
-    background: white;
-    padding: 10px;
-    border-radius: 8px;
-    border: 1px solid #f1f5f9;
-}
 
-.group-sup-title {
-    font-size: 0.8rem;
-    color: #64748b;
-    font-weight: 700;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    border-bottom: 1px solid #f1f5f9;
-    padding-bottom: 5px;
-}
 
-.employee-grid {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
 
-.employee-card {
-    background: #fff;
-    border: 1px solid #f1f5f9;
-    border-radius: 6px;
-    width: 90px;
-    padding: 6px;
-    text-align: center;
-    position: relative;
-}
 
-.sig-img-small {
-    height: 35px;
-    margin: 0 auto;
-    display: block;
-    max-width: 100%;
-    object-fit: contain;
-}
 
-.btn-del-sig {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    background: #FF3B30;
-    color: white;
-    border: none;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    cursor: pointer;
-    font-size: 10px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: none;
-}
 
 /* =========================================
    MODALES (Formularios y Firma)
@@ -1118,7 +781,6 @@ button.btn-login:disabled {
     justify-content: unset;
 }
 
-.firma-content,
 .form-content {
     background: white;
     padding: 30px;
@@ -1128,10 +790,6 @@ button.btn-login:disabled {
     animation: scaleUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.firma-content {
-    max-width: 420px;
-    text-align: center;
-}
 
 .form-content {
     max-width: 550px;
@@ -1150,15 +808,6 @@ button.btn-login:disabled {
     }
 }
 
-#signature-pad {
-    border: 2px dashed #e2e8f0;
-    background: #fff;
-    touch-action: none;
-    cursor: crosshair;
-    margin: 15px auto;
-    display: block;
-    border-radius: 12px;
-}
 
 .form-group {
     margin-bottom: 18px;
@@ -1493,37 +1142,8 @@ textarea:focus {
     display: block;
 }
 
-.employee-card.missing {
-    border: 2px dashed #cbd5e1;
-    background: #f8fafc;
-    color: #64748b;
-    opacity: 0.9;
-}
 
-.missing-avatar {
-    width: 35px;
-    height: 35px;
-    background: #e2e8f0;
-    border-radius: 50%;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-    color: #94a3b8;
-}
 
-.missing-badge {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    background: #f59e0b;
-    color: white;
-    font-size: 0.6rem;
-    padding: 2px 6px;
-    border-radius: 10px;
-    font-weight: bold;
-}
 
 /* BARRA DE BÚSQUEDA */
 #search-bar-container {
@@ -2116,11 +1736,8 @@ textarea:focus {
 }
 
 /* Colores/Gradientes específicos para cada "App" */
-.bg-incidentes { background: linear-gradient(135deg, #fca5a5, #ef4444); }
-.bg-difusiones { background: linear-gradient(135deg, #93c5fd, #3b82f6); }
 .bg-capacitaciones { background: linear-gradient(135deg, #fcd34d, #f59e0b); }
 .bg-encuestas { background: linear-gradient(135deg, #6ee7b7, #10b981); }
-.bg-stats-dif { background: linear-gradient(135deg, #c4b5fd, #8b5cf6); }
 .bg-stats-enc { background: linear-gradient(135deg, #7dd3fc, #0ea5e9); }
 .bg-calendario { background: linear-gradient(135deg, #a5b4fc, #4f46e5); }
 
@@ -4355,8 +3972,7 @@ textarea:focus {
 /* Los paneles que ya traían .form-content o .firma-content conservan de esas
    clases el ancho máximo y el scroll; lo que cambia es el relleno, porque el
    tirador ocupa la franja superior. */
-.form-content.hoja-contenido,
-.firma-content.hoja-contenido {
+.form-content.hoja-contenido {
     padding: 12px 25px 25px;
 }
 
@@ -5358,11 +4974,6 @@ html.fondo-anclado body {
         padding: 14px;
     }
 
-    .thumb-container {
-        width: 48px;
-        height: 48px;
-        border-radius: 10px;
-    }
 
     /* El texto se lleva lo que sobra de la primera fila; el botón, con base del
        100%, ya no cabe en ella y baja solo. */

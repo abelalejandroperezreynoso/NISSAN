@@ -324,6 +324,9 @@ window.descargarDatosDeStats = async () => {
             const { data, error } = await sb.from('evaluation_responses')
                 .select(camposRespuestas)
                 .order('submitted_at', { ascending: false })
+                // Desempate: las firmas migradas comparten hora, y sin él unas
+                // se repiten entre páginas y otras se pierden.
+                .order('id', { ascending: false })
                 .range(rangoInicio, rangoInicio + limitePorPagina - 1);
 
             if (error) throw error;

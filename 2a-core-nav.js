@@ -4,7 +4,6 @@
 
 // --- SISTEMA DE CACHÉ ---
 window.CACHE_DASHBOARD = {
-    ultimos: null,
     pendientes: {},
     timestamp: 0,
     TTL: 300000 // 5 minutos
@@ -14,7 +13,6 @@ window.CACHE_DASHBOARD = {
 window.invalidarCacheDashboard = () => {
     console.log("🔄 Caché invalidada: Datos frescos requeridos.");
     window.CACHE_DASHBOARD.timestamp = 0;
-    window.CACHE_DASHBOARD.ultimos = null;
     window.CACHE_DASHBOARD.pendientes = {};
     // Y el historial de lo que uno revisa, que se pide una vez por sesión: una
     // respuesta recién calificada mueve el promedio de su periodo.
@@ -26,68 +24,11 @@ window.invalidarCacheDashboard = () => {
 };
 
 // Variables Globales
-window.currentTypeFilter = "";
 window.statsPendientes = {};
 window.currentStatsEmpId = null;
 window.radarChartInstances = [];
 window.dashboardRadarInstance = null;
-window.tempIdFiltro = null;
 window.modoAdminActivo = false;
-
-const canvas = document.getElementById('signature-pad');
-const ctx = canvas ? canvas.getContext('2d') : null;
-let drawing = false;
-
-// --- GESTIÓN DE FIRMA (CANVAS) ---
-const getPos = (e) => {
-    const r = canvas.getBoundingClientRect();
-    const cx = e.touches ? e.touches[0].clientX : e.clientX;
-    const cy = e.touches ? e.touches[0].clientY : e.clientY;
-    return { x: cx - r.left, y: cy - r.top };
-};
-const startDraw = (e) => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
-const moveDraw = (e) => { if(!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
-const endDraw = () => { drawing = false; };
-
-if(canvas) {
-    canvas.addEventListener('mousedown', startDraw); canvas.addEventListener('touchstart', startDraw);
-    canvas.addEventListener('mousemove', moveDraw); canvas.addEventListener('touchmove', moveDraw);
-    canvas.addEventListener('mouseup', endDraw); canvas.addEventListener('touchend', endDraw);
-}
-
-window.limpiarFirma = () => {
-    if(!ctx || !canvas) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-};
-
-window.cerrarFirma = () => document.getElementById('modal-firma').style.display = 'none';
-
-// --- UTILIDADES DE INTERFAZ ---
-window.cerrarDetallesSiAbiertos = () => {
-    if(window.currentDetailId) {
-        const detailEl = document.getElementById(`details-${window.currentDetailId}`);
-        if(detailEl) detailEl.style.display = 'none';
-        window.currentDetailId = null;
-    }
-};
-
-window.toggleGradoVisibility = () => {
-    const el = document.getElementById('inp-tipo');
-    if(!el) return;
-    const tipo = el.value;
-    const gradoDiv = document.getElementById('div-grado-container');
-    if (tipo === 'Incidente') gradoDiv.style.display = 'block';
-    else gradoDiv.style.display = 'none';
-};
-
-window.cambiarFiltroTipo = () => {
-    const container = document.getElementById('container-incidentes');
-    if(container && container.style.display !== 'none' && typeof window.cargarIncidentes === 'function') {
-        window.cargarIncidentes();
-    }
-};
 
 window.ocultarElementosNav = () => {
     const userHeader = document.getElementById('main-user-header');
@@ -96,70 +37,29 @@ window.ocultarElementosNav = () => {
     const quickView = document.getElementById('quick-team-view');
     if(quickView) quickView.style.display = 'none';
     
-    const latestInc = document.getElementById('container-ultimos-incidentes');
-    if(latestInc) latestInc.style.display = 'none';
-
     const topPendientes = document.getElementById('top-pendientes-container');
         if(topPendientes) topPendientes.style.display = 'none';
 
     };
 
-// --- NAVEGACIÓN PRINCIPAL ---
-window.cargarVistaTipo = (tipo) => {
+// --- CURSOS ---
+// Lo que queda del sistema viejo de registros: sus capacitaciones. Los
+// incidentes, las difusiones y las juntas son hoy encuestas de firma.
+window.abrirCursos = () => {
     window.mostrandoPendientes = false;
-    window.currentTypeFilter = tipo;
-    window.paginaActual = 0;
-    window.tempIdFiltro = null;
-    
-    // Abrir el modal en lugar de ocultar el dashboard
     const modal = document.getElementById('modal-lista-incidentes');
     if(modal) modal.style.display = 'flex';
-    
-    const titulo = document.getElementById('titulo-modal-lista-incidentes');
-    if(titulo) {
-        if(tipo === 'Incidente') titulo.innerHTML = "🚨 Incidentes";
-        else if(tipo === 'Difusión') titulo.innerHTML = "📢 Difusiones";
-        else if(tipo === 'Capacitación') titulo.innerHTML = "📚 Capacitaciones";
-    }
-
-    const container = document.getElementById('container-incidentes');
-    if(container) container.innerHTML = '';
-    
-    if(typeof window.cargarIncidentes === 'function') window.cargarIncidentes();
-};
-
-window.verIncidenteUnico = (id) => {
-    // Abrimos directamente el detalle del registro para una mejor experiencia
-    if (window.abrirDetalleIndependiente) {
-        window.abrirDetalleIndependiente(id);
-    }
+    window.recargarListadoCompleto();
 };
 
 window.cerrarModalListaIncidentes = () => {
     const modal = document.getElementById('modal-lista-incidentes');
     if(modal) modal.style.display = 'none';
-    window.currentTypeFilter = "";
 };
 // --- EVENT LISTENERS (BOTONES) ---
-document.getElementById('btn-ver-tipo-incidente').onclick = () => window.cargarVistaTipo('Incidente');
-document.getElementById('btn-ver-tipo-difusion').onclick = () => window.cargarVistaTipo('Difusión');
-document.getElementById('btn-ver-tipo-capacitacion').onclick = () => window.cargarVistaTipo('Capacitación');
-
 document.getElementById('btn-ver-evaluaciones').onclick = () => {
     // Solo abrimos el panel flotante, sin ocultar el dashboard de fondo
     if(window.cargarVistaEvaluaciones) window.cargarVistaEvaluaciones();
-};
-
-document.getElementById('btn-ver-stats').onclick = () => {
-    // Asegurarnos de que el contenedor de datos no tenga la clase 'hidden'
-    const globalStats = document.getElementById('global-stats');
-    if (globalStats) globalStats.classList.remove('hidden');
-    
-    // Mostramos la ventana flotante
-    document.getElementById('modal-stats-difusion').style.display = 'flex';
-    
-    // Ejecutamos el cálculo de datos
-    if(window.calcularAvanceGlobal) window.calcularAvanceGlobal(false);
 };
 
 // CÓDIGO NUEVO:
@@ -191,11 +91,10 @@ document.getElementById('btn-ver-pendientes-init').onclick = () => {
 // se inyectaba al abrir la hoja de administración, el `.onclick` sobre null
 // reventaba aquí y se llevaba por delante todo lo que este archivo declara
 // después —el modo administrador, el cierre de sesión, el respaldo—.
-window.abrirNuevoRegistro = () => {
+window.abrirNuevoCurso = () => {
     if(!window.checkAdmin()) return;
     window.cerrarPanelAdmin();
     window.idEditando=null;
-    window.existingGallery=[];
     if(window.abrirModal) window.abrirModal();
 };
 

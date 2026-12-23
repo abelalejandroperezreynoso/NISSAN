@@ -11,7 +11,6 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // --- VARIABLES GLOBALES DEL SISTEMA ---
 window.PASSWORD_ADMIN = "ensamble";
-window.TAMANO_PAGINA = 5;
 
 // --- VERSIÓN DE LA APLICACIÓN ---
 // Se sube a mano en cada cambio que tenga que llegar a los teléfonos, y tiene
@@ -20,7 +19,7 @@ window.TAMANO_PAGINA = 5;
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-23-1';
+window.VERSION_APP = '2026-12-23-2';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -95,17 +94,11 @@ window.textoBoton = (btn, nuevoTexto) => {
 };
 
 // =========================================================
-// --- QUIÉN DEBE FIRMAR UN REGISTRO ---
+// --- LAS BAJAS, LAS FECHAS Y LOS PUESTOS EXENTOS ---
 // =========================================================
-// Firma todo empleado activo dado de alta en o antes de la fecha del registro,
-// salvo los puestos exentos. Las capacitaciones no se firman y quedan fuera de
-// cualquier conteo de avance.
-//
-// La regla vivía copiada en los badges del panel (2b-core-dashboard.js), en los
-// incidentes (3-incidentes.js), en los pendientes (7-pendientes.js) y en las
-// estadísticas (9-estadisticas.js), y se había separado: la tarjeta del
-// incidente no descontaba a los puestos exentos y ninguna miraba las bajas.
-// Ahora las cuatro llaman aquí para que den el mismo número.
+// Vienen de las firmas del sistema viejo de incidentes, que se retiró. Los
+// puestos exentos de firmar los mira hoy «Elige a tu jefe inmediato»: son la
+// punta de la cadena de mando.
 
 window.PUESTOS_EXENTOS_DE_FIRMAR = ["JR. MANAGER", "SR MANAGER", "JR MANAGER", "SR. MANAGER"];
 
@@ -138,13 +131,6 @@ window.fechaDeAltaEmpleado = (emp) => {
     const alta = (emp && emp.date) ? new Date(emp.date) : new Date(0);
     alta.setHours(0, 0, 0, 0);
     return alta;
-};
-
-window.leTocaFirmar = (emp, fechaRegistro) => {
-    if (!emp || !fechaRegistro) return false;
-    if (!window.empleadoActivo(emp)) return false;
-    if (window.esPuestoExentoDeFirmar(emp.puesto)) return false;
-    return window.fechaDeAltaEmpleado(emp) <= fechaRegistro;
 };
 
 // =========================================================
@@ -255,7 +241,7 @@ window.esCandidataDeEncuesta = (ev, empleado, tieneEquipo) => {
 };
 
 // Un incidente se firma de enterado cuando pasa: a quien se dio de alta en la
-// plataforma después no se le pide. Es la regla de `leTocaFirmar` del sistema
+// plataforma después no se le pide. Es la regla de firmas del sistema
 // viejo, que se perdió al pasar los incidentes a encuestas. Se mira por la
 // clasificación —toda la que empiece por «Incidente»— y con la fecha del
 // evento (`fechaDeEncuesta`: la del título, y sin ella desde cuándo aplica).
@@ -1509,6 +1495,7 @@ window.cargarEncuestasQuePuntuan = (recargar = false) => {
                 // de texto que sí se califica.
                 const { data, error } = await sb.from('evaluation_questions')
                     .select('evaluation_id, question_type')
+                    .order('id')
                     .range(pagina * 1000, pagina * 1000 + 999);
                 if (error || !data) return null;
 
@@ -4510,7 +4497,6 @@ window.eliminarEmpleadoConHistorial = async (emp, avisar) => {
 // --- ESTADO DE LA APLICACIÓN ---
 window.paginaActual = 0;
 window.idEditando = null;
-window.idFirmando = null;
 window.modoAdminActivo = false;
 window.mostrandoPendientes = false;
 
@@ -4518,7 +4504,6 @@ window.mostrandoPendientes = false;
 window.todosLosEmpleadosData = [];
 window.empleadosLoginCache = [];
 window.incidentCache = {};
-window.currentDetailId = null;
 
 // --- MAPAS DE AYUDA (Relación ID -> Nombre/Depto) ---
 window.employeeNameMap = {};
@@ -4527,7 +4512,6 @@ window.employeeSupMap = {};
 
 // --- VARIABLES PARA ARCHIVOS TEMPORALES ---
 window.filesToUpload = [];
-window.existingGallery = [];
 
 // --- VARIABLES PARA ESTADÍSTICAS ---
 window.statsTree = null;

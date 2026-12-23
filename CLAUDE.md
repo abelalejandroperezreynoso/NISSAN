@@ -32,9 +32,9 @@ Los mensajes de commit van en español.
 | `1-config.js` | Credenciales y cliente Supabase (`sb`), constantes globales |
 | `2a-core-nav.js` | Navegación y sesión |
 | `2b-core-dashboard.js` | Dashboard principal |
-| `3-incidentes.js` | Incidentes |
+| `3-incidentes.js` | Cursos —lo que queda del sistema viejo de registros—, eliminar y migrar un registro, y el visor de imágenes |
 | `4-evaluaciones-*.js` | Evaluaciones (base, admin, estadísticas) |
-| `6-calendario.js`, `7-pendientes.js`, `9-estadisticas.js` | Calendario, pendientes, estadísticas |
+| `6-calendario.js`, `7-pendientes.js` | Calendario y pendientes |
 | `10-refacciones.js` | Solo inyecta el botón; la pantalla vive aparte |
 | `12-almacenamiento.js` | Consumo de Supabase: archivos por bucket y peso de la base |
 | `13-gestion.js` | Gestionar información: personal, departamentos, puestos, encargos, áreas, plantas y líneas, y la cadena de mando |
@@ -672,7 +672,7 @@ Las reglas para usarlo:
     marcado no dejaba sin manejador a ese botón: reventaba ahí y se llevaba
     por delante las seis funciones que el archivo declara después —el modo
     administrador, `checkAdmin`, el cierre de sesión—. Hoy la acción es
-    `window.abrirNuevoRegistro()` y el enganche por id no existe; igual con
+    `window.abrirNuevoCurso()` y el enganche por id no existe; igual con
     `btn-nueva-eval`, que era `window.abrirNuevaEvaluacion()`.
   - El z-index de `#modal-admin` (1700) sigue por debajo del de las hojas que
     abre, pero ya sólo como red de seguridad: el que las separa es el
@@ -1701,7 +1701,7 @@ Las reglas para usarlo:
 
 - **Un incidente no se le pide a quien se dio de alta después**
   (`window.esAnteriorASuAlta(ev, quien)`, en `1-config.js`): es la regla de
-  `leTocaFirmar`, que se había perdido al pasar los incidentes a encuestas, y
+  firmas del sistema viejo, que se había perdido al pasar los incidentes a encuestas, y
   al migrar los de 2025 le cargó hasta 81 pendientes a gente recién entrada.
   Alcanza a toda clasificación que empiece por «Incidente», compara el alta en
   la plataforma con `fechaDeEncuesta` y no toca a quien esté nombrado a mano en
@@ -1733,34 +1733,37 @@ Las reglas para usarlo:
   los valores también (`valorLegible`: «Sí», la frecuencia, el tipo de
   pregunta). Toda herramienta nueva que escriba pasa por ahí, con sus `campos`.
 
-- **Quién debe firmar un registro.** No hay tabla que lo diga: la regla la
-  sostiene el código, y desde que se separó en cuatro copias vive en un solo
-  sitio, `1-config.js`. Le toca firmar a todo empleado **activo** dado de alta
-  **en o antes** de la fecha del registro, salvo los puestos exentos
-  (`JR. MANAGER`, `SR MANAGER`, con y sin punto). Las capacitaciones no se
-  firman y quedan fuera de cualquier conteo de avance.
+- **El sistema viejo de incidentes, difusiones y juntas ya no existe.** Hoy son
+  encuestas de firma, así que en diciembre de 2026 se quitaron sus botones
+  («Incidentes», «Difusiones», «Stats Difusión»), la hoja de firmar de enterado,
+  el módulo `9-estadisticas.js`, la regla `leTocaFirmar` y las firmas pendientes
+  del badge, de «Mis Pendientes», de la hoja de una persona y de los resúmenes
+  del asistente. **De la tabla `incidents` quedan sus capacitaciones**, que en la
+  pantalla son **«Cursos»** (`window.abrirCursos`, `cargarIncidentes`,
+  `abrirDetalleCurso`): título, fecha e imágenes, sin firmas; el administrador
+  crea (`abrirNuevoCurso`), edita y borra. Si un día se pasan a encuestas, se va
+  también eso y la tabla.
 
-  ```js
-  window.leTocaFirmar(emp, window.fechaDeRegistro(inc.date))
-  ```
+  Lo que no se puede quitar con ello: **el visor de imágenes** vive en
+  `3-incidentes.js` y lo usan las encuestas; **el bucket `signatures`** guarda
+  las firmas de los incidentes migrados; y las funciones de la base
+  (`incidentes_sin_firmar`, `get_pending_incidents`) las llama todavía un
+  teléfono con el JavaScript viejo. **No es la clasificación «Incidentes» de las
+  encuestas**, que sigue viva.
 
-  Lo usan `2b-core-dashboard.js` (badges de pendientes), `3-incidentes.js`
-  (avance de la tarjeta y lista de quién falta), `7-pendientes.js` y
-  `9-estadisticas.js`. **Ninguna pantalla vuelve a escribir la lista de puestos
-  exentos ni la comparación de fechas**: si hace falta cambiar la regla, se
-  cambia el helper y cambian las cuatro a la vez. Cuando sólo se necesita una
-  mitad están `window.esPuestoExentoDeFirmar(puesto)` y
-  `window.empleadoActivo(emp)`, que acepta tanto `isActive` (cachés del
-  navegador) como `is_active` (la base) y ante la duda da por activo.
+  Al editar un curso, **«Guardar» espera a que lleguen sus imágenes**: guardar
+  reescribe la galería entera, y hacerlo antes la dejaría vacía.
 
-  Ojo con la fecha, que llega como `'YYYY-MM-DD'`: `window.fechaDeRegistro` la
-  arma a mano porque `new Date('2026-01-31')` se lee en UTC y la zona horaria
-  la corre un día hacia atrás.
+- **Las bajas y las fechas se preguntan con un ayudante.**
+  `window.empleadoActivo(emp)` acepta tanto `isActive` (cachés del navegador)
+  como `is_active` (la base) y ante la duda da por activo;
+  `window.esPuestoExentoDeFirmar(puesto)` (`JR. MANAGER`, `SR MANAGER`) dice hoy
+  a quién no se le pide elegir jefe; y `window.fechaDeRegistro` arma a mano un
+  `'YYYY-MM-DD'`, porque `new Date('2026-01-31')` se lee en UTC y la zona horaria
+  lo corre un día hacia atrás.
 
   Un empleado dado de baja no cuenta **en ningún lado**: ni como pendiente
-  suyo, ni en el denominador del avance de un registro anterior a su baja —que
-  si no, se quedaba clavado por debajo del 100% para siempre—, ni como encuesta
-  atrasada de su jefe. La baja no cierra la sesión que ya estaba abierta, así
+  suyo ni como encuesta atrasada de su jefe. La baja no cierra la sesión que ya estaba abierta, así
   que las pantallas que deciden sobre el usuario actual miran su ficha en
   `window.todosLosEmpleadosData` y no en `usuarioLogueado`, que no trae el
   campo.
@@ -6385,9 +6388,6 @@ Las reglas para usarlo:
   columna que en un teléfono anda a 233px. Es lo mismo que ya se hizo en la
   pantalla de una encuesta.
 
-  Los emojis que quedan en `7-pendientes.js` no son de esta hoja: son de la de
-  **detalle de un registro** (`abrirDetalleIndependiente`), que es otra pantalla.
-
 - **Un pendiente de encuesta enseña la primera página de su material.** «Incidente»
   no dice cuál: el material sí, y es además lo que hay que mirar **antes** de
   contestarla. Es la misma idea que la portada de la hoja de una encuesta,
@@ -6519,33 +6519,6 @@ Las reglas para usarlo:
   **Sólo se comparte lo que va de camino, no el resultado**: quien llama
   después de que termine vuelve a consultar, que es lo que necesitan las
   pantallas que rehacen la plantilla tras escribir.
-
-  **Y las firmas que faltan las cuenta la base.** Aun calculando a cada persona
-  una sola vez, el badge se traía de cada una la lista entera de lo que había
-  firmado —unos trescientos ids— para restarla en el navegador. Hoy pregunta
-  sólo por lo que falta, a la función `incidentes_sin_firmar`
-  (`sql/incidentes-sin-firmar.sql`, también en `supabase/migrations/`), de
-  veinte personas en veinte y con los tramos a la vez:
-
-  ```js
-  await window.incidentesSinFirmar(ids)   // Map { idEmpleado: [tipo, …] }, o null
-  ```
-
-  - **La regla de quién firma sigue aquí** (`leTocaFirmar`): las bajas y los
-    puestos exentos no se le preguntan a la base, y la fecha de alta la manda el
-    cliente (`fechaDeAltaEmpleado` pasada por `diaLocal`), que es la medianoche
-    local con la que compara el resto de la aplicación. Quien no está en la
-    plantilla de memoria se pregunta igual, desde el principio, que es lo que
-    hacía la cuenta de antes.
-  - **`null` es «cuéntalo como antes»**: sin la función, sin red o con un tramo
-    que llegó a las mil filas de PostgREST —que cortaría la lista en silencio—.
-  - **Los `materialized` de la función hacen falta**: con un `not exists` el
-    plan tardaba 3 s para un equipo de once; así, 20 ms.
-
-  Se comparó persona por persona contra la cuenta de antes —71, las 33 que hoy
-  tienen algo sin firmar entre ellas— y no discrepó ninguna. Medido sobre la
-  base real, el panel de ese jefe pasó de 515 a **181 KB** por carga, y el de un
-  operador de 104 a 80.
 
 - **Las estadísticas se descargan una vez por pantalla.** La hoja se traía
   cada vez que se abría **todas las respuestas de la historia** —siete páginas,
@@ -6707,21 +6680,19 @@ Las reglas para usarlo:
     comparten las seis tarjetas, así que esta rama decide con
     `tipoAviso === 'nunca'` si la deja pasar; buscar «Nunca contestada» dentro
     del HTML la ataría a cómo esté escrita esa etiqueta.
-- **Las estadísticas tienen dos desgloses y dos orígenes.** Por
-  departamentos, los conteos vienen del reporte `obtener_estadisticas_empleados`,
-  que suma todos los registros del filtro en la base. Por registro, en cambio,
-  se traen los incidentes con sus firmas incrustadas
-  (`incidents … incident_signatures(employee_id)`, de 25 en 25) y el avance se
-  calcula en el navegador, así que bajar a departamento → supervisor →
-  colaborador no cuesta ninguna consulta más. Como uno lo calcula la base y el
-  otro el navegador, sus totales pueden discrepar un poco si la función SQL
-  no aplica exactamente la regla de arriba.
+- **Lo que se lee por páginas lleva un desempate por `id`.** Las firmas migradas
+  comparten `submitted_at` —de 41 537 respuestas sólo 22 389 fechas distintas— y
+  ordenando sólo por la fecha PostgREST repite unas entre páginas y pierde otras:
+  las estadísticas daban otra cifra en cada descarga. Todo `.range()` en bucle va
+  con `.order('id')` detrás.
 
-  Lo que salva la parte de los exentos y las bajas es que el reporte devuelve
-  **una fila por empleado**: el navegador la cruza con
-  `window.todosLosEmpleadosData` y descarta la fila entera, así que descontar a
-  alguien no necesita tocar la función SQL. Lo que sí puede discrepar es la
-  fecha de alta, que la aplica la base por su cuenta.
+  **Y el tope de la tarjeta del administrador se vigila.**
+  `MAX_PAGINAS_RESPUESTAS` (90 000 filas) se quedó corto dos veces: con 12 000 la
+  tarjeta decía 27% de participación donde iba al 99%, y se quedaba sin gráfica
+  ni presentación. Una encuesta de «única vez» arrastra la consulta hasta su
+  primera respuesta, así que migrar o cargar mucho de golpe lo llena. Las páginas
+  van de seis en seis, y `ultimaDeCadaUnoEnPeriodo` reparte la lista por encuesta
+  una sola vez (`respuestasDeUnaEncuesta`).
 - **El orden de las preguntas es el del documento.** `guardarNuevaEvaluacion`
   recorre los `.pregunta-wrapper` en el orden en que están y escribe su
   posición en `order_index`, así que reordenar es literalmente moverlos de
@@ -9065,7 +9036,7 @@ Las reglas para usarlo:
     que ya contestó y no lo que le falta: de alguien con nueve semanas sin
     contestar se leía «100, 100, 100». Hoy usa las reglas del panel de esa
     persona (`filasDeEncuestasDeEmpleado`, `seExigeLaEncuesta`,
-    `incidentes_sin_firmar`, `leTocaRevisar`…), así que no puede discrepar de
+    `leTocaRevisar`…), así que no puede discrepar de
     él; las opcionales van aparte porque el badge no las cuenta. **El mensaje lo
     arma el código** (`window.mensajeParaPersona`), con el formato de
     WhatsApp, y el modelo lo copia tal cual. **Va corto, a petición del
