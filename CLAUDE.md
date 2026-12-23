@@ -8115,7 +8115,7 @@ Las reglas para usarlo:
   iba la plantilla sin bajar a certificación o a estadísticas.
 
   ```js
-  window.MAX_PAGINAS_RESPUESTAS            // 12, o sea 12000 filas (fueron 6 hasta octubre de 2026)
+  window.MAX_PAGINAS_RESPUESTAS            // 90, o sea 90000 filas (fueron 6 y 12)
   await window.respuestasDelPeriodoDeTodos(encuestas, ahora, frecuencia)  // { respuestas, tope }
   window.resumenDeEncuestaAdmin(ev, respuestas, ahora)
   // → { contestaron, calificadas, padron, suma, promedio, promedioContestadas }
