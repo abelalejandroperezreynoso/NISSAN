@@ -8637,6 +8637,8 @@ Las reglas para usarlo:
     nada; con «Reducir movimiento» no hay viaje. Por eso esta hoja no lleva la
     entrada de las demás (`animation: none`). A la tapa no se le pone `opacity`:
     dejaría de girar en tres dimensiones; se le pone a sus dos caras.
+  - **Las carpetas y las hojas van apiladas**, una encima de otra: el renglón de la
+    rejilla mide sólo lo que asoma, y todo lo que hay que leer va en esa franja.
   - **El lomo va a la izquierda y la pestaña a la derecha**, con el nombre de
     arriba abajo, como en una carpeta de verdad puesta de pie. El nombre va
     además en la tapa, que es donde se lee sin girar la cabeza.

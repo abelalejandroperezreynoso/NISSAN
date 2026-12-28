@@ -58,6 +58,15 @@
 
     // ---------- La carpeta abierta ----------
     let temas = new Map();
+    // El nombre en la pestaña, partido en dos renglones si es largo: se parte a
+    // mano porque Safari no mide bien un texto vertical que se envuelve solo.
+    const etiquetaDe = (nombre) => {
+        const p = String(nombre).split(' ');
+        if (nombre.length < 14 || p.length < 2) return `<span>${esc(nombre)}</span>`;
+        const cortes = p.slice(1).map((_, i) => [p.slice(0, i + 1).join(' '), p.slice(i + 1).join(' ')]);
+        const [a, b] = cortes.sort((x, y) => Math.max(x[0].length, x[1].length) - Math.max(y[0].length, y[1].length))[0];
+        return `<span class="en-dos">${esc(a)} <br>${esc(b)}</span>`;
+    };
     const frenteDeTema = (g) => `<b>${esc(g.nombre)}</b>
         <span>${g.hojas.length} ${g.hojas.length === 1 ? 'documento' : 'documentos'}</span>
         <span>${esc(dia(docs[g.hojas[0]].r.submitted_at))}</span>`;
@@ -78,14 +87,15 @@
         el('hojas-carpeta').className = `hojas-carpeta ${cerradas ? 'son-temas' : abierta ? 'esta-abierta' : ''}`;
         el('btn-volver-carpeta').hidden = !abierta;
         el('separadores-carpeta').innerHTML = abierta
-            ? `<span class="carpeta-tema-pestana"><span>${esc(grupos.get(separador).nombre)}</span></span>` : '';
+            ? `<span class="carpeta-tema-pestana">${etiquetaDe(grupos.get(separador).nombre)}</span>` : '';
 
-        // Las carpetas de los temas, de pie y con su pestaña.
+        // Las carpetas de los temas, apiladas: de cada una se ve la franja de
+        // arriba y su pestaña. Las hojas, igual.
         if (cerradas) {
             el('hojas-carpeta').innerHTML = lista.map(g => `
             <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}">
                 <span class="carpeta-tema-cuerpo">
-                    <span class="carpeta-tema-pestana"><span>${esc(g.nombre)}</span></span>
+                    <span class="carpeta-tema-pestana">${etiquetaDe(g.nombre)}</span>
                     <span class="carpeta-tema-fondo" aria-hidden="true"><span></span></span>
                     <span class="carpeta-tema-frente">${frenteDeTema(g)}</span>
                 </span>
@@ -103,10 +113,9 @@
             const { r, ev } = docs[i];
             return `
             <button type="button" class="carpeta-hoja" data-hoja="${i}">
-                <span class="carpeta-hoja-clase">${esc(ev.category || 'General')}</span>
+                <span class="carpeta-hoja-pie"><span>${busca ? `${esc(ev.category || 'General')} · ` : ''}${esc(dia(r.submitted_at))}</span><b>${esc(estadoDe(r))}</b></span>
                 <span class="carpeta-hoja-titulo">${esc(ev.title)}</span>
                 <span class="carpeta-hoja-renglones" aria-hidden="true"></span>
-                <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(estadoDe(r))}</b></span>
             </button>`;
         }).join('') : `<div class="persona-vacio carpeta-vacia">${busca ? 'Ninguna hoja con esas palabras.' : 'Todavía no tienes documentos. Aquí se guarda cada encuesta que contestas y cada firma que das.'}</div>`;
     };
@@ -133,7 +142,7 @@
         nodo.className = `carpeta-vuelo ${clase || ''}`;
         nodo.setAttribute('aria-hidden', 'true');
         nodo.innerHTML = `<div class="vuelo-carpeta">
-            <span class="carpeta-tema-pestana">${nombre ? `<span>${esc(nombre)}</span>` : ''}</span>
+            <span class="carpeta-tema-pestana">${nombre ? etiquetaDe(nombre) : ''}</span>
             <span class="vuelo-fondo"></span><span class="vuelo-papel"></span>
             <span class="vuelo-tapa"><span class="vuelo-cara">${frente}</span><span class="vuelo-cara vuelo-cara--dentro"></span></span></div>`;
         document.body.appendChild(nodo);

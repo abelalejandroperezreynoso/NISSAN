@@ -7980,14 +7980,17 @@ a.fila-ios { text-decoration: none; color: inherit; }
     appearance: none;
 }
 /* No ocupa sitio: sólo cuelga la pestaña al borde derecho de la abierta. */
-#separadores-carpeta { flex-shrink: 0; position: relative; height: 0; margin-right: 34px; }
-#separadores-carpeta .carpeta-tema-pestana { max-height: none; }
-/* Una carpeta por tema, de pie y de dos en dos. */
+#separadores-carpeta { flex-shrink: 0; position: relative; height: 0; margin-right: 46px; }
+/* Una carpeta por tema, de pie y una encima de otra. */
 .carpeta-tema {
+    position: relative;
+    /* Sin esto la tapa de una se mete entre las piezas de la siguiente. */
+    isolation: isolate;
+    align-self: start;
     display: block;
     min-width: 0;
     /* El sitio de la pestaña, que sale por la derecha */
-    padding: 0 26px 0 0;
+    padding: 0 38px 0 0;
     border: none;
     background: none;
     font: inherit;
@@ -7996,17 +7999,15 @@ a.fila-ios { text-decoration: none; color: inherit; }
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.18s;
 }
-.carpeta-tema:active { transform: scale(0.97); }
+.carpeta-tema:active { transform: translateY(-6px); }
 .carpeta-tema-cuerpo { position: relative; display: block; width: 100%; aspect-ratio: 9 / 11.75; }
 /* La pestaña va en el lado contrario al lomo, con el nombre de arriba abajo. */
 .carpeta-tema-pestana {
     position: absolute;
     left: calc(100% - 1px);
-    top: 7px;
+    top: 5px;
     display: flex;
     box-sizing: border-box;
-    width: 27px;
-    max-height: calc(100% - 14px);
     padding: 4px 4px 4px 1px;
     border-radius: 0 8px 8px 0;
     background: #e9c880;
@@ -8020,18 +8021,21 @@ a.fila-ios { text-decoration: none; color: inherit; }
     -webkit-writing-mode: vertical-rl;
     box-sizing: border-box;
     width: 22px;
-    min-height: 0;
-    padding: 5px 0;
+    min-height: 34px;
+    max-height: 86px;
+    padding: 3px 0;
     border-right: 3px solid #c0392b;
     border-radius: 2px;
     background: #fffdf6;
     box-shadow: 0 1px 1.5px rgba(90, 60, 0, 0.35);
     font-size: 0.7rem;
     line-height: 19px;
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.carpeta-tema-pestana > .en-dos { width: 33px; line-height: 15px; font-size: 0.65rem; letter-spacing: -0.03em; }
 .carpeta-tema-fondo {
     position: absolute;
     inset: 0;
@@ -8052,46 +8056,42 @@ a.fila-ios { text-decoration: none; color: inherit; }
     inset: 0 8px 0 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
+    gap: 2px;
     box-sizing: border-box;
-    padding: 0 8px 0 20px;
+    padding: 18px 12px 0 28px;
     border-radius: 3px 5px 5px 3px;
     background: url(iconos/cartulina.png), linear-gradient(#f5dda3, #edca80);
     background-size: 64px, auto;
     box-shadow: 1px 0 3px rgba(90, 60, 0, 0.22);
     color: #5b420f;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 500;
-    text-align: center;
 }
-.carpeta-tema-frente b { margin-bottom: 4px; color: #3b2904; font-size: 0.92rem; line-height: 1.2; overflow-wrap: anywhere; }
+.carpeta-tema-frente b { margin-bottom: 2px; color: #3b2904; font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
 .hojas-carpeta {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr));
-    /* Sin esto las filas encogen hasta caber y las hojas se enciman. */
-    grid-auto-rows: max-content;
+    grid-template-columns: minmax(0, 1fr);
+    /* Apiladas: cada renglón mide lo que asoma de una hoja, y la hoja entera
+       se sale por debajo, tapada por la siguiente. */
+    grid-auto-rows: 82px;
     align-content: start;
-    gap: 16px;
-    padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+    padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
 }
-.hojas-carpeta.son-temas { padding: 6px 10px calc(24px + env(safe-area-inset-bottom)) 14px; gap: 20px 12px; }
+.hojas-carpeta.son-temas { grid-auto-rows: 98px; padding: 6px 8px calc(24px + env(safe-area-inset-bottom)) 14px; }
+/* La de encima de todas se ve entera, y necesita su sitio. */
+.hojas-carpeta > :last-child:not(.carpeta-vacia) { grid-row: span 5; }
 /* La carpeta de un tema, abierta: su cartulina con las hojas encima. */
 .hojas-carpeta.esta-abierta {
     /* A la derecha, el sitio de la pestaña */
-    margin: 0 34px 0 10px;
+    margin: 0 46px 0 10px;
     padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
-    grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
-    gap: 14px 12px;
     border-radius: 3px 9px 0 0;
     background: #e9c880;
 }
-.esta-abierta .carpeta-hoja { padding: 12px 10px 10px; }
-.carpeta-hoja-pie span { white-space: nowrap; }
+.carpeta-hoja-pie span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* La copia que viaja al abrir y cerrar una carpeta */
 .carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }
 .vuelo-carpeta { position: absolute; perspective: 1500px; perspective-origin: 50% 45%; }
@@ -8128,43 +8128,38 @@ a.fila-ios { text-decoration: none; color: inherit; }
 .sin-fondo .vuelo-fondo, .sin-fondo .vuelo-papel, .sin-fondo .carpeta-tema-pestana { visibility: hidden; }
 .carpeta-pila { position: absolute; box-sizing: border-box; overflow: hidden; }
 .carpeta-vacia { grid-column: 1 / -1; color: #6b4e14; }
-/* Una hoja carta en pequeño */
+/* Una hoja carta en pequeño, puesta a mano sobre la pila: ninguna cae derecha. */
+.carpeta-hoja:nth-child(3n) { transform: rotate(0.5deg); }
+.carpeta-hoja:nth-child(3n + 1) { transform: rotate(-0.35deg); }
+.carpeta-hoja:nth-child(5n + 2) { transform: translateX(2px) rotate(0.2deg); }
 .carpeta-hoja {
+    align-self: start;
+    position: relative;
     aspect-ratio: 8.5 / 11;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    padding: 13px 12px 10px;
+    padding: 10px 14px;
     border: none;
     border-radius: 2px;
     background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 12px rgba(90, 60, 0, 0.14);
+    box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.35), 0 -2px 7px rgba(90, 60, 0, 0.16);
     color: #1c1c1e;
     font: inherit;
     text-align: left;
     cursor: pointer;
     overflow: hidden;
 }
-.carpeta-hoja:active, .carpeta-hoja.esta-abriendo { opacity: 0.55; }
-.carpeta-hoja-clase {
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: #6e6e73;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+.carpeta-hoja:active, .carpeta-hoja.esta-abriendo { background: #ececf0; }
 .carpeta-hoja-titulo {
-    margin-top: 5px;
-    font-size: 0.86rem;
+    margin-top: 3px;
+    font-size: 0.9rem;
     font-weight: 700;
     line-height: 1.22;
     overflow-wrap: break-word;
     flex-shrink: 0;
     display: -webkit-box;
-    -webkit-line-clamp: 5;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -8180,8 +8175,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
 .carpeta-hoja-pie {
     display: flex;
     justify-content: space-between;
-    gap: 6px;
-    font-size: 0.7rem;
+    gap: 10px;
+    font-size: 0.75rem;
     color: #6e6e73;
 }
 .carpeta-hoja-pie b { color: #1c1c1e; white-space: nowrap; }
