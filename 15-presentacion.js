@@ -88,7 +88,7 @@ window.textoDelPeriodo = (s) => window.corteDePresentacion().texto(s) + (s.actua
 // llegado al tope de respuestas, que es cuando la historia está entera.
 window.hayPresentacion = () => !!window.tarjetaDeEncuestasEsAdmin
     && (window.filasDeLaTarjeta || []).length > 0
-    && (window.periodosDeLaTarjeta || []).length > 0;
+    && !window.topeDeLaTarjeta;
 
 // El botón del final de la tarjeta. Sin tarjeta de administrador, nada.
 window.botonDePresentacion = () => {

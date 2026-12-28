@@ -1708,29 +1708,12 @@ window.dibujarTarjetaDeEncuestas = (cont, filas, respuestas, esAdmin, topeRespue
         if (esAdmin) filas.forEach(f => {
             window.padronesDeLaTarjeta[f.ev.id] = window.padronDeLaEncuesta(f.ev);
         });
-        // La misma pregunta con otro ritmo y otra cantidad de periodos: la
-        // mensual es la línea, la semanal son los puntos pequeños.
-        const historialConRitmo = (frecuencia, cuantos) => esAdmin
-            ? window.historialDeRevision({ filas }, respuestas,
-                { sobrePadron: true, frecuencia, cuantos, porClasificacion: true,
-                  padrones: window.padronesDeLaTarjeta })
-            : window.historialDeClasificacion({ filas }, cuantos,
-                respuestas, { frecuencia, porClasificacion: true });
-        window.periodosDeLaTarjeta = topeRespuestas ? []
-            : historialConRitmo(window.RITMO_GRAFICA_EMPRESA, window.PERIODOS_EN_LA_GRAFICA);
-        const semanalesDeLaTarjeta = topeRespuestas ? []
-            : window.puntosSemanales(window.periodosDeLaTarjeta, historialConRitmo);
+        // **La gráfica no se calcula aquí, sino al pedirla** (`alternarGraficaDeLaTarjeta`):
+        // son seis meses y unas veintisiete semanas de cuentas, que administrando
+        // pasan del segundo con la pantalla parada, por algo que se mira de vez
+        // en cuando.
+        window.periodosDeLaTarjeta = [];
         window.referenciaElegidaTarjeta = null;
-
-        // **Elegir un periodo vale en las dos tarjetas.** Fue cosa del
-        // administrador mientras `verPeriodoDeLaTarjeta` sólo sabía resumir con
-        // `resumenDeEncuestaAdmin`; en la de quien contesta no basta con
-        // reescribir el puntaje, porque el estado de cada renglón lo decide
-        // `esEvaluacionPendiente` y con la fecha de hoy el renglón diría dos
-        // periodos a la vez. Desde que esa regla acepta la fecha del periodo, la
-        // lista entera habla del punto que se tocó.
-        const graficaHtml = window.graficaDeLinea(
-            window.periodosDeLaTarjeta, 'window.verPeriodoDeLaTarjeta', semanalesDeLaTarjeta);
 
         // Sin título: lo que la tarjeta es se ve —las clasificaciones— y el
         // renglón del resumen dice más en el mismo sitio.
@@ -1744,7 +1727,14 @@ window.dibujarTarjetaDeEncuestas = (cont, filas, respuestas, esAdmin, topeRespue
                 <div id="resumen-encuestas-tarjeta"
                      style="font-size:0.8rem; color:#475569; font-weight:600; margin-bottom:4px;"
                      title="${esAdmin ? 'Las encuestas activas de la empresa. El promedio se reparte entre toda la gente a la que le toca: quien no contestó cuenta como 0.' : ''}">${resumen}</div>
-                ${graficaHtml}
+                ${topeRespuestas ? '' : `
+                <button type="button" id="btn-grafica-tarjeta" class="tarjeta-ver-grafica" aria-expanded="false"
+                        aria-controls="grafica-encuestas-tarjeta" onclick="window.alternarGraficaDeLaTarjeta()">
+                    <span data-texto>Ver gráfica</span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div id="grafica-encuestas-tarjeta" hidden></div>`}
                 <div id="bloques-encuestas-tarjeta">${bloques}</div>
                 ${window.botonDePresentacion ? window.botonDePresentacion() : ''}
             </div>`;
@@ -1754,6 +1744,52 @@ window.dibujarTarjetaDeEncuestas = (cont, filas, respuestas, esAdmin, topeRespue
         // no depende de esto.
         console.warn('No se pudieron cargar las encuestas asignadas:', e.message);
     }
+};
+
+// La gráfica de la tarjeta, que se calcula la primera vez que se despliega: no
+// consulta nada, sale de las respuestas que ya trajo la tarjeta. Al plegarla se
+// vuelve a hoy, que sin su punto marcado la lista hablaría de otro mes sin decir
+// por qué.
+window.alternarGraficaDeLaTarjeta = () => {
+    const caja = document.getElementById('grafica-encuestas-tarjeta');
+    const btn = document.getElementById('btn-grafica-tarjeta');
+    if (!caja || !btn) return;
+    const abrir = caja.hidden;
+    caja.hidden = !abrir;
+    btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    window.textoBoton(btn, abrir ? 'Ocultar gráfica' : 'Ver gráfica');
+
+    if (!abrir) {
+        if (window.referenciaElegidaTarjeta) {
+            window.verPeriodoDeLaTarjeta(null);
+            caja.innerHTML = '';
+        }
+        return;
+    }
+    if (caja.innerHTML) return;
+
+    // Administrando son un segundo o más de cuentas: se deja pintar el aviso
+    // antes de empezar.
+    caja.innerHTML = '<div class="tarjeta-grafica-aviso">Calculando…</div>';
+    setTimeout(() => {
+        if (!caja.isConnected) return;
+        const filas = window.filasDeLaTarjeta || [];
+        const respuestas = window.respuestasAsignadas || [];
+        // La misma pregunta con otro ritmo y otra cantidad de periodos: la
+        // mensual es la línea, la semanal son los puntos pequeños.
+        const historialConRitmo = (frecuencia, cuantos) => window.tarjetaDeEncuestasEsAdmin
+            ? window.historialDeRevision({ filas }, respuestas,
+                { sobrePadron: true, frecuencia, cuantos, porClasificacion: true,
+                  padrones: window.padronesDeLaTarjeta })
+            : window.historialDeClasificacion({ filas }, cuantos,
+                respuestas, { frecuencia, porClasificacion: true });
+        window.periodosDeLaTarjeta = historialConRitmo(window.RITMO_GRAFICA_EMPRESA, window.PERIODOS_EN_LA_GRAFICA);
+        // **Elegir un periodo vale en las dos tarjetas**: el estado de cada
+        // renglón lo decide `esEvaluacionPendiente` con la fecha del punto.
+        caja.innerHTML = window.graficaDeLinea(window.periodosDeLaTarjeta, 'window.verPeriodoDeLaTarjeta',
+                window.puntosSemanales(window.periodosDeLaTarjeta, historialConRitmo))
+            || '<div class="tarjeta-grafica-aviso">Todavía no hay resultados de dos meses para compararlos.</div>';
+    }, 30);
 };
 
 // Rehace la tarjeta del panel con lo que hay ahora en la base.

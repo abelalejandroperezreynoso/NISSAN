@@ -6553,6 +6553,14 @@ Las reglas para usarlo:
   nombre. Por lo mismo, **el radar no se pide hasta desplegar la tarjeta**
   (`radarPendienteDe`), y la plantilla se baja una sola vez.
 
+- **La gráfica de la tarjeta de encuestas se calcula al pedirla**, con «Ver
+  gráfica» (`alternarGraficaDeLaTarjeta`), y nace plegada en los dos modos.
+  Administrando eran más de un segundo de cuentas en cada carga. No consulta
+  nada; `periodosDeLaTarjeta` está vacío hasta entonces —por eso
+  `hayPresentacion` mira el tope y no los periodos— y plegarla vuelve a hoy. Lo
+  que sigue costando ahí es la descarga, cerca de 1 MB, porque los porcentajes
+  de los renglones necesitan las respuestas de todos.
+
 - **Las estadísticas se descargan una vez por pantalla.** La hoja se traía
   cada vez que se abría **todas las respuestas de la historia** —siete páginas,
   casi un mega por el cable en modo administrador— aunque se acabara de cerrar.
