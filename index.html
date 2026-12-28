@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Sistema de Gestión de Seguridad</title>
     
-    <link rel="stylesheet" href="estilos.css?v=2026-12-28-25">
+    <link rel="stylesheet" href="estilos.css?v=2026-12-28-26">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -205,8 +205,9 @@
             <button id="btn-ver-pendientes-init" class="btn-main" style="margin:0; background-color:white; color:#c2410c; border:none; text-align:center; justify-content:center; display:flex; align-items:center;">
                 Ver Mis Pendientes
             </button>
-            <!-- Administrando se esconde: ahí la tarjeta va en el propio panel. -->
-            <button id="btn-ver-mis-encuestas" class="btn-main" onclick="window.abrirMisEncuestas()" style="margin:0; background-color:white; color:#7e22ce; border:none; text-align:center; justify-content:center; display:none; align-items:center;">
+            <!-- Administrando dice «Ver Encuestas de la Empresa»: lo escribe
+                 window.pintarBotonDeEncuestas. -->
+            <button id="btn-ver-mis-encuestas" class="btn-main" onclick="window.abrirMisEncuestas()" style="margin:0; background-color:white; color:#7e22ce; border:none; text-align:center; justify-content:center; display:flex; align-items:center;">
                 Ver Mis Encuestas
             </button>
             <!-- Sólo de quien tiene gente a su cargo: lo enseña window.renderizarVistaRapidaEquipo. -->
@@ -219,19 +220,6 @@
         </div>
 
         
-        <!-- Las encuestas que le tocan a esta persona y las que revisa.
-             Contestando viven en la hoja `#modal-mis-encuestas`, que se abre con
-             «Ver Mis Encuestas» y las carga entonces; administrando, aquí.
-             Las mueve window.colocarTarjetasDeEncuestas. -->
-        <div id="hueco-encuestas-inicio">
-            <div id="tarjetas-de-encuestas">
-                <!-- Lo llena window.cargarEncuestasAsignadas. -->
-                <div id="container-encuestas-asignadas" style="display:none; margin-bottom: 15px; padding: 0 5px;"></div>
-                <!-- Lo llena window.cargarEncuestasQueReviso. -->
-                <div id="container-encuestas-reviso" style="display:none; margin-bottom: 15px; padding: 0 5px;"></div>
-            </div>
-        </div>
-
        <div id="init-load-container" style="margin-top: 15px;">
     <div class="ios-grid-container">
         
@@ -1049,17 +1037,21 @@
          renglón en «encuestas asignadas»; el botón de la flecha, a la derecha,
          es otra cosa: despliega ahí mismo la lista de sus encuestas.
          El cuerpo se arma con `innerHTML` al abrirla y se vacía al cerrarla. -->
-    <!-- «Ver Mis Encuestas». Por debajo de las hojas que abre: mientras haya otra
+    <!-- «Ver Mis Encuestas» o, administrando, las de la empresa. Por debajo de las hojas que abre: mientras haya otra
          delante, el observador de 1-config.js la esconde sin cerrarla. -->
     <div id="modal-mis-encuestas" class="hoja-overlay" style="z-index:1800;">
         <div class="hoja-contenido" style="max-width:600px; overflow:hidden; padding:12px 0 0;">
             <div class="hoja-encabezado-lista">
-                <h2 class="hoja-titulo">Mis encuestas</h2>
+                <h2 id="titulo-mis-encuestas" class="hoja-titulo">Mis encuestas</h2>
                 <button onclick="document.getElementById('modal-mis-encuestas').style.display='none'"
                         class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
             </div>
             <div id="cuerpo-mis-encuestas">
                 <div id="aviso-mis-encuestas" class="persona-vacio" hidden></div>
+                <!-- Lo llena window.cargarEncuestasAsignadas. -->
+                <div id="container-encuestas-asignadas" style="display:none; margin-bottom: 15px; padding: 0 5px;"></div>
+                <!-- Lo llena window.cargarEncuestasQueReviso. -->
+                <div id="container-encuestas-reviso" style="display:none; margin-bottom: 15px; padding: 0 5px;"></div>
             </div>
         </div>
     </div>
@@ -1143,30 +1135,30 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
-    <script src="1-config.js?v=2026-12-28-25"></script>
-    <script src="2a-core-nav.js?v=2026-12-28-25"></script>
-    <script src="2b-core-dashboard.js?v=2026-12-28-25"></script>
-    <script src="3-incidentes.js?v=2026-12-28-25"></script>
-    <script src="4-evaluaciones-base.js?v=2026-12-28-25"></script>
-    <script src="4-evaluaciones-admin.js?v=2026-12-28-25"></script>
-    <script src="17-hoja-excel.js?v=2026-12-28-25"></script>
-    <script src="4b-evaluaciones-stats.js?v=2026-12-28-25"></script>
-    <script src="6-calendario.js?v=2026-12-28-25"></script>
-    <script src="7-pendientes.js?v=2026-12-28-25"></script>
+    <script src="1-config.js?v=2026-12-28-26"></script>
+    <script src="2a-core-nav.js?v=2026-12-28-26"></script>
+    <script src="2b-core-dashboard.js?v=2026-12-28-26"></script>
+    <script src="3-incidentes.js?v=2026-12-28-26"></script>
+    <script src="4-evaluaciones-base.js?v=2026-12-28-26"></script>
+    <script src="4-evaluaciones-admin.js?v=2026-12-28-26"></script>
+    <script src="17-hoja-excel.js?v=2026-12-28-26"></script>
+    <script src="4b-evaluaciones-stats.js?v=2026-12-28-26"></script>
+    <script src="6-calendario.js?v=2026-12-28-26"></script>
+    <script src="7-pendientes.js?v=2026-12-28-26"></script>
     <!-- Agrega aquí el nuevo archivo independiente -->
-    <script src="12-almacenamiento.js?v=2026-12-28-25"></script>
-    <script src="13-gestion.js?v=2026-12-28-25"></script>
-    <script src="14-vacaciones.js?v=2026-12-28-25"></script>
-    <script src="15-presentacion.js?v=2026-12-28-25"></script>
-    <script src="16-cursos.js?v=2026-12-28-25"></script>
-    <script src="18-asistente.js?v=2026-12-28-25"></script>
-    <script src="19-acceso.js?v=2026-12-28-25"></script>
-    <script src="20-hoja-reflexion.js?v=2026-12-28-25"></script>
-    <script src="21-grafica-asistente.js?v=2026-12-28-25"></script>
-    <script src="22-imagen-asistente.js?v=2026-12-28-25"></script>
-    <script src="23-resumen-grupo.js?v=2026-12-28-25"></script>
-    <script src="24-tapar-imagen.js?v=2026-12-28-25"></script>
-    <script src="10-refacciones.js?v=2026-12-28-25"></script> 
+    <script src="12-almacenamiento.js?v=2026-12-28-26"></script>
+    <script src="13-gestion.js?v=2026-12-28-26"></script>
+    <script src="14-vacaciones.js?v=2026-12-28-26"></script>
+    <script src="15-presentacion.js?v=2026-12-28-26"></script>
+    <script src="16-cursos.js?v=2026-12-28-26"></script>
+    <script src="18-asistente.js?v=2026-12-28-26"></script>
+    <script src="19-acceso.js?v=2026-12-28-26"></script>
+    <script src="20-hoja-reflexion.js?v=2026-12-28-26"></script>
+    <script src="21-grafica-asistente.js?v=2026-12-28-26"></script>
+    <script src="22-imagen-asistente.js?v=2026-12-28-26"></script>
+    <script src="23-resumen-grupo.js?v=2026-12-28-26"></script>
+    <script src="24-tapar-imagen.js?v=2026-12-28-26"></script>
+    <script src="10-refacciones.js?v=2026-12-28-26"></script> 
     <script>
         window.addEventListener('load', () => {
             if(window.iniciarApp) {

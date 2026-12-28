@@ -579,35 +579,28 @@ window.mostrarDashboard = async (user) => {
         window.calcularPendientesBatch([user.id]);
     }, 500);
 
-    window.colocarTarjetasDeEncuestas();
-    if (window.modoAdminActivo || window.misEncuestasAbiertas()) window.cargarTarjetasDeEncuestas();
+    window.pintarBotonDeEncuestas();
+    if (window.misEncuestasAbiertas()) window.cargarTarjetasDeEncuestas();
     if (window.pintarBotonVacaciones) window.pintarBotonVacaciones();
 };
 
 // ==========================================
 // «VER MIS ENCUESTAS»
 // ==========================================
-// Contestando, las dos tarjetas —las asignadas y las que se revisan— van en la
-// hoja `#modal-mis-encuestas` y **no se piden hasta abrirla**. Administrando se
-// quedan en el panel: ahí la tarjeta es la de la empresa, con su presentación.
+// Las dos tarjetas —las encuestas y las que se revisan— van en la hoja
+// `#modal-mis-encuestas` y **no se piden hasta abrirla**. Administrando es la
+// misma hoja con la tarjeta de la empresa y sus presentaciones.
 window.misEncuestasAbiertas = () => {
     const hoja = document.getElementById('modal-mis-encuestas');
     return !!hoja && hoja.style.display === 'flex';
 };
 
-// Son las mismas tarjetas en los dos sitios: se mueve el nodo, no se copia.
-window.colocarTarjetasDeEncuestas = () => {
+window.pintarBotonDeEncuestas = () => {
     const admin = !!window.modoAdminActivo;
-    const tarjetas = document.getElementById('tarjetas-de-encuestas');
-    const sitio = document.getElementById(admin ? 'hueco-encuestas-inicio' : 'cuerpo-mis-encuestas');
-    if (tarjetas && sitio && tarjetas.parentNode !== sitio) {
-        // Lo que había dentro es del otro modo.
-        Array.from(tarjetas.children).forEach(c => { c.style.display = 'none'; c.innerHTML = ''; });
-        sitio.appendChild(tarjetas);
-    }
     const btn = document.getElementById('btn-ver-mis-encuestas');
-    if (btn) btn.style.display = admin ? 'none' : 'flex';
-    if (admin && window.misEncuestasAbiertas()) document.getElementById('modal-mis-encuestas').style.display = 'none';
+    if (btn) btn.textContent = admin ? 'Ver Encuestas de la Empresa' : 'Ver Mis Encuestas';
+    const titulo = document.getElementById('titulo-mis-encuestas');
+    if (titulo) titulo.textContent = admin ? 'Encuestas de la empresa' : 'Mis encuestas';
 };
 
 window.cargarTarjetasDeEncuestas = async () => {
@@ -615,18 +608,18 @@ window.cargarTarjetasDeEncuestas = async () => {
     try { user = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null'); } catch (e) { user = null; }
     if (!user || !user.id) return;
     const aviso = document.getElementById('aviso-mis-encuestas');
-    if (aviso) { aviso.textContent = 'Cargando tus encuestas…'; aviso.hidden = false; }
+    if (aviso) { aviso.textContent = 'Cargando las encuestas…'; aviso.hidden = false; }
     await Promise.all([window.cargarEncuestasAsignadas(user.id), window.cargarEncuestasQueReviso(user.id)]);
     if (!aviso) return;
-    const hayAlguna = Array.from(document.getElementById('tarjetas-de-encuestas').children)
-        .some(c => c.style.display !== 'none');
+    const hayAlguna = ['container-encuestas-asignadas', 'container-encuestas-reviso']
+        .some(id => document.getElementById(id).style.display !== 'none');
     aviso.hidden = hayAlguna;
     aviso.textContent = 'No hay encuestas que mostrar.';
 };
 
 // Cada vez que se abre se vuelve a pedir: es lo que hay ahora.
 window.abrirMisEncuestas = () => {
-    window.colocarTarjetasDeEncuestas();
+    window.pintarBotonDeEncuestas();
     document.getElementById('modal-mis-encuestas').style.display = 'flex';
     document.getElementById('cuerpo-mis-encuestas').scrollTop = 0;
     window.cargarTarjetasDeEncuestas();
@@ -1961,8 +1954,8 @@ window.alternarGraficaDeLaTarjeta = () => {
 // una consulta del panel de detrás.
 window.refrescarTarjetaDeEncuestas = () => {
     if (!document.getElementById('container-encuestas-asignadas')) return;
-    // Contestando y con la hoja cerrada no hay nada que rehacer: se pide al abrirla.
-    if (!window.modoAdminActivo && !window.misEncuestasAbiertas()) return;
+    // Con la hoja cerrada no hay nada que rehacer: se pide al abrirla.
+    if (!window.misEncuestasAbiertas()) return;
     window.cargarTarjetasDeEncuestas();
 };
 

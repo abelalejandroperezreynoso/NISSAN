@@ -6543,18 +6543,18 @@ Las reglas para usarlo:
   después de que termine vuelve a consultar, que es lo que necesitan las
   pantallas que rehacen la plantilla tras escribir.
 
-- **Contestando, las encuestas van detrás de «Ver Mis Encuestas».** Las dos
-  tarjetas —las asignadas y «Encuestas que revisas»— ocupaban media pantalla del
-  inicio y se pedían en cada carga. Hoy viven en la hoja `#modal-mis-encuestas` y
-  se piden al abrirla. Administrando siguen en el panel, que ahí la tarjeta es la
-  de la empresa: es el mismo nodo (`#tarjetas-de-encuestas`), que
-  `colocarTarjetasDeEncuestas()` cambia de sitio según el modo.
+- **Las encuestas del inicio van detrás de «Ver Mis Encuestas»**, que
+  administrando dice «Ver Encuestas de la Empresa» (`pintarBotonDeEncuestas`).
+  Las dos tarjetas —las asignadas, o las de la empresa con sus presentaciones, y
+  «Encuestas que revisas»— ocupaban media pantalla y se pedían en cada carga. Hoy
+  viven en la hoja `#modal-mis-encuestas` y se piden cada vez que se abre: donde
+  este documento dice «la tarjeta del panel» o «del inicio», es ahí.
 
   - La hoja **no se cierra al abrir otra desde ella**: el observador de
     `1-config.js` le pone `queda-detras` mientras haya otra delante, y al cerrar
     aquélla se vuelve a la lista por donde iba.
-  - `refrescarTarjetaDeEncuestas()` no hace nada contestando con la hoja cerrada;
-    enviar una respuesta, calificarla o anularla también la llaman.
+  - `refrescarTarjetaDeEncuestas()` no hace nada con la hoja cerrada; enviar una
+    respuesta, calificarla o anularla también la llaman sin el modo administrador.
 
 - **El panel no calcula los pendientes del equipo al abrir.** Era una consulta o
   más por colaborador en cada carga, por los globos de sus caras. Se calculan al
@@ -7642,8 +7642,8 @@ Las reglas para usarlo:
   todo el personal desplegado se llevaba nueve mil píxeles de la pantalla.
 - **La pantalla de inicio dice qué encuestas le tocan a esta persona y cómo va
   con ellas**, en la tarjeta que llena `window.cargarEncuestasAsignadas(userId)`
-  (`2b-core-dashboard.js`) dentro de `#container-encuestas-asignadas`, que sin
-  el modo administrador está en la hoja de «Ver Mis Encuestas». El botón dice cuántas faltan pero no cuáles,
+  (`2b-core-dashboard.js`) dentro de `#container-encuestas-asignadas`, en la
+  hoja de «Ver Mis Encuestas». El botón dice cuántas faltan pero no cuáles,
   y la lista de encuestas está dos toques más adentro.
 
   **Lo que se ve son las clasificaciones, y las encuestas de una salen al
