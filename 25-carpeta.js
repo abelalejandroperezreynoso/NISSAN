@@ -1,8 +1,8 @@
 // 25-carpeta.js — «Mi carpeta»: los documentos de quien tiene el teléfono, para
 // enseñarlos en una auditoría.
 //
-// En el inicio hay una carpeta; dentro, un separador por clasificación y una
-// hoja por cada registro suyo —la firma de enterado de un incidente, la
+// En el inicio hay una carpeta; dentro, otra por clasificación, con su
+// pestaña, y en cada una una hoja por cada registro suyo —la firma de enterado de un incidente, la
 // asistencia a una junta, un examen, una auditoría con sus fotos—. Tocar una la
 // abre en el visor de imágenes, dibujada como la hoja impresa.
 //
@@ -16,7 +16,7 @@
 (() => {
     let docs = null;           // [{ r, ev }], de la más reciente a la más vieja
     let deQuien = '';
-    let separador = null;      // la clasificación abierta, normalizada
+    let separador = null;      // la clasificación abierta, normalizada; null son todas
     let vuelta = 0;
     let urls = [];             // las hojas dibujadas, por soltar
     const preguntasDe = {};    // { idEncuesta: [preguntas] }
@@ -66,19 +66,36 @@
             grupos.get(k).hojas.push(i);
         });
         const lista = [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-        if (!grupos.has(separador)) separador = lista.length ? lista[0].k : null;
+        if (!grupos.has(separador)) separador = null;
+        // Buscando se mira la carpeta entera, no sólo la del tema abierto.
+        const abierta = !busca && separador !== null;
+        const temas = !busca && !abierta && lista.length > 0;
+        el('hojas-carpeta').className = temas ? 'son-temas' : abierta ? 'esta-abierta' : '';
+        el('btn-volver-carpeta').hidden = !abierta;
+        el('separadores-carpeta').innerHTML = abierta
+            ? `<span class="carpeta-tema-pestana">${esc(grupos.get(separador).nombre)}</span>` : '';
 
-        // Buscando se mira la carpeta entera, no sólo el separador abierto.
-        el('separadores-carpeta').innerHTML = busca ? '' : lista.map(g => `
-            <button type="button" class="carpeta-separador${g.k === separador ? ' esta-abierto' : ''}" data-separador="${esc(g.k)}"
-                    aria-pressed="${g.k === separador}">${esc(g.nombre)}<small>${g.hojas.length}</small></button>`).join('');
+        // Las carpetas de los temas, una delante de otra y con las pestañas
+        // corridas, como en un archivero.
+        if (temas) {
+            el('hojas-carpeta').innerHTML = lista.map((g, n) => `
+            <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}" style="--corrida:${n % 3}">
+                <span class="carpeta-tema-pestana">${esc(g.nombre)}</span>
+                <span class="carpeta-tema-fondo" aria-hidden="true"><span></span></span>
+                <span class="carpeta-tema-frente">
+                    <span>${g.hojas.length} ${g.hojas.length === 1 ? 'documento' : 'documentos'}</span>
+                    <span>${esc(dia(docs[g.hojas[0]].r.submitted_at))}</span>
+                </span>
+            </button>`).join('');
+            return;
+        }
         const palabras = busca.split(/\s+/);
         const hojas = busca
             ? docs.map((d, i) => i).filter(i => {
                 const t = enPlano(`${docs[i].ev.title} ${docs[i].ev.category} ${dia(docs[i].r.submitted_at, true)}`);
                 return palabras.every(p => t.includes(p));
             })
-            : separador === null ? [] : grupos.get(separador).hojas;
+            : abierta ? grupos.get(separador).hojas : [];
         el('hojas-carpeta').innerHTML = hojas.length ? hojas.map(i => {
             const { r, ev } = docs[i];
             return `
@@ -91,11 +108,24 @@
         }).join('') : `<div class="persona-vacio carpeta-vacia">${busca ? 'Ninguna hoja con esas palabras.' : 'Todavía no tienes documentos. Aquí se guarda cada encuesta que contestas y cada firma que das.'}</div>`;
     };
 
+    let alturaDeTemas = 0;
+    const abrirTema = (k) => {
+        if (k !== null) alturaDeTemas = el('hojas-carpeta').scrollTop;
+        separador = k;
+        el('buscador-carpeta').value = '';
+        pintar();
+        el('hojas-carpeta').scrollTop = k === null ? alturaDeTemas : 0;
+    };
+    window.volverATemasDeCarpeta = () => abrirTema(null);
+
     window.abrirMiCarpeta = async () => {
         const u = usuario();
         if (!u || !u.id) return;
         const mia = ++vuelta;
-        if (deQuien !== String(u.id)) { docs = null; separador = null; }
+        if (deQuien !== String(u.id)) docs = null;
+        separador = null;
+        el('btn-volver-carpeta').hidden = true;
+        el('hojas-carpeta').className = '';
         deQuien = String(u.id);
         el('modal-carpeta').style.display = 'flex';
         el('subtitulo-carpeta').innerText = '';
@@ -331,14 +361,7 @@
     el('buscador-carpeta').addEventListener('input', () => { if (docs) pintar(); });
     el('modal-carpeta').addEventListener('click', (e) => {
         const s = e.target.closest('[data-separador]');
-        if (s) {
-            separador = s.dataset.separador;
-            const x = el('separadores-carpeta').scrollLeft;
-            pintar();
-            el('separadores-carpeta').scrollLeft = x;
-            el('hojas-carpeta').scrollTop = 0;
-            return;
-        }
+        if (s) { abrirTema(s.dataset.separador); return; }
         const h = e.target.closest('[data-hoja]');
         if (h) abrirHoja(h);
     });
