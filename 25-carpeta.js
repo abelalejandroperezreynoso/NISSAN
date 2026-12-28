@@ -537,6 +537,14 @@
         const a = boton.getBoundingClientRect(), b = marco.getBoundingClientRect();
         return `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`;
     };
+    // Las páginas van una debajo de otra, como en la mano: al desplazar, la de
+    // arriba sube y se va, y descubre la siguiente. Más de tres por debajo no se
+    // enseñan ni se bajan.
+    const paginaDeArriba = (marcos) => Math.max(0, marcos.findIndex(x => x.getBoundingClientRect().bottom > 90));
+    const ordenarPaginas = () => {
+        const marcos = [...visor.querySelectorAll('.visor-image-wrapper')], i = paginaDeArriba(marcos);
+        marcos.forEach((x, n) => x.classList.toggle('al-fondo', n > i + 3));
+    };
     const guardarYa = () => {
         if (!fuera) return;
         fuera = null;
@@ -551,9 +559,10 @@
     // Devuelve si había alguno que guardar.
     const guardarHoja = () => {
         if (!fuera) return false;
-        const boton = fuera, marco = visor.querySelector('.visor-image-wrapper');
+        const boton = fuera, marcos = [...visor.querySelectorAll('.visor-image-wrapper')], marco = marcos[paginaDeArriba(marcos)];
         el('hojas-carpeta').classList.remove('con-hoja-fuera');
-        if (quieto() || !marco || el('visor-content').scrollTop > 40 || window.zoomVisor.escala > 1.01) { guardarYa(); return true; }
+        if (quieto() || !marco || window.zoomVisor.escala > 1.01) { guardarYa(); return true; }
+        marcos.forEach(x => { if (x !== marco) x.style.visibility = 'hidden'; });
         marco.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: deBotonAPagina(boton, marco), opacity: 0 }], { duration: SACAR, easing: 'ease-in-out', fill: 'forwards' });
         // Otro toque mientras vuelve no tiene nada más que guardar.
         setTimeout(() => { if (fuera === boton) guardarYa(); }, SACAR);
@@ -569,11 +578,18 @@
             if (mia !== vuelta || !boton.isConnected) return;
             fuera = boton;
             visor.classList.add('en-carpeta');
-            visor.style.top = `${el('hojas-carpeta').offsetTop}px`;
-            document.querySelector('.carpeta-abierta').appendChild(visor);
+            // Llega hasta la orilla de la pantalla: la hoja que se quita sale por
+            // encima de la carpeta y no se corta en su borde.
+            const hueco = document.querySelector('.carpeta-abierta'), arriba = hueco.getBoundingClientRect().top;
+            visor.style.top = `${-arriba}px`;
+            visor.style.setProperty('--arriba', `${arriba + el('hojas-carpeta').offsetTop + 6}px`);
+            hueco.appendChild(visor);
             window.abrirVisorImagenes([...suyas, ...material]);
-            const marco = visor.querySelector('.visor-image-wrapper');
+            const marcos = [...visor.querySelectorAll('.visor-image-wrapper')], marco = marcos[0];
+            marcos.forEach((x, n) => x.style.setProperty('--n', n));
+            ordenarPaginas();
             el('hojas-carpeta').classList.add('con-hoja-fuera');
+            if (!quieto()) marcos.slice(1, 4).forEach(x => x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: SACAR }));
             if (!quieto()) marco.animate([{ transform: deBotonAPagina(boton, marco) }, { transform: 'none' }], { duration: SACAR, easing: 'cubic-bezier(.3,.7,.2,1)' });
         } catch (e) {
             console.error('Hoja:', e);
@@ -584,13 +600,7 @@
         }
     };
 
-    // Las páginas del documento también se enciman al desplazar; la que ya quedó
-    // tapada se quita, que por debajo de una más corta se le vería el pie.
-    el('visor-content').addEventListener('scroll', (e) => {
-        if (!fuera) return;
-        const m = [...e.target.children], arriba = m.map(x => x.getBoundingClientRect().top);
-        m.forEach((x, i) => x.classList.toggle('al-fondo', i + 1 < m.length && arriba[i + 1] <= arriba[i] + 1));
-    }, { passive: true });
+    el('visor-content').addEventListener('scroll', () => { if (fuera) ordenarPaginas(); }, { passive: true });
     // Al desplazar, las hojas se amontonan arriba (`position: sticky`); de las que
     // ya quedaron tapadas sólo se dejan las tres de más arriba del montón.
     el('hojas-carpeta').addEventListener('scroll', (e) => {

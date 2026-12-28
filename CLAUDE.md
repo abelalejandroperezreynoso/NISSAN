@@ -8654,9 +8654,10 @@ Las reglas para usarlo:
   - **El documento se ve dentro de la carpeta**, no a pantalla completa: es el
     mismo `#modal-visor`, que `abrirHoja` mete en `.carpeta-abierta` con la clase
     `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás
-    pantallas se quedaría ahí dentro—. Las páginas van una debajo de otra y al
-    desplazar se enciman como las hojas del montón, para que ninguna se corte por
-    arriba; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
+    pantallas se quedaría ahí dentro—. Las páginas van encimadas, la
+    primera arriba, y al desplazar cada una sube y sale por encima de la carpeta,
+    descubriendo la siguiente (`position: sticky` con `bottom`); sólo se piden las
+    tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
     documento, el segundo cierra la carpeta) o la cartulina. La hoja de encima del
     montón, la única que se ve entera, enseña su documento sin tocarla; de las
     demás no se baja nada hasta que se tocan.

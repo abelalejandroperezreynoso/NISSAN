@@ -8256,28 +8256,32 @@ a.fila-ios { text-decoration: none; color: inherit; }
     height: auto;
     container-type: size;
     box-sizing: border-box;
-    padding: 6px 7px calc(24px + env(safe-area-inset-bottom));
+    /* Sin relleno abajo: cambiaría desde dónde cuenta el `bottom` de las páginas. */
+    padding: var(--arriba, 6px) 7px 0;
     background: none;
     scroll-snap-type: none;
     scrollbar-width: none;
 }
 #modal-visor.en-carpeta #visor-content::-webkit-scrollbar { display: none; }
 #modal-visor.en-carpeta .visor-image-wrapper {
-    /* Al desplazar no se corta por arriba: se detiene y la página siguiente se le
-       encima. Si es más alta que el hueco —una tableta—, primero sube hasta que
-       se le ve el pie. */
+    /* Todas esperan en el mismo sitio, la primera encima: `bottom` las sujeta ahí
+       hasta que les toca subir. De las de abajo se asoma una orilla. */
+    --alto: 129.42cqw;
     position: sticky;
-    top: 6px;
-    top: min(6px, 100cqh - 129.42cqw);
-    transition: opacity 0.15s, visibility 0.15s;
+    bottom: calc(100cqh - var(--alto) - min(var(--n), 3) * 4px);
+    z-index: calc(100 - var(--n));
     display: block;
     width: 100%;
-    height: auto;
+    height: var(--alto);
     min-height: 0;
-    margin: 0 0 12px;
+    /* Lo justo para que la que sube acabe fuera de la pantalla. */
+    margin: 0 0 calc(var(--arriba, 6px) + 12px);
     padding: 0;
     transform-origin: 0 0;
 }
+/* Sitio para que la penúltima acabe de irse. */
+#modal-visor.en-carpeta .visor-image-wrapper:last-child { margin-bottom: max(calc(24px + env(safe-area-inset-bottom)), 100cqh - var(--alto)); }
+#modal-visor.en-carpeta .visor-image-wrapper:has(.visor-papel--acostado) { --alto: 77.28cqw; }
 #modal-visor.en-carpeta .visor-img-item {
     display: block;
     box-sizing: border-box;
@@ -8291,7 +8295,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
 }
 #modal-visor.en-carpeta .visor-papel--acostado { aspect-ratio: 11 / 8.5; }
 /* La página ampliada pasa por encima de las otras. */
-#modal-visor.en-carpeta.esta-ampliado .visor-image-wrapper:has([style*="scale"]) { z-index: 1; }
-#modal-visor.en-carpeta .visor-image-wrapper.al-fondo { opacity: 0; visibility: hidden; }
+#modal-visor.en-carpeta.esta-ampliado .visor-image-wrapper:has([style*="scale"]) { z-index: 101; }
+#modal-visor.en-carpeta .al-fondo .visor-img-item { display: none; }
 .carpeta-hoja-imagen { position: absolute; inset: 0; width: 100%; height: 100%; animation: aparece-hoja 0.25s; }
 @keyframes aparece-hoja { from { opacity: 0; } }

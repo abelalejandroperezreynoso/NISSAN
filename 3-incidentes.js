@@ -929,8 +929,8 @@ window.desplazamientoVisor = null;
 // La que se está mirando es la del contenedor cuyo centro cae más cerca del
 // centro de la pantalla: el pellizco puede empezar sobre el fondo gris de al
 // lado, así que no vale preguntarle al elemento que recibió el toque.
-// Con el punto que se tocó, la que está ahí: dentro de «Mi carpeta» se ven dos
-// páginas a la vez.
+// Con el punto que se tocó, la que está ahí: en «Mi carpeta» van encimadas y la
+// de arriba es la primera.
 window.imagenActualDelVisor = (punto) => {
     const content = document.getElementById('visor-content');
     if (!content) return null;
@@ -939,8 +939,7 @@ window.imagenActualDelVisor = (punto) => {
     content.querySelectorAll('.visor-image-wrapper').forEach(marco => {
         const caja = marco.getBoundingClientRect();
         const d = punto && caja.top <= medio && caja.bottom >= medio ? 0 : Math.abs((caja.top + caja.bottom) / 2 - medio);
-        // Encimadas, la de arriba es la última.
-        if (punto ? d <= cerca : d < cerca) { cerca = d; mejor = marco.querySelector('img'); }
+        if (d < cerca) { cerca = d; mejor = marco.querySelector('img'); }
     });
     return mejor;
 };
