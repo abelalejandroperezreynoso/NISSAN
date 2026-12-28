@@ -57,6 +57,9 @@
 
     // ---------- La carpeta abierta ----------
     let temas = new Map();
+    // Abierta, la del tema ocupa el sitio de la grande: la hoja toma su cartulina y
+    // su pestaña, y la de «Documentos» queda debajo.
+    const vestir = (deTema) => document.querySelector('.carpeta-abierta').classList.toggle('con-tema', deTema);
     // El nombre en la pestaña, partido en dos renglones si es largo: se parte a
     // mano porque Safari no mide bien un texto vertical que se envuelve solo.
     const etiquetaDe = (nombre) => {
@@ -81,6 +84,7 @@
         const abierta = separador !== null;
         const cerradas = !abierta && lista.length > 0;
         temas = grupos;
+        vestir(abierta);
         el('hojas-carpeta').className = `hojas-carpeta ${cerradas ? 'son-temas' : abierta ? 'esta-abierta' : ''}`;
         el('separadores-carpeta').innerHTML = abierta
             ? `<button type="button" class="carpeta-tema-pestana" title="Cerrar esta carpeta" aria-label="${esc(grupos.get(separador).nombre)}: cerrar esta carpeta">${etiquetaDe(grupos.get(separador).nombre)}</button>` : '';
@@ -145,7 +149,7 @@
     const medidas = (p) => ({ left: `${p.caja.left}px`, top: `${p.caja.top}px`, width: `${p.caja.width}px`, height: `${p.caja.height}px`, borderRadius: p.radio });
     const poner = (v, p) => { Object.assign(v.q('.vuelo-carpeta').style, medidas(p)); v.q('.vuelo-tapa').style.right = `${p.asoma}px`; };
     // La pestaña crece con la carpeta: las mismas medidas que en estilos.css.
-    const PESTANA = { cerrada: { top: '4px', height: '91px', fontSize: '0.65rem' }, abierta: { top: '14px', height: '150px', fontSize: '0.84rem' },
+    const PESTANA = { cerrada: { top: '4px', height: '91px', fontSize: '0.65rem' }, abierta: { top: '7%', height: '150px', fontSize: '0.84rem' },
         inicio: { top: '7%', height: '34%', width: '15px' }, hoja: { top: '7%', height: '150px', width: '27px' } };
     const viajar = async (v, de, a) => {
         const op = { duration: VIAJE, easing: 'cubic-bezier(.4,.05,.2,1)', fill: 'both' };
@@ -185,7 +189,7 @@
         return { caja: h.getBoundingClientRect(), radio: getComputedStyle(h).borderTopLeftRadius, asoma: 9, pestana: 'hoja' };
     };
     const enTema = (t) => ({ caja: t.querySelector('.carpeta-tema-cuerpo').getBoundingClientRect(), radio: '3px 7px 7px 3px', asoma: 8, pestana: 'cerrada' });
-    const enPanel = () => ({ caja: el('hojas-carpeta').getBoundingClientRect(), radio: '3px 9px 0px 0px', asoma: 9, pestana: 'abierta' });
+    const enPanel = () => ({ ...enHoja(), pestana: 'abierta' });
     const TAPA_INICIO = '<span class="carpeta-inicio-titulo">Documentos</span>';
     const temaDe = (k) => [...document.querySelectorAll('#hojas-carpeta .carpeta-tema')].find(t => t.dataset.separador === k);
     const vueloDeTema = (k) => nuevoVuelo({
@@ -216,8 +220,12 @@
 
         pintar();
         h.scrollTop = 0;
-        const ver = tapar(v, [h, sep]);
-        if (!await viajar(v, de, enPanel())) return;
+        const ver = tapar(v, [h, sep]), a = enPanel();
+        // Hasta que llega, detrás se sigue viendo la carpeta grande.
+        vestir(false);
+        v.alCortar.push(() => vestir(separador !== null));
+        if (!await viajar(v, de, a)) return;
+        vestir(true);
         ver();
         if (await girarTapa(v, true)) cortarVuelo();
     };
@@ -270,6 +278,7 @@
         if (deQuien !== String(u.id)) docs = null;
         separador = null;
         el('hojas-carpeta').className = 'hojas-carpeta';
+        vestir(false);
         deQuien = String(u.id);
         el('modal-carpeta').style.display = 'flex';
         el('separadores-carpeta').innerHTML = '';

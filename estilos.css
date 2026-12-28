@@ -8001,8 +8001,10 @@ a.fila-ios { text-decoration: none; color: inherit; }
     line-height: 25px;
     text-align: center;
 }
-/* No ocupa sitio: sólo cuelga la pestaña al borde derecho de la abierta. */
-#separadores-carpeta { flex-shrink: 0; position: relative; height: 0; margin-right: 46px; }
+/* La de un tema, abierta, ocupa el sitio de la grande y cuelga ahí su pestaña. */
+.carpeta-abierta.con-tema { background: url(iconos/cartulina.png), #e9c880; background-size: 64px, auto; margin-right: 32px; }
+.con-tema #pestana-documentos { display: none; }
+#separadores-carpeta { position: absolute; left: 100%; top: 0; bottom: 0; width: 0; }
 /* Una carpeta por tema, de pie y una encima de otra. */
 .carpeta-tema {
     position: relative;
@@ -8070,8 +8072,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.carpeta-tema-pestana > .en-dos { font-size: 1em; line-height: 14px; letter-spacing: -0.03em; }
-#separadores-carpeta .carpeta-tema-pestana { border: none; background: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; top: 14px; height: 150px; font-size: 0.84rem; }
+.carpeta-tema-pestana > .en-dos { font-size: 0.9em; line-height: 14px; letter-spacing: -0.03em; }
+#separadores-carpeta .carpeta-tema-pestana { border: none; background: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; left: -1px; top: 7%; height: 150px; font-size: 0.84rem; }
 .carpeta-tema-fondo {
     position: absolute;
     inset: 0;
@@ -8121,14 +8123,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
 .hojas-carpeta.son-temas { grid-auto-rows: 98px; padding: 6px 8px calc(24px + env(safe-area-inset-bottom)) 14px; }
 /* La de encima de todas se ve entera, y necesita su sitio. */
 .hojas-carpeta > :last-child:not(.carpeta-vacia) { grid-row: span 5; }
-/* La carpeta de un tema, abierta: su cartulina con las hojas encima. */
-.hojas-carpeta.esta-abierta {
-    /* A la derecha, el sitio de la pestaña */
-    margin: 0 46px 0 10px;
-    padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
-    border-radius: 3px 9px 0 34px;
-    background: #e9c880;
-}
+.hojas-carpeta.esta-abierta { padding-top: 6px; }
 .carpeta-hoja-pie span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* La copia que viaja al abrir y cerrar una carpeta */
 .carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }
