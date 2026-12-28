@@ -8641,8 +8641,10 @@ Las reglas para usarlo:
     cierra tocando su propia pestaña —la del tema vuelve a la pila, la de
     «Documentos» cierra todo—. La de un tema, abierta, ocupa el sitio de la
     grande (`con-tema`), así que ahí no se ve la de «Documentos»; o se cierra todo deslizando la hoja hacia abajo (`__cerrarHoja`).
-  - **Las carpetas y las hojas van apiladas**, una encima de otra: el renglón de la
-    rejilla mide sólo lo que asoma, y todo lo que hay que leer va en esa franja.
+  - **Las carpetas y las hojas van apiladas**, una encima de otra, y todo lo que hay
+    que leer va en la franja que asoma. Al desplazar ninguna se corta por arriba:
+    se detiene (`position: sticky`) y la siguiente se le encima. Por eso no es una
+    rejilla, donde cada pieza sólo se detiene dentro de su renglón.
   - **El lomo va a la izquierda y la pestaña a la derecha**, con el nombre de
     arriba abajo, como en una carpeta de verdad puesta de pie. El nombre va
     además en la tapa, que es donde se lee sin girar la cabeza.

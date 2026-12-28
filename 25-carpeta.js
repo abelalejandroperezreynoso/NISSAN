@@ -92,8 +92,8 @@
         // Las carpetas de los temas, apiladas: de cada una se ve la franja de
         // arriba y su pestaña. Las hojas, igual.
         if (cerradas) {
-            el('hojas-carpeta').innerHTML = lista.map(g => `
-            <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}">
+            el('hojas-carpeta').innerHTML = lista.map((g, n) => `
+            <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}" style="--n:${n}">
                 <span class="carpeta-tema-cuerpo">
                     <span class="carpeta-tema-pestana">${etiquetaDe(g.nombre)}</span>
                     <span class="carpeta-tema-fondo" aria-hidden="true"><span></span></span>
@@ -515,6 +515,12 @@
         }
     };
 
+    // Al desplazar, las hojas se amontonan arriba (`position: sticky`); de las que
+    // ya quedaron tapadas sólo se dejan las tres de más arriba del montón.
+    el('hojas-carpeta').addEventListener('scroll', (e) => {
+        const tapadas = Math.floor(e.target.scrollTop / 82) - 3;
+        [...e.target.children].forEach((h, i) => { if (h.matches('.carpeta-hoja')) h.classList.toggle('al-fondo', i < tapadas); });
+    }, { passive: true });
     // Deslizada hacia abajo la hoja ya se fue sola: ahí no hay tapa que cerrar.
     el('modal-carpeta').__cerrarHoja = () => { cortarVuelo(); cerrarYa(); };
     el('separadores-carpeta').addEventListener('click', () => window.volverATemasDeCarpeta());
