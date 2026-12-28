@@ -990,13 +990,11 @@ const nombreEnUnRenglon = (t) => {
 // Sólo lo de debajo va como cita («> »): WhatsApp separa igual todos los renglones
 // de una cita, y con el nombre dentro no se distinguía qué detalle era de quién.
 const fichaDeMando = (x, fuerte) => {
-    const puesto = puestoEnMayusculas(x);
-    const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
     // ❌ sólo si algo ya se atrasó; 🕒 si falta pero sigue en plazo. Lo que debe
     // la gente de un mando de abajo se dice allí y no aquí.
     const icono = x.atrasados ? '❌' : x.en_plazo ? '🕒' : '✅';
     const nombre = nombreEnUnRenglon(x.nombre);
-    const detalle = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n}` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`), marca].filter(Boolean).join(' · ');
+    const detalle = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n}` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`)].filter(Boolean).join(' · ');
     return [
         [icono, x.resultado === null ? null : x.resultado + '%', fuerte ? `*${nombre}*` : nombre].filter(Boolean).join(' '),
         detalle && '> ' + detalle

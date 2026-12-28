@@ -9058,7 +9058,7 @@ Las reglas para usarlo:
     El mensaje lleva la cifra, los pendientes sumados y **un renglón por
     supervisor general, por supervisor y por staff** (`mandosDeDepartamento`, un
     árbol: cada quien debajo del mando más cercano; el staff va siempre, tenga
-    gente a cargo o no, y se marca «staff»; el icono, la cifra y el nombre van
+    gente a cargo o no; el puesto no se dice, a petición del usuario; el icono, la cifra y el nombre van
     en un renglón, con el nombre acortado si no cabe (`nombreEnUnRenglon`), y lo que
     falta debajo, como cita `> `; el nombre no va en la cita, que WhatsApp separa
     igual todos sus renglones), cada uno con
