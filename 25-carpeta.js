@@ -362,7 +362,11 @@
 
     // La proporción de una hoja carta, dibujada a más del doble para que aguante
     // el zoom.
-    const ANCHO = 620, ALTO = 802, ESCALA = 2.7, M = 40, UTIL = ANCHO - M * 2, FONDO = ALTO - 70;
+    const ESCALA = 2.7;
+    // Todo en una sola hoja si se puede: se encogen primero las fotos y después la
+    // letra, hasta donde impresa se sigue leyendo (~11 puntos). De más grande a más
+    // chico: [letra, alto de las fotos].
+    const TAMANOS = [1, 0.92, 0.85, 0.78].flatMap(t => [340, 300, 260, 220, 180].map(f => [t, f])).concat([[0.78, 140], [0.78, 110]]);
     const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
 
     window.hojasDeRegistro = async ({ r, ev, preguntas }) => {
@@ -379,15 +383,22 @@
         ]));
 
         const lienzos = [];
-        let c, y;
+        const pluma = document.createElement('canvas').getContext('2d');   // para medir sin lienzo
+        // La letra se encoge ensanchando la hoja: los márgenes y el pie no cambian.
+        // `enSeco` sólo cuenta cuántas hojas saldrían.
+        const componer = ([t, altoFoto], enSeco) => {
+        const ANCHO = 620 / t, ALTO = 802 / t, M = 40 / t, UTIL = ANCHO - M * 2, FONDO = ALTO - 62 / t;
+        let c = pluma, y, cuantas = 0;
         const nueva = () => {
+            cuantas++;
+            y = M;
+            if (enSeco) return;
             const l = document.createElement('canvas');
-            l.width = Math.round(ANCHO * ESCALA); l.height = Math.round(ALTO * ESCALA);
+            l.width = Math.round(620 * ESCALA); l.height = Math.round(802 * ESCALA);
             c = l.getContext('2d');
-            c.scale(ESCALA, ESCALA);
+            c.scale(ESCALA * t, ESCALA * t);
             c.fillStyle = '#fff'; c.fillRect(0, 0, ANCHO, ALTO);
             lienzos.push(l);
-            y = M;
         };
         const cabe = (alto) => { if (y + alto > FONDO) { nueva(); return false; } return true; };
         const fuente = (talla, estilo = '') => { c.font = `${estilo} ${talla}px Helvetica, Arial, sans-serif`; };
@@ -476,7 +487,7 @@
         raya(M, ANCHO - M, y);
         y += 8;
         if (ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
-        if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, 420, 280, true); }
+        if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, UTIL, altoFoto * 0.85, true); }
 
         suyas.forEach((q, i) => {
             const valor = respuestas[q.id];
@@ -490,14 +501,14 @@
             const guia = q.question_type === 'range' && texto ? window.textoGuiaDeValor(q, valor) : '';
             // En una escala ya calificada el número va a la derecha: aquí, sólo lo
             // que significa.
-            const dicho = q.question_type === 'range' && nota ? guia : [texto || 'Sin contestar', guia].filter(Boolean).join(' — ');
+            const dicho = (q.question_type === 'range' && nota ? guia : [texto || 'Sin contestar', guia].filter(Boolean).join(' — ')).replace(/\n\s*\n/g, '\n');
             const motivo = window.motivoDePregunta(r, q.id);
             const anchoEnunciado = UTIL - 28 - (nota ? 100 : 0);
             y += 12;
             // Una pregunta no se parte entre dos hojas: si no cabe entera, pasa a la
             // siguiente. Sólo una que se lleve más de media hoja se deja partir.
             const entera = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (dicho ? mide(dicho, UTIL - 28) : 0) + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
-            cabe(!suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(340, 1.6 * suya.naturalHeight, 500 * suya.naturalHeight / suya.naturalWidth) + 12));
+            cabe(!suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(altoFoto, 1.6 * suya.naturalHeight, (UTIL - 28) * suya.naturalHeight / suya.naturalWidth) + 12));
             fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
             parrafo(enunciado, { x: X, ancho: anchoEnunciado, estilo: 'bold' });
@@ -512,7 +523,7 @@
                 parrafo(valor ? (emp.name || (usuario() || {}).name || '') : 'Sin firma', { x: X, talla: 13 });
                 if (valor) parrafo(`${img ? 'Firmó' : 'Firmó (la imagen no se pudo cargar)'} el ${dia(r.submitted_at, true)}`, { x: X, talla: 12, color: GRIS });
             } else if (window.esPreguntaDeFoto(q)) {
-                if (img) foto(img, X, 500, 340, true);
+                if (img) foto(img, X, UTIL - 28, altoFoto, true);
                 else parrafo(valor ? 'La fotografía no se pudo cargar.' : 'Sin fotografía', { x: X, color: GRIS });
             } else if (window.esPreguntaDeAsistencia(q)) {
                 parrafo(valor === window.TEXTO_ASISTENCIA ? `Asistió · registrado el ${dia(r.submitted_at, true)}` : 'Sin registrar', { x: X });
@@ -521,10 +532,21 @@
             }
             if (motivo) parrafo(`Comentario: ${motivo}`, { x: X, talla: 14, estilo: 'italic', color: GRIS });
         });
+        return cuantas;
+        };
+        let mejor = TAMANOS[0], menos = Infinity;
+        for (const tamano of TAMANOS) {
+            const n = componer(tamano, true);
+            if (n < menos) { menos = n; mejor = tamano; }
+            if (n === 1) break;
+        }
+        componer(mejor);
 
+        const ANCHO = 620, ALTO = 802, M = 40;
         const hoy = dia(new Date(), true);
         return Promise.all(lienzos.map((l, n) => {
             const k = l.getContext('2d');
+            k.setTransform(ESCALA, 0, 0, ESCALA, 0, 0);
             k.textAlign = 'left'; k.font = '11px Helvetica, Arial, sans-serif'; k.fillStyle = GRIS;
             k.strokeStyle = LINEA; k.lineWidth = 1;
             k.beginPath(); k.moveTo(M, ALTO - 50); k.lineTo(ANCHO - M, ALTO - 50); k.stroke();

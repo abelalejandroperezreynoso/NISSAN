@@ -8655,6 +8655,11 @@ Las reglas para usarlo:
   - **No guarda nada**: la hoja se dibuja al abrirla (`window.hojasDeRegistro`)
     con la respuesta y sus preguntas, en lienzos de proporción carta. El folio es
     el `id` de la respuesta.
+  - **Va en una sola hoja si se puede** (`TAMANOS`): se prueba en seco de más grande
+    a más chico —primero encogen las fotos, después la letra, hasta 0.78, que
+    impresa son ~11 puntos— y se queda el primero que cabe; si ninguno cabe, el más
+    grande de los que dan menos hojas. La letra se encoge ensanchando la hoja, así
+    que los márgenes y el pie no cambian.
   - **El documento se ve dentro de la carpeta**, no a pantalla completa: es el
     mismo `#modal-visor`, que `abrirHoja` mete en `.carpeta-abierta` con la clase
     `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás
