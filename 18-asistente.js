@@ -976,25 +976,31 @@ const nombreCortoDeMando = (t) => {
     let n = 0;
     return PIEZAS_DE_MENSAJE.limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
 };
-// Dos renglones por mando: el nombre solo y, debajo, la cifra. En WhatsApp se
-// cambia por la mención (@), que es más larga y no se parte: en el mismo renglón
-// que la cifra rompía el renglón en un sitio distinto cada vez. Y de quien
-// cuelga de otro, sólo la cifra va como cita («> »): WhatsApp separa igual todos
-// los renglones de una cita, así que con el nombre dentro no se distinguía qué
-// detalle era de quién.
+// Y si aun así no cabe junto a su cifra, la palabra de en medio va en inicial
+// —«Moreda F. David», «Héctor M. Ramírez»—: quitarla dejaría a unos sin su
+// apellido y a otros sin su nombre, que las fichas no empiezan todas igual.
+const MAX_LETRAS_DE_MANDO = 20;
+const nombreEnUnRenglon = (t) => {
+    const corto = nombreCortoDeMando(t);
+    if (corto.length <= MAX_LETRAS_DE_MANDO) return corto;
+    const l = corto.replace(/,/g, '').split(' ').filter(x => !/^(de|del|la|las|los|y)$/i.test(x));
+    return l.length < 3 ? corto : `${l[0]} ${l[1][0].toUpperCase()}. ${l[2]}`;
+};
+// Un renglón por mando —icono, cifra y nombre— y debajo, si le falta algo, qué.
+// Sólo lo de debajo va como cita («> »): WhatsApp separa igual todos los renglones
+// de una cita, y con el nombre dentro no se distinguía qué detalle era de quién.
 const fichaDeMando = (x, fuerte) => {
     const puesto = puestoEnMayusculas(x);
     const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
     // ❌ sólo si algo ya se atrasó; 🕒 si falta pero sigue en plazo. Lo que debe
     // la gente de un mando de abajo se dice allí y no aquí.
     const icono = x.atrasados ? '❌' : x.en_plazo ? '🕒' : '✅';
-    const suyo = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n} en plazo` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`)].filter(Boolean);
-    const enSuGrupo = x.pendientes && (!suyo.length || (x.atrasados && !x.falta));
+    const nombre = nombreEnUnRenglon(x.nombre);
+    const detalle = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n} en plazo` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`), marca].filter(Boolean).join(' · ');
     return [
-        fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre),
-        `${fuerte ? '' : '> '}${icono} ` + [x.resultado === null ? (enSuGrupo ? 'Pendientes en su grupo' : null) : x.resultado + '%' + (enSuGrupo ? ' en su grupo' : ''),
-            ...suyo, x.pendientes ? null : 'al día', marca].filter(Boolean).join(' · ')
-    ];
+        [icono, x.resultado === null ? null : x.resultado + '%', fuerte ? `*${nombre}*` : nombre].filter(Boolean).join(' '),
+        detalle && '> ' + detalle
+    ].filter(Boolean);
 };
 const bloqueDeMando = (g) => {
     const deDentro = (x) => x.a_cargo.flatMap(y => [...fichaDeMando(y), ...deDentro(y)]);

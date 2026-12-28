@@ -9058,17 +9058,17 @@ Las reglas para usarlo:
     El mensaje lleva la cifra, los pendientes sumados y **un renglón por
     supervisor general, por supervisor y por staff** (`mandosDeDepartamento`, un
     árbol: cada quien debajo del mando más cercano; el staff va siempre, tenga
-    gente a cargo o no, y se marca «staff»; van dos renglones por persona, el
-    nombre solo y debajo la cifra, porque en WhatsApp se cambia por la mención, y
-    de quien cuelga de otro la cifra va como cita `> ` y el nombre no, que WhatsApp
-    separa igual todos los renglones de una cita), cada uno con
+    gente a cargo o no, y se marca «staff»; el icono, la cifra y el nombre van
+    en un renglón, con el nombre acortado si no cabe (`nombreEnUnRenglon`), y lo que
+    falta debajo, como cita `> `; el nombre no va en la cita, que WhatsApp separa
+    igual todos sus renglones), cada uno con
     el resultado de toda su rama; ahí **❌ es que hay algo atrasado** en ella, no que
     esté abajo de 80%, y 🕒 que falta pero sigue en plazo (`sigueEnPlazo` y
     `calificarEnPlazo`: el periodo que corre, un reintento sin vencer o menos de
     `DIAS_PARA_CALIFICAR` sin calificar; una de «única vez» no tiene plazo).
     También en el mensaje de una persona. **Lo que falta sale una sola vez, con el mando más cercano
     a quien lo debe**: a los de arriba no se les repite, y si no tienen nada más
-    dicen «52% en su grupo». La cabeza reparte los pendientes por su nombre, en
+    va sólo su renglón. La cabeza reparte los pendientes por su nombre, en
     cuatro renglones como mucho (`atrasados_por_tipo`), y lo que sigue en plazo en uno. **Lo que falta va por su nombre** —«falta 1
     observación», «faltan 3 observaciones y 1 auditoría por repetir»— y no como
     «N pendientes» (`faltaDe`, `NOMBRE_DE_LO_QUE_FALTA`; una clasificación nueva
