@@ -948,19 +948,19 @@ const nombreCortoDeMando = (t) => {
     let n = 0;
     return PIEZAS_DE_MENSAJE.limpio(t).split(' ').filter(x => n < 3 && (/^(de|del|la|las|los|y)$/i.test(x) || ++n)).join(' ').replace(/,$/, '');
 };
-// Dos renglones por mando: la cifra y, debajo y solo, el nombre. En WhatsApp se
-// cambia por la mención (@), que es más larga y no se parte: detrás de la cifra,
-// o delante, rompía el renglón en un sitio distinto cada vez. Y quien cuelga de
+// Dos renglones por mando: el nombre solo y, debajo, la cifra. En WhatsApp se
+// cambia por la mención (@), que es más larga y no se parte: en el mismo renglón
+// que la cifra rompía el renglón en un sitio distinto cada vez. Y quien cuelga de
 // otro va como cita («> »), que conserva la sangría al partirse.
 const fichaDeMando = (x, fuerte) => {
     const puesto = puestoEnMayusculas(x);
     const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
     return [
+        fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre),
         `${x.pendientes ? '❌' : '✅'} ` + [x.resultado === null ? (x.pendientes && !x.falta ? 'Pendientes en su grupo' : null)
             // Lo que debe la gente de un mando de abajo se dice allí y no aquí.
             : x.resultado + '%' + (x.pendientes && !x.falta ? ' en su grupo' : ''),
-            x.falta || (x.pendientes ? null : 'al día'), marca].filter(Boolean).join(' · '),
-        fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre)
+            x.falta || (x.pendientes ? null : 'al día'), marca].filter(Boolean).join(' · ')
     ];
 };
 const bloqueDeMando = (g) => {
