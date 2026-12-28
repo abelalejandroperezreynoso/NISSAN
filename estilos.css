@@ -8094,6 +8094,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
 }
 .carpeta-tema-pestana > .en-dos { font-size: 0.9em; line-height: 14px; letter-spacing: -0.03em; }
 #separadores-carpeta .carpeta-tema-pestana { border: none; background: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; left: -1px; top: 7%; height: 150px; font-size: 0.84rem; }
+/* Con un documento abierto, la etiqueta se pone roja y lo dice */
+#separadores-carpeta .con-documento > span { border-right-color: #fffdf6; background: #c0392b; color: #fff; animation: aparece-hoja 0.3s; }
 .carpeta-tema-fondo {
     position: absolute;
     inset: 0;

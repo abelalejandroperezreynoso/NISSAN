@@ -390,7 +390,7 @@
     // Todo en una sola hoja si se puede: se encogen primero las fotos y después la
     // letra, hasta donde impresa se sigue leyendo (~11 puntos). De más grande a más
     // chico: [letra, alto de las fotos].
-    const TAMANOS = [1, 0.92, 0.85, 0.78].flatMap(t => [340, 300, 260, 220, 180].map(f => [t, f])).concat([[0.78, 140], [0.78, 110]]);
+    const TAMANOS = [560, 530, 500, 470, 440, 410, 380].map(f => [1, f]).concat([1, 0.92, 0.85, 0.78].flatMap(t => [340, 300, 260, 220, 180].map(f => [t, f])), [[0.78, 140], [0.78, 110]]);
     const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
 
     window.hojasDeRegistro = async ({ r, ev, preguntas }) => {
@@ -460,10 +460,12 @@
             c.beginPath(); c.moveTo(x1, z); c.lineTo(x2, z); c.stroke();
         };
         // Entera y sin deformar, en un hueco de `ancho` por `alto` como mucho.
+        // Las evidencias, con su marco y centradas en la hoja; la firma, sobre su raya.
         const foto = (img, x, ancho, alto, marco) => {
             const e = Math.min(ancho / img.naturalWidth, alto / img.naturalHeight, 1.6);
             const w = img.naturalWidth * e, h = img.naturalHeight * e;
             cabe(h + 12);
+            if (marco) x += (ancho - w) / 2;
             c.drawImage(img, x, y + 6, w, h);
             if (marco) { c.strokeStyle = LINEA; c.lineWidth = 1; c.strokeRect(x, y + 6, w, h); }
             y += h + 12;
@@ -511,7 +513,7 @@
         raya(M, ANCHO - M, y);
         y += 8;
         if (ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
-        if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, UTIL, altoFoto * 0.85, true); }
+        if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, UTIL, Math.min(altoFoto, 340) * 0.85, true); }
 
         suyas.forEach((q, i) => {
             const valor = respuestas[q.id];
@@ -531,8 +533,9 @@
             y += 12;
             // Una pregunta no se parte entre dos hojas: si no cabe entera, pasa a la
             // siguiente. Sólo una que se lleve más de media hoja se deja partir.
-            const entera = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (dicho ? mide(dicho, UTIL - 28) : 0) + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
-            cabe(!suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(altoFoto, 1.6 * suya.naturalHeight, (UTIL - 28) * suya.naturalHeight / suya.naturalWidth) + 12));
+            const comun = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
+            const entera = comun + (dicho ? mide(dicho, UTIL - 28) : 0);
+            cabe(!suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + (window.esPreguntaDeFirma(q) ? 186 : Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12));
             fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
             parrafo(enunciado, { x: X, ancho: anchoEnunciado, estilo: 'bold' });
@@ -547,7 +550,7 @@
                 parrafo(valor ? (emp.name || (usuario() || {}).name || '') : 'Sin firma', { x: X, talla: 13 });
                 if (valor) parrafo(`${img ? 'Firmó' : 'Firmó (la imagen no se pudo cargar)'} el ${dia(r.submitted_at, true)}`, { x: X, talla: 12, color: GRIS });
             } else if (window.esPreguntaDeFoto(q)) {
-                if (img) foto(img, X, UTIL - 28, altoFoto, true);
+                if (img) foto(img, M, UTIL, altoFoto, true);
                 else parrafo(valor ? 'La fotografía no se pudo cargar.' : 'Sin fotografía', { x: X, color: GRIS });
             } else if (window.esPreguntaDeAsistencia(q)) {
                 parrafo(valor === window.TEXTO_ASISTENCIA ? `Asistió · registrado el ${dia(r.submitted_at, true)}` : 'Sin registrar', { x: X });
@@ -629,9 +632,20 @@
             x.style.setProperty('--debajo', Math.min(3, Math.max(0, n - i)));
         });
     };
+    // Con un documento fuera la pestaña cambia: dice que hay algo abierto, y
+    // tocarla lo guarda. Al guardarlo vuelve el nombre de la carpeta.
+    const rotular = (abierto) => {
+        const b = el('separadores-carpeta').firstElementChild, g = temas.get(separador);
+        if (!b || !g || b.classList.contains('con-documento') === abierto) return;
+        b.classList.toggle('con-documento', abierto);
+        b.innerHTML = etiquetaDe(abierto ? 'Documento abierto' : g.nombre);
+        b.title = abierto ? 'Guardar el documento' : 'Cerrar esta carpeta';
+        b.setAttribute('aria-label', abierto ? 'Documento abierto: guardarlo en la carpeta' : `${g.nombre}: cerrar esta carpeta`);
+    };
     const guardarYa = () => {
         if (!fuera) return;
         fuera = null;
+        rotular(false);
         window.reiniciarZoomVisor();
         visor.style.display = 'none';
         visor.classList.remove('en-carpeta');
@@ -645,6 +659,7 @@
         if (!fuera) return false;
         const boton = fuera, marcos = marcosDelVisor(), marco = marcos[paginaDeArriba(marcos)];
         el('hojas-carpeta').classList.remove('con-hoja-fuera');
+        rotular(false);
         if (quieto() || !marco || window.zoomVisor.escala > 1.01) { guardarYa(); return true; }
         marcos.forEach(x => { if (x !== marco) x.style.visibility = 'hidden'; });
         marco.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: deBotonAPagina(boton, marco), opacity: 0 }], { duration: SACAR, easing: 'ease-in-out', fill: 'forwards' });
@@ -683,6 +698,7 @@
             hojas.scrollTop = hojas.scrollHeight;
             ordenarPaginas();
             el('hojas-carpeta').classList.add('con-hoja-fuera');
+            rotular(true);
             if (!quieto()) marcos.slice(1, 4).forEach(x => x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: SACAR }));
             if (!quieto()) marco.animate([{ transform: deBotonAPagina(boton, marco) }, { transform: 'none' }], { duration: SACAR, easing: 'cubic-bezier(.3,.7,.2,1)' });
         } catch (e) {

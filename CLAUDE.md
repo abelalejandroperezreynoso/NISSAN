@@ -8663,7 +8663,8 @@ Las reglas para usarlo:
     a más chico —primero encogen las fotos, después la letra, hasta 0.78, que
     impresa son ~11 puntos— y se queda el primero que cabe; si ninguno cabe, el más
     grande de los que dan menos hojas. La letra se encoge ensanchando la hoja, así
-    que los márgenes y el pie no cambian.
+    que los márgenes y el pie no cambian. Las evidencias van centradas y tan grandes
+    como deje la hoja (hasta 560 de alto).
   - **El documento se ve dentro de la carpeta**, no a pantalla completa: es el
     mismo `#modal-visor`, que `abrirHoja` mete en `.carpeta-abierta` con la clase
     `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás
@@ -8673,7 +8674,7 @@ Las reglas para usarlo:
     en el documento van al revés —la primera, la última— y se empieza por el final. Van
     de una en una: el tope va en un `.tope-pagina` delante de cada página, no en ella, y
     las orillas se acomodan con la hoja ya quieta (`alReposar`), que tocarlas a media
-    bajada la deja fuera de su sitio; sólo se piden las tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
+    bajada la deja fuera de su sitio; sólo se piden las tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Mientras está fuera, la pestaña se pone roja y dice «Documento abierto» (`rotular`). Se guarda tocándola (el primer toque guarda el
     documento, el segundo cierra la carpeta) o la cartulina. El montón se abre junto
     (`juntar`), con la más reciente al frente: jalándola hacia abajo se asoman las
     anteriores. Al cerrar la carpeta se recogen antes de que baje la tapa (`recoger`). Es la única que se ve entera y enseña su documento sin tocarla; de las
