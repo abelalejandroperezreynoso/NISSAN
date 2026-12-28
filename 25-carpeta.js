@@ -154,10 +154,13 @@
     // tapa deja ver a la derecha.
     const medidas = (p) => ({ left: `${p.caja.left}px`, top: `${p.caja.top}px`, width: `${p.caja.width}px`, height: `${p.caja.height}px`, borderRadius: p.radio });
     const poner = (v, p) => { Object.assign(v.q('.vuelo-carpeta').style, medidas(p)); v.q('.vuelo-tapa').style.right = `${p.asoma}px`; };
+    // La pestaña crece con la carpeta: las mismas medidas que en estilos.css.
+    const PESTANA = { cerrada: { top: '4px', height: '91px', fontSize: '0.65rem' }, abierta: { top: '14px', height: '150px', fontSize: '0.84rem' } };
     const viajar = async (v, de, a) => {
         const op = { duration: VIAJE, easing: 'cubic-bezier(.4,.05,.2,1)', fill: 'both' };
         v.q('.vuelo-carpeta').animate([medidas(de), medidas(a)], op);
         v.q('.vuelo-tapa').animate([{ right: `${de.asoma}px` }, { right: `${a.asoma}px` }], op);
+        if (de.pestana) v.q('.carpeta-tema-pestana').animate([PESTANA[de.pestana], PESTANA[a.pestana]], op);
         await esperar(VIAJE);
         return enVuelo === v;
     };
@@ -190,8 +193,8 @@
         const h = document.querySelector('.carpeta-abierta');
         return { caja: h.getBoundingClientRect(), radio: getComputedStyle(h).borderTopLeftRadius, asoma: 9 };
     };
-    const enTema = (t) => ({ caja: t.querySelector('.carpeta-tema-cuerpo').getBoundingClientRect(), radio: '3px 7px 7px 3px', asoma: 8 });
-    const enPanel = () => ({ caja: el('hojas-carpeta').getBoundingClientRect(), radio: '3px 9px 0px 0px', asoma: 9 });
+    const enTema = (t) => ({ caja: t.querySelector('.carpeta-tema-cuerpo').getBoundingClientRect(), radio: '3px 7px 7px 3px', asoma: 8, pestana: 'cerrada' });
+    const enPanel = () => ({ caja: el('hojas-carpeta').getBoundingClientRect(), radio: '3px 9px 0px 0px', asoma: 9, pestana: 'abierta' });
     const TAPA_INICIO = '<span class="carpeta-inicio-titulo">Documentos</span>';
     const temaDe = (k) => [...document.querySelectorAll('#hojas-carpeta .carpeta-tema')].find(t => t.dataset.separador === k);
     const vueloDeTema = (k) => nuevoVuelo({
