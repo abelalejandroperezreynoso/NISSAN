@@ -7855,3 +7855,18 @@ a.fila-ios { text-decoration: none; color: inherit; }
 .tarjeta-ver-grafica svg { transition: transform 0.2s ease; }
 .tarjeta-ver-grafica[aria-expanded="true"] svg { transform: rotate(180deg); }
 .tarjeta-grafica-aviso { padding: 6px 0 14px; color: #94a3b8; font-size: 0.8rem; }
+
+/* Los botones del encargado de seguimiento. Sin ninguno, el hueco no cuenta en
+   el `gap` de la columna. */
+#botones-seguimiento { display: flex; flex-direction: column; gap: 10px; }
+#botones-seguimiento:empty { display: none; }
+.boton-seguimiento {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    border: none;
+    background: white;
+    color: #0369a1;
+    text-align: center;
+}

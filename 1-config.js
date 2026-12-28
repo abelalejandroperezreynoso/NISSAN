@@ -19,7 +19,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-22';
+window.VERSION_APP = '2026-12-28-23';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -4237,6 +4237,9 @@ window.RASTROS_DEL_EMPLEADO = [
     // de arriba: sin `sql/vacaciones.sql` esta columna no existe, y juntas
     // tumbaría también el conteo de sus respuestas.
     { tabla: 'evaluation_responses',  menciones: ['relevo_de'],                              que: 'respuestas de su relevo', desligadoEs: 'dejarán de decir a quién cubrían' },
+    // Ser encargado de seguimiento de un departamento se va con su ficha: el
+    // departamento se queda sin encargado.
+    { tabla: 'encargados_seguimiento', suyas: ['employee_id'], llave: 'departamento',        que: 'departamentos a su seguimiento' },
     { tabla: 'scheduled_evaluations', suyas: ['employee_id'],                                que: 'encuestas programadas' },
     { tabla: 'objectives',            suyas: ['employee_id'],                                que: 'objetivos' },
     { tabla: 'hallazgos',             suyas: ['employee_id'], menciones: ['assigned_to'],    que: 'hallazgos' },

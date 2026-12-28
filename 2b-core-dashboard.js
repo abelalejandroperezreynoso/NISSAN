@@ -3743,6 +3743,8 @@ window.renderizarVistaRapidaEquipo = (forzarRender = false) => {
     const btnGrupo = document.getElementById('btn-ver-resumen-grupo');
     if (btnGrupo) btnGrupo.style.display = misDirectos.some(e => window.empleadoActivo(e)) ? 'flex' : 'none';
     
+    if (window.pintarBotonesDeSeguimiento) window.pintarBotonesDeSeguimiento();
+
     // Por nombre y no por pendientes: las cuentas del equipo ya no se calculan
     // solas, y con unas sí y otras no las caras cambiarían de sitio.
     misDirectos.sort((a, b) => a.name.localeCompare(b.name));

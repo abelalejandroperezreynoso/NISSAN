@@ -1414,6 +1414,12 @@ window.guardarValorGestion = () => {
         await window.escribirGestion(
             sb.from('employees').update(parche).in('id', gente.map(e => e.id)).select('id'),
             `renombrar el ${cat.singular}`);
+        // El encargado de seguimiento va por el nombre del departamento. Al
+        // fusionar dos que ya lo tienen, se queda el del nombre nuevo.
+        if (p.campo === 'department') {
+            const { error } = await sb.from('encargados_seguimiento').update({ departamento: nuevo }).eq('departamento', p.valor).select('departamento');
+            if (error) console.warn('El encargado de seguimiento no pasó al nombre nuevo:', error.message);
+        }
     });
 };
 
