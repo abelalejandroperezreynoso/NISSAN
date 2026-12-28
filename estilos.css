@@ -7870,3 +7870,14 @@ a.fila-ios { text-decoration: none; color: inherit; }
     color: #0369a1;
     text-align: center;
 }
+
+/* «Ver Mis Encuestas»: la hoja con las encuestas asignadas y las que se revisan.
+   Con otra hoja delante se esconde sin cerrarse, y conserva por dónde iba. */
+#cuerpo-mis-encuestas {
+    flex: 1;
+    min-height: 120px;
+    overflow-y: auto;
+    padding: 15px 11px calc(10px + env(safe-area-inset-bottom));
+    background: #f0f2f5;
+}
+#modal-mis-encuestas.queda-detras { visibility: hidden; }

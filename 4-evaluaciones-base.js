@@ -2810,6 +2810,8 @@ window.enviarRespuestasEval = async () => {
                 // cubierto —o una encuesta propia— lo tiene que mover.
                 if (cubreA && window.invalidarCacheDashboard) window.invalidarCacheDashboard();
                 window.cancelarRespuesta('none');
+                // «Mis encuestas» puede estar abierta detrás.
+                if (!window.modoAdminActivo && window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
                 
                 // --- 🚀 NUEVA LÓGICA DE RETORNO INTELIGENTE ---
                 // Si veníamos del panel de pendientes, regresamos allá y refrescamos.

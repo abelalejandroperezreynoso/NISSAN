@@ -19,7 +19,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-24';
+window.VERSION_APP = '2026-12-28-25';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -5045,6 +5045,11 @@ console.log("✅ Configuración cargada. Esperando sincronización global...");
         if (admin && visibles.length > 1 && visibles.includes(admin)) {
             admin.style.display = 'none';
         }
+        // «Mis encuestas» no se cierra, se esconde: al cerrar la clasificación
+        // o la encuesta que se abrió desde ella, se vuelve a la lista.
+        const misEncuestas = document.getElementById('modal-mis-encuestas');
+        if (misEncuestas) misEncuestas.classList.toggle('queda-detras',
+            visibles.length > 1 && visibles.includes(misEncuestas));
     };
 
     // Estas páginas repintan listas completas con innerHTML, así que las

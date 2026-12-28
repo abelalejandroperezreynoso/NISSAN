@@ -6543,6 +6543,19 @@ Las reglas para usarlo:
   después de que termine vuelve a consultar, que es lo que necesitan las
   pantallas que rehacen la plantilla tras escribir.
 
+- **Contestando, las encuestas van detrás de «Ver Mis Encuestas».** Las dos
+  tarjetas —las asignadas y «Encuestas que revisas»— ocupaban media pantalla del
+  inicio y se pedían en cada carga. Hoy viven en la hoja `#modal-mis-encuestas` y
+  se piden al abrirla. Administrando siguen en el panel, que ahí la tarjeta es la
+  de la empresa: es el mismo nodo (`#tarjetas-de-encuestas`), que
+  `colocarTarjetasDeEncuestas()` cambia de sitio según el modo.
+
+  - La hoja **no se cierra al abrir otra desde ella**: el observador de
+    `1-config.js` le pone `queda-detras` mientras haya otra delante, y al cerrar
+    aquélla se vuelve a la lista por donde iba.
+  - `refrescarTarjetaDeEncuestas()` no hace nada contestando con la hoja cerrada;
+    enviar una respuesta, calificarla o anularla también la llaman.
+
 - **El panel no calcula los pendientes del equipo al abrir.** Era una consulta o
   más por colaborador en cada carga, por los globos de sus caras. Se calculan al
   abrir «Mi Equipo», la hoja de una persona o «Ver Resumen de mi Grupo»
@@ -7629,8 +7642,8 @@ Las reglas para usarlo:
   todo el personal desplegado se llevaba nueve mil píxeles de la pantalla.
 - **La pantalla de inicio dice qué encuestas le tocan a esta persona y cómo va
   con ellas**, en la tarjeta que llena `window.cargarEncuestasAsignadas(userId)`
-  (`2b-core-dashboard.js`) dentro de `#container-encuestas-asignadas`, justo
-  debajo del botón de pendientes. El botón dice cuántas faltan pero no cuáles,
+  (`2b-core-dashboard.js`) dentro de `#container-encuestas-asignadas`, que sin
+  el modo administrador está en la hoja de «Ver Mis Encuestas». El botón dice cuántas faltan pero no cuáles,
   y la lista de encuestas está dos toques más adentro.
 
   **Lo que se ve son las clasificaciones, y las encuestas de una salen al

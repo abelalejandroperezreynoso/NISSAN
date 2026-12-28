@@ -3379,6 +3379,7 @@ window.guardarCalificacionAdmin = async () => {
         }
         
         if(window.invalidarCacheDashboard) window.invalidarCacheDashboard();
+        if (!window.modoAdminActivo && window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
         
         if (quienRevisa && window.calcularPendientesBatch) await window.calcularPendientesBatch([quienRevisa.id]);
 
@@ -3496,6 +3497,7 @@ window.cambiarEstadoRespuesta = async (id, nuevoEstado) => {
         
         window.evalCache = null; 
         if(window.invalidarCacheDashboard) window.invalidarCacheDashboard();
+        if (!window.modoAdminActivo && window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
 
         // 🚀 NUEVO: Solo cerramos el modal y redibujamos
         document.getElementById('modal-responder-eval').style.display = 'none';
