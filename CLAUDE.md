@@ -5269,6 +5269,12 @@ Las reglas para usarlo:
     (`2b-core-dashboard.js`), `cargarVistaPendientes` (`7-pendientes.js`) y
     `encuestaDeLaRespuesta` (`4-evaluaciones-admin.js`). Las que van con
     `select('*')` —`evalCache` y las estadísticas— ya la traen.
+  - **Y la asistencia de una copia pasa al día nuevo, con su misma hora**
+    (`window.opcionesParaCopia`, en la hoja y en el asistente). Arrastraba la
+    fecha de la junta anterior, y como el registro se guarda con la hora del
+    evento, 59 asistencias de nueve juntas quedaron en un día que no era. En la
+    hoja sigue además a la fecha del título (`seguirFechaDelTitulo`) mientras no
+    se haya cambiado a mano.
   - **Una copia no hereda la fecha.** Es lo mismo que hace con el título: la
     copia es la vuelta de este mes, no la del año pasado, así que arrastrarle
     aquella fecha la metería en periodos que no son suyos. Vacía vuelve a

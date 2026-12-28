@@ -2368,8 +2368,10 @@ window.EJECUTAR_HERRAMIENTA = {
         const nuevas = preguntas.map(q => {
             const c = { ...q };
             delete c.id; delete c.created_at; delete c.evaluation_id;
+            c.options = window.opcionesParaCopia(q, fecha);
             return c;
         });
+        const evento = nuevas.map(q => window.fechaDelEvento(q)).find(Boolean);
         const padron = window.padronDeLaEncuesta && (window.todosLosEmpleadosData || []).length
             ? window.padronDeLaEncuesta(fila) : null;
         const nombreTipo = (t) => (window.tipoDePregunta && window.tipoDePregunta(t)) ? window.tipoDePregunta(t).nombre : (t || 'Texto');
@@ -2382,6 +2384,7 @@ window.EJECUTAR_HERRAMIENTA = {
                 ['Frecuencia', window.textoDeFrecuencia ? window.textoDeFrecuencia(fila.frequency) : (fila.frequency || 'Única vez')],
                 ['Modelo', modelo.title],
                 ['Preguntas', nuevas.map(q => `${nombreTipo(q.question_type)}: ${q.question_text || ''}`).join(' · ')],
+                ...(evento ? [['Asistencia', evento.toLocaleString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })]] : []),
                 ['Enlaces', enlaces.length ? enlaces.map(x => x.titulo || window.sitioDeEnlace(x.url)).join(' · ') : 'Sin enlaces'],
                 ['Dirigida a', Array.isArray(padron) ? `${padron.length} ${padron.length === 1 ? 'persona' : 'personas'}, como el modelo` : 'Como el modelo'],
                 ...(e.descripcion != null ? [['Descripción', String(e.descripcion)]] : []),

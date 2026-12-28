@@ -5388,8 +5388,36 @@ window.plegarGruposEval = (editando) => {
     ['input', 'change', 'click'].forEach(evento => hoja.addEventListener(evento, () => {
         window.pintarResumenGrupos();
         window.pintarPlaceholdersDeCurso();
+        window.seguirFechaDelTitulo();
     }));
 })();
+
+// En una copia, la asistencia sigue a la fecha del título: si la junta no fue
+// hoy y se corrige ahí, el evento se mueve con ella. Sólo el que estaba en el
+// día que decía el título: uno que se cambió a mano no se toca.
+window.diaDelTituloDeCopia = null;
+window.diaEnTitulo = () => {
+    const campo = document.getElementById('eval-title-input');
+    const m = String(campo ? campo.value : '').match(/\((\d{2})\/(\d{2})\/(\d{2})\)\s*$/);
+    if (!m) return null;
+    const d = new Date(2000 + Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    // «31/02» no es un día: la fecha rebotaría a marzo.
+    if (d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[1])) return null;
+    return window.valorLocalDeFecha(d).split('T')[0];
+};
+window.seguirFechaDelTitulo = () => {
+    const antes = window.diaDelTituloDeCopia;
+    if (!antes) return;
+    const dia = window.diaEnTitulo();
+    if (!dia || dia === antes) return;
+    document.querySelectorAll('#questions-container .inp-fecha-evento').forEach(campo => {
+        const [d, hora] = campo.value.split('T');
+        if (d !== antes) return;
+        campo.value = `${dia}T${hora}`;
+        window.pintarPlazoAsistencia(campo);
+    });
+    window.diaDelTituloDeCopia = dia;
+};
 
 // **Un curso sin nombre se llama como la encuesta**, y el campo lo dice antes
 // de guardar: su marcador de posición enseña el título que hay escrito en ese
@@ -6225,6 +6253,7 @@ window.abrirModalCrearEval = async (categoria) => {
     // De la clasificación se heredan los revisores, y el bloque de revisores lo
     // dice; la nota se pinta sin poder esperar, así que la caché va antes.
     window.cargarRevisoresDeClasificaciones();
+    window.diaDelTituloDeCopia = null;
     window.idEditandoEval = null;
     window.editandoSoloDestinatarios = false;
     window.aplicarModoSoloDestinatarios(false);
@@ -6369,6 +6398,7 @@ window.editarEvaluacion = async (id, soloDestinatarios = false, comoCopia = fals
     // Antes de tocar la escala: prepararEncabezadoEval la deja plegada y el
     // bloque de range_labels de más abajo la vuelve a abrir si hay etiquetas.
     window.prepararEncabezadoEval(!comoCopia, soloDestinatarios);
+    window.diaDelTituloDeCopia = comoCopia ? window.valorLocalDeFecha(new Date()).split('T')[0] : null;
 
     // El material que ya está subido es de la encuesta que ya existe: una copia
     // todavía no es ninguna fila, así que entra como creación —puede llevar
@@ -6549,7 +6579,7 @@ window.editarEvaluacion = async (id, soloDestinatarios = false, comoCopia = fals
 
         if (qs && qs.length > 0) {
             qs.forEach(q => {
-            let opts = q.options;
+            let opts = comoCopia ? window.opcionesParaCopia(q, new Date()) : q.options;
             if (typeof opts === 'string') { try { opts = JSON.parse(opts); } catch(e) { opts = []; } }
             if (q.question_type === 'list_match') {
                 try { const parsed = JSON.parse(q.correct_answer_text); if (Array.isArray(parsed)) opts = parsed; } catch(e) { if (q.correct_answer_text) { opts = q.correct_answer_text.split(/\n|,/).map(s=>s.trim()).filter(s=>s!==""); } }

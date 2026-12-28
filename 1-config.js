@@ -19,7 +19,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-28';
+window.VERSION_APP = '2026-12-28-29';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -1588,6 +1588,19 @@ window.fechaDelEvento = (pregunta) => {
     if (!crudo || typeof crudo !== 'string') return null;
     const fecha = new Date(crudo);
     return isNaN(fecha.getTime()) ? null : fecha;
+};
+
+// Las `options` de una pregunta copiada: la asistencia pasa al día del evento
+// nuevo **conservando su hora**. Arrastrar la fecha de la junta anterior dejaba
+// cada asistencia guardada con un día que no era —el registro lleva la hora del
+// evento— y la casilla cerrada para quien asistió. Lo demás se copia tal cual.
+window.opcionesParaCopia = (pregunta, dia) => {
+    const evento = window.fechaDelEvento(pregunta);
+    if (!evento || !(dia instanceof Date) || isNaN(dia)) return pregunta.options;
+    const ops = [...window.opcionesDePregunta(pregunta)];
+    ops[window.PLAZA_FECHA_EVENTO] = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(),
+        evento.getHours(), evento.getMinutes()).toISOString();
+    return ops;
 };
 
 window.ventanaDeLaPregunta = (pregunta) => {
