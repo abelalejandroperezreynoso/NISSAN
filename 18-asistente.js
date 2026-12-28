@@ -957,7 +957,7 @@ const fichaDeMando = (x, fuerte) => {
     const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
     return [
         `${x.pendientes ? '❌' : '✅'} ` + [x.resultado === null ? null : x.resultado + '%',
-            x.pendientes ? plural(x.pendientes, 'pendiente', 'pendientes') : 'al día', marca].filter(Boolean).join(' · '),
+            x.pendientes ? (x.falta || plural(x.pendientes, 'pendiente', 'pendientes')) : 'al día', marca].filter(Boolean).join(' · '),
         fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre)
     ];
 };
@@ -1058,6 +1058,32 @@ const textoDeDeuda = (verbo, clases, desde) => {
         : `${verbo} repetir ${n} ${TEXTO_DE_MOTIVO[cuales[0]](n)}${desde}`;
 };
 
+// Cómo se llama lo que falta de cada clasificación: «falta 1 observación» dice
+// qué hacer y «1 pendiente» no. Un incidente se firma: «falta 1 incidente» se
+// leería como que tiene que haber otro. La que no esté aquí se dice por su nombre.
+const NOMBRE_DE_LO_QUE_FALTA = [
+    [/^observacion/, 'observación', 'observaciones'],
+    [/^auditoria/, 'auditoría', 'auditorías'],
+    [/^diagnosis/, 'diagnosis de 5S', 'diagnosis de 5S'],
+    [/^incidente/, 'firma de incidente', 'firmas de incidente'],
+    [/^junta/, 'junta', 'juntas'],
+    [/^lider 5 reglas/, 'evaluación de 5 Reglas', 'evaluaciones de 5 Reglas']
+];
+const nombreDeLoQueFalta = (clasificacion, n) => {
+    const x = NOMBRE_DE_LO_QUE_FALTA.find(([casa]) => casa.test(sinAcentos(clasificacion)));
+    return x ? x[n === 1 ? 1 : 2] : `${n === 1 ? 'encuesta' : 'encuestas'} de ${PIEZAS_DE_MENSAJE.limpio(clasificacion || 'General')}`;
+};
+// «falta 1 observación», «faltan 3 observaciones y 1 auditoría por repetir».
+// Con más de dos cosas distintas, la que más pesa y cuántas más hay.
+const textoDeLoQueFalta = (cosas) => {
+    const l = cosas.filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (!l.length) return '';
+    const resto = l.slice(1).reduce((t, x) => t + x.n, 0);
+    const dicho = l.length < 3 ? l.map(x => `${x.n} ${x.que}`).join(' y ')
+        : `${l[0].n} ${l[0].que} y otros ${resto} pendientes`;
+    return `${l[0].n === 1 ? 'falta' : 'faltan'} ${dicho}`;
+};
+
 // Todo lo que ha contestado esa gente de esas encuestas. De treinta en treinta
 // personas y a la vez: en serie, un departamento grande tarda varias veces más.
 const respuestasDeGente = async (ids, encuestas) => {
@@ -1148,6 +1174,21 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
                  pendientes: contestar + repetir + calificar.size, sin_contestar: contestar, por_repetir: repetir, por_calificar: calificar.size };
     };
     const clasesDe = (rama) => filas.flatMap(f => [...rama].map(id => f.clases.get(id))).filter(Boolean);
+    // Lo que le falta a una rama, por su nombre. Suma lo mismo que `pendientes`.
+    const faltaDe = (rama) => {
+        const cosas = {};
+        filas.forEach(f => f.clases.forEach((clase, id) => {
+            if (!rama.has(id)) return;
+            const repite = clase !== 'sin_contestar';
+            const c = window.normalizarClasificacion(f.ev.category) + (repite ? '|r' : '');
+            (cosas[c] = cosas[c] || { n: 0, clasificacion: f.ev.category, repite }).n++;
+        }));
+        const n = estadoDe(rama).por_calificar;
+        return textoDeLoQueFalta([
+            ...Object.values(cosas).map(x => ({ n: x.n, que: nombreDeLoQueFalta(x.clasificacion, x.n) + (x.repite ? ' por repetir' : '') })),
+            { n, que: `${n === 1 ? 'respuesta' : 'respuestas'} por calificar` }
+        ]);
+    };
     const debeDe = (id) => personas.get(id).sin_contestar + personas.get(id).por_repetir;
     const fechaDeRespuesta = new Map(esperan.map(x => [x.id, new Date(x.submitted_at)]));
     // Desde cuándo viene cada clase de pendiente de una rama: el más viejo.
@@ -1203,7 +1244,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         return `${quien} tiene ${mayor} ${mayor === 1 ? 'respuesta sin calificar' : 'respuestas sin calificar'}${textoDesde(desde.calificar)}`;
     };
     const estadoConSuGente = (n, rama) => ({ id: String(n.jefe.id), nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
-                                             razon: razonDeMando(n, rama),
+                                             falta: faltaDe(rama(n.jefe)), razon: razonDeMando(n, rama),
                                              a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
 
     const sinJefe = gente.filter(x => window.necesitaElegirJefe(x)).map(x => x.name).sort((a, b) => a.localeCompare(b, 'es'));
