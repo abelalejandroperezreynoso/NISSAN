@@ -7948,7 +7948,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
     background-size: 64px, auto;
     box-shadow: 0 -1px 3px rgba(90, 60, 0, 0.22);
 }
-.carpeta-inicio-frente::after, .vuelo-tapa::after {
+.carpeta-inicio-frente::after, .vuelo-cara::after {
     /* Los dobleces que trae de fábrica junto al lomo */
     content: '';
     position: absolute;
@@ -8074,7 +8074,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
     font-size: 0.84rem;
     font-weight: 500;
 }
-#hojas-carpeta {
+.hojas-carpeta {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -8086,9 +8086,9 @@ a.fila-ios { text-decoration: none; color: inherit; }
     gap: 16px;
     padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
 }
-#hojas-carpeta.son-temas { display: block; padding: 4px 12px calc(24px + env(safe-area-inset-bottom)); }
+.hojas-carpeta.son-temas { display: block; padding: 4px 12px calc(24px + env(safe-area-inset-bottom)); }
 /* La carpeta de un tema, abierta: su cartulina con las hojas encima. */
-#hojas-carpeta.esta-abierta {
+.hojas-carpeta.esta-abierta {
     margin: 0 12px;
     padding-left: 14px;
     padding-right: 14px;
@@ -8102,28 +8102,40 @@ a.fila-ios { text-decoration: none; color: inherit; }
 
 /* La copia que viaja al abrir y cerrar una carpeta */
 .carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }
-.vuelo-carpeta { position: absolute; perspective: 1700px; }
+.vuelo-carpeta { position: absolute; perspective: 1100px; perspective-origin: 50% 60%; }
 .vuelo-carpeta > .carpeta-tema-pestana { position: absolute; left: 0; bottom: calc(100% - 1px); }
 .vuelo-fondo, .vuelo-papel, .vuelo-tapa { position: absolute; inset: 0; border-radius: inherit; }
 .vuelo-fondo { background: #e9c880; box-shadow: 0 10px 26px rgba(70, 45, 0, 0.3); }
 .vuelo-papel { inset: 4px 3% 12px; border-radius: 1px; background: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, 0.25); }
-.vuelo-tapa {
+.vuelo-dentro { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.vuelo-contenido { transform-origin: 0 0; }
+.carpeta-copia { overflow: visible !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box; background: none !important; }
+.vuelo-tapa { transform-origin: 50% 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.vuelo-cara {
+    position: absolute;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    transform-origin: 50% 100%;
+    border-radius: inherit;
     background: url(iconos/cartulina.png), linear-gradient(#f5dda3, #edca80);
     background-size: 64px, auto;
-    box-shadow: 0 -1px 4px rgba(90, 60, 0, 0.3);
-    will-change: transform;
+    outline: 1px solid rgba(120, 80, 10, 0.18);
+    outline-offset: -1px;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+/* La cara de adentro: cartulina lisa, un poco más clara */
+.vuelo-cara--dentro {
+    transform: rotateX(180deg);
+    border-radius: 7px 7px 5px 5px;
+    background: url(iconos/cartulina.png), linear-gradient(#f3dba4, #f0d491);
+    background-size: 64px, auto;
 }
 .vuelo-tapa .carpeta-tema-frente { inset: 0 0 auto; background: none; box-shadow: none; }
-.es-inicio .vuelo-fondo, .es-inicio .carpeta-tema-pestana { background: #dcb363; }
-.es-inicio .carpeta-tema-pestana { width: 34%; height: 15px; }
-/* Girando la tapa ya se ve la carpeta de verdad debajo. */
-.carpeta-vuelo.sin-fondo .vuelo-fondo,
-.carpeta-vuelo.sin-fondo .vuelo-papel,
-.carpeta-vuelo.sin-fondo .carpeta-tema-pestana { visibility: hidden; }
+.es-inicio .vuelo-fondo, .es-inicio .vuelo-carpeta > .carpeta-tema-pestana { background: #dcb363; }
+.es-inicio .vuelo-fondo { background: url(iconos/cartulina.png), linear-gradient(#d9b062, #c99c4c); background-size: 64px, auto; }
+.es-inicio .vuelo-carpeta > .carpeta-tema-pestana { width: 34%; height: 15px; }
 .carpeta-pila { position: absolute; box-sizing: border-box; overflow: hidden; padding: 4px 12px 0; }
 .carpeta-vacia { grid-column: 1 / -1; color: #6b4e14; }
 /* Una hoja carta en pequeño */

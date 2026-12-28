@@ -70,7 +70,7 @@
         // Buscando se mira la carpeta entera, no sólo la del tema abierto.
         const abierta = !busca && separador !== null;
         const temas = !busca && !abierta && lista.length > 0;
-        el('hojas-carpeta').className = temas ? 'son-temas' : abierta ? 'esta-abierta' : '';
+        el('hojas-carpeta').className = `hojas-carpeta ${temas ? 'son-temas' : abierta ? 'esta-abierta' : ''}`;
         el('btn-volver-carpeta').hidden = !abierta;
         el('separadores-carpeta').innerHTML = abierta
             ? `<span class="carpeta-tema-pestana"><span>${esc(grupos.get(separador).nombre)}</span></span>` : '';
@@ -109,14 +109,16 @@
     };
 
     // ---------- Abrir y cerrar una carpeta ----------
-    // La carpeta que se toca **viaja**: una copia suelta va de donde estaba a
-    // donde queda abierta, y al llegar su tapa cae hacia uno, con la bisagra
-    // abajo, y deja ver lo de dentro, que sale por turnos. Cerrar es lo mismo al
+    // Lo hace una copia suelta de la carpeta, en tres tiempos: se levanta de donde
+    // está al centro de la pantalla; **la tapa gira entera sobre su doblez**, el
+    // de abajo, hasta quedar tendida con su cara de adentro a la vista; y la
+    // carpeta abierta se acerca hasta ser la pantalla. Cerrar es lo mismo al
     // revés. Va igual en la del inicio que en las de adentro.
     //
-    // La pantalla de verdad ya está dibujada debajo: si algo corta el viaje
-    // (`cortarVuelo`), se quita la copia y no falta nada.
-    const VIAJE = 340, TAPA = 460;
+    // Lo que se ve dentro es una copia de lo que hay en la pantalla de verdad,
+    // que ya está dibujada debajo: si algo corta el viaje (`cortarVuelo`), se
+    // quita la copia y no falta nada.
+    const VIAJE = 300, GIRO = 720, CRECE = 420;
     let enVuelo = null;
     const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate;
     const esperar = (ms) => new Promise(ok => setTimeout(ok, ms));
@@ -133,33 +135,57 @@
         nodo.innerHTML = `<div class="vuelo-carpeta">
             <span class="carpeta-tema-pestana">${nombre ? `<span>${esc(nombre)}</span>` : ''}</span>
             <span class="vuelo-fondo"></span><span class="vuelo-papel"></span>
-            <span class="vuelo-tapa">${frente}</span></div>`;
+            <div class="vuelo-dentro"><div class="vuelo-contenido"></div></div>
+            <span class="vuelo-tapa"><span class="vuelo-cara">${frente}</span><span class="vuelo-cara vuelo-cara--dentro"></span></span></div>`;
         document.body.appendChild(nodo);
         const v = { nodo, alCortar: [], q: (x) => nodo.querySelector(x) };
         enVuelo = v;
         return v;
     };
     const medidas = (p) => ({ left: `${p.caja.left}px`, top: `${p.caja.top}px`, width: `${p.caja.width}px`, height: `${p.caja.height}px`, borderRadius: p.radio });
-    const viajar = async (v, de, a) => {
-        const op = { duration: VIAJE, easing: 'cubic-bezier(.35,.05,.2,1)', fill: 'forwards' };
+    const dentroEn = (v, p) => ({ transform: `translateY(${p.dentro || 0}px) scale(${p.caja.width / (v.ancho || p.caja.width)})` });
+    const viajar = async (v, de, a, ms) => {
+        const op = { duration: ms, easing: 'cubic-bezier(.4,.05,.2,1)', fill: 'both' };
         v.q('.vuelo-carpeta').animate([medidas(de), medidas(a)], op);
         v.q('.vuelo-tapa').animate([{ top: `${de.asoma}px` }, { top: `${a.asoma}px` }], op);
-        const pes = v.q('.carpeta-tema-pestana');
-        pes.animate([{ marginLeft: `${de.pestana}px`, opacity: de.sinPestana ? 0 : 1 }, { marginLeft: `${a.pestana}px`, opacity: a.sinPestana ? 0 : 1 }], op);
-        await esperar(VIAJE);
+        v.q('.vuelo-contenido').animate([dentroEn(v, de), dentroEn(v, a)], op);
+        // La tapa tendida se queda atrás al acercarse. Se apagan sus caras y no
+        // ella: con opacidad, un elemento deja de girar en tres dimensiones.
+        if (de.llena || a.llena) v.nodo.querySelectorAll('.vuelo-cara').forEach(c => c.animate([{ opacity: de.llena ? 0 : 1 }, { opacity: a.llena ? 0 : 1 }], op));
+        v.q('.carpeta-tema-pestana').animate([{ marginLeft: `${de.pestana}px`, opacity: de.sinPestana ? 0 : 1 }, { marginLeft: `${a.pestana}px`, opacity: a.sinPestana ? 0 : 1 }], op);
+        await esperar(ms);
         return enVuelo === v;
     };
     const girarTapa = async (v, abrir) => {
-        const cerrada = { transform: 'rotateX(0deg)', opacity: 1, filter: 'brightness(1)' };
-        const media = { transform: 'rotateX(-62deg)', opacity: 1, filter: 'brightness(.86)', offset: abrir ? 0.62 : 0.38 };
-        const caida = { transform: 'rotateX(-104deg)', opacity: 0, filter: 'brightness(.7)' };
-        v.nodo.classList.add('sin-fondo');
-        v.q('.vuelo-tapa').animate(abrir ? [cerrada, media, caida] : [caida, media, cerrada],
-            { duration: abrir ? TAPA : TAPA * 0.7, easing: abrir ? 'cubic-bezier(.5,0,.75,.6)' : 'cubic-bezier(.2,.5,.4,1)', fill: 'forwards' });
-        await esperar(abrir ? TAPA : TAPA * 0.7);
-        v.nodo.classList.remove('sin-fondo');
+        v.girada = abrir;
+        const ms = abrir ? GIRO : GIRO * 0.7, op = { duration: ms, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' };
+        const g = ['rotateX(0deg)', 'rotateX(-180deg)'], luz = [0, 0.3, 0];
+        v.q('.vuelo-tapa').animate((abrir ? g : g.reverse()).map(transform => ({ transform })), op);
+        // Cerrada asoma papel; lo de dentro se deja ver al despegarse la tapa.
+        if (v.nodo.classList.contains('esta-llena')) [['.vuelo-dentro', [0, 1, 1]], ['.vuelo-papel', [1, 0, 0]]].forEach(([q, o]) =>
+            v.q(q).animate((abrir ? o : [...o].reverse()).map((opacity, i) => ({ opacity, offset: [0, abrir ? 0.2 : 0.8, 1][i] })), { ...op, easing: 'linear' }));
+        v.nodo.querySelectorAll('.vuelo-cara').forEach(c => c.animate(luz.map(x => ({ boxShadow: `inset 0 0 0 600px rgba(70,45,0,${x})` })), op));
+        await esperar(ms);
         return enVuelo === v;
     };
+    const llenar = (v, ancho) => {
+        const h = el('hojas-carpeta');
+        if (!h.querySelector('.carpeta-tema, .carpeta-hoja')) return;
+        const copia = h.cloneNode(true);
+        copia.removeAttribute('id');
+        copia.classList.remove('entrando');
+        copia.classList.add('carpeta-copia');
+        copia.style.cssText = `width:${ancho}px; margin-top:${-h.scrollTop}px`;
+        v.q('.vuelo-contenido').replaceChildren(copia);
+        v.nodo.classList.add('esta-llena');
+        if (v.alPintar) { v.q('.vuelo-dentro').style.opacity = v.girada ? 1 : 0; }
+    };
+    // Donde se abre: a su tamaño, con el doblez a media pantalla, que la tapa
+    // tendida ocupa otro tanto hacia abajo.
+    const alCentro = (p) => ({ ...p, pestana: 0, caja: {
+        left: (window.innerWidth - p.caja.width) / 2, width: p.caja.width, height: p.caja.height,
+        top: Math.max(50, window.innerHeight * 0.5 - p.caja.height) } });
+
     // Lo de dentro sale por turnos. Si los datos no han llegado, sale al llegar.
     let porSalir = false;
     const sacar = () => {
@@ -175,12 +201,12 @@
         const c = caja(b);
         return c && { b, punta: { caja: c, radio: '2px 7px 7px 7px', asoma: c.height * 0.065, pestana: 0 } };
     };
-    const enHoja = () => ({ caja: document.querySelector('.carpeta-abierta').getBoundingClientRect(), radio: getComputedStyle(document.querySelector('.carpeta-abierta')).borderTopLeftRadius, asoma: 14, pestana: 0, sinPestana: true });
+    const enHoja = () => ({ llena: true, dentro: el('hojas-carpeta').getBoundingClientRect().top - document.querySelector('.carpeta-abierta').getBoundingClientRect().top, caja: document.querySelector('.carpeta-abierta').getBoundingClientRect(), radio: getComputedStyle(document.querySelector('.carpeta-abierta')).borderTopLeftRadius, asoma: 14, pestana: 0, sinPestana: true });
     const enTema = (t) => {
         const c = t.getBoundingClientRect(), p = t.querySelector('.carpeta-tema-pestana').getBoundingClientRect();
         return { caja: { left: c.left, top: c.top + 35, width: c.width, height: c.height - 35 }, radio: '0px 7px 7px 7px', asoma: 11, pestana: p.left - c.left };
     };
-    const enPanel = () => ({ caja: el('hojas-carpeta').getBoundingClientRect(), radio: '0px 9px 0px 0px', asoma: 11, pestana: 0 });
+    const enPanel = () => ({ llena: true, caja: el('hojas-carpeta').getBoundingClientRect(), radio: '0px 9px 0px 0px', asoma: 11, pestana: 0 });
     const TAPA_INICIO = '<span class="carpeta-inicio-titulo">Documentos</span>';
     const temaDe = (k) => [...document.querySelectorAll('#hojas-carpeta .carpeta-tema')].find(t => t.dataset.separador === k);
     const vueloDeTema = (t) => nuevoVuelo({
@@ -212,17 +238,20 @@
         pila.className = 'carpeta-pila';
         Object.assign(pila.style, { left: `${c.left}px`, top: `${c.top}px`, width: `${c.width}px`, height: `${c.height}px` });
         [...pila.querySelectorAll('.carpeta-tema')].find(x => x.dataset.separador === k).style.visibility = 'hidden';
+        v.q('.vuelo-dentro').style.opacity = 0;
         v.nodo.prepend(pila);
         pila.scrollTop = alturaDeTemas;
         pila.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(46px)', opacity: 0 }], { duration: VIAJE * 0.8, easing: 'ease-in', fill: 'forwards' });
 
         pintar();
         h.scrollTop = 0;
-        const ver = tapar(v, [h, sep]);
-        if (!await viajar(v, de, enPanel())) return;
-        ver();
-        sacar();
-        if (await girarTapa(v, true)) cortarVuelo();
+        const panel = enPanel(), centro = alCentro(de);
+        v.ancho = panel.caja.width;
+        llenar(v, v.ancho);
+        tapar(v, [h, sep]);
+        if (!await viajar(v, de, centro, VIAJE)) return;
+        if (!await girarTapa(v, true)) return;
+        if (await viajar(v, centro, panel, CRECE)) cortarVuelo();
     };
     window.volverATemasDeCarpeta = async () => {
         cortarVuelo();
@@ -236,17 +265,22 @@
         volver();
         const t0 = temaDe(k);
         if (!t0) return;
-        const v = vueloDeTema(t0);
+        const v = vueloDeTema(t0), centro = alCentro(enTema(t0));
         separador = k; pintar(); h.scrollTop = altura;
-        Object.assign(v.q('.vuelo-carpeta').style, medidas(de));
-        v.q('.vuelo-tapa').style.top = `${de.asoma}px`;
+        v.ancho = de.caja.width;
+        llenar(v, v.ancho);
+        const ver = tapar(v, [h, el('separadores-carpeta')]);
         v.alCortar.push(() => { if (separador === k) volver(); });
+        v.q('.vuelo-tapa').style.transform = 'rotateX(-180deg)';
+        v.q('.vuelo-papel').style.opacity = 0;
+        if (!await viajar(v, de, centro, CRECE * 0.8)) return;
         if (!await girarTapa(v, false)) return;
         volver();
+        ver();
         const t = temaDe(k);
         tapar(v, [t]);
         h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: VIAJE });
-        if (await viajar(v, de, enTema(t))) cortarVuelo();
+        if (await viajar(v, centro, enTema(t), VIAJE)) cortarVuelo();
     };
 
     const volarAlInicio = async () => {
@@ -254,17 +288,19 @@
         // Deslizada hacia abajo, la hoja ya se fue sola.
         if (!ini || quieto() || hoja.style.transform.includes('calc')) return false;
         const v = nuevoVuelo({ frente: TAPA_INICIO, clase: 'es-inicio' }), de = enHoja();
-        Object.assign(v.q('.vuelo-carpeta').style, medidas(de));
-        v.q('.vuelo-tapa').style.top = `${de.asoma}px`;
-        v.q('.carpeta-tema-pestana').style.opacity = 0;
-        const esconder = () => cerrarYa();
-        v.alCortar.push(esconder);
+        v.ancho = de.caja.width;
+        llenar(v, v.ancho);
+        const centro = alCentro(ini.punta);
+        tapar(v, [hoja, ini.b]);
+        v.alCortar.push(() => cerrarYa());
+        v.q('.vuelo-tapa').style.transform = 'rotateX(-180deg)';
+        v.q('.vuelo-papel').style.opacity = 0;
+        if (!await viajar(v, de, centro, CRECE * 0.8)) return true;
         if (!await girarTapa(v, false)) return true;
-        v.alCortar.length = 0;
+        v.alCortar.pop();
         cerrarYa();
-        tapar(v, [ini.b]);
-        // La caja de la del inicio se vuelve a medir: cerrar la hoja suelta el fondo.
-        if (await viajar(v, de, (enInicio() || ini).punta)) cortarVuelo();
+        // La del inicio se vuelve a medir: cerrar la hoja suelta el fondo.
+        if (await viajar(v, centro, (enInicio() || ini).punta, VIAJE)) cortarVuelo();
         return true;
     };
     const volarALaHoja = async () => {
@@ -272,12 +308,17 @@
         if (!ini || quieto()) return;
         const hoja = document.querySelector('.carpeta-abierta');
         const v = nuevoVuelo({ frente: TAPA_INICIO, clase: 'es-inicio' });
-        const ver = tapar(v, [hoja]);
-        tapar(v, [ini.b]);
-        if (!await viajar(v, ini.punta, enHoja())) return;
-        ver();
-        sacar();
-        if (await girarTapa(v, true)) cortarVuelo();
+        const centro = alCentro(ini.punta);
+        v.ancho = hoja.getBoundingClientRect().width;
+        v.alPintar = () => llenar(v, v.ancho);
+        tapar(v, [hoja, ini.b]);
+        if (!await viajar(v, ini.punta, centro, VIAJE)) return;
+        if (!await girarTapa(v, true)) return;
+        if (!await viajar(v, centro, enHoja(), CRECE)) return;
+        const yaSalio = v.nodo.classList.contains('esta-llena');
+        cortarVuelo();
+        if (!yaSalio) sacar();
+        [...hoja.children].filter(x => x.id !== 'hojas-carpeta').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }));
     };
 
     window.abrirMiCarpeta = async () => {
@@ -288,7 +329,7 @@
         if (deQuien !== String(u.id)) docs = null;
         separador = null;
         el('btn-volver-carpeta').hidden = true;
-        el('hojas-carpeta').className = '';
+        el('hojas-carpeta').className = 'hojas-carpeta';
         deQuien = String(u.id);
         el('modal-carpeta').style.display = 'flex';
         el('subtitulo-carpeta').innerText = '';
@@ -302,6 +343,7 @@
             docs = nuevos;
             el('subtitulo-carpeta').innerText = `${u.name} · ${docs.length} ${docs.length === 1 ? 'documento' : 'documentos'}`;
             pintar();
+            if (enVuelo && enVuelo.alPintar) enVuelo.alPintar();
             if (porSalir) sacar();
         } catch (e) {
             console.error('Carpeta:', e);

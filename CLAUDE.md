@@ -8630,12 +8630,15 @@ Las reglas para usarlo:
   archivero, y en cada una, una hoja por respuesta suya (`25-carpeta.js`,
   `window.abrirMiCarpeta`, `#modal-carpeta`). Buscando se miran todas a la vez.
 
-  - **La carpeta que se toca viaja y se le abre la tapa** (`viajar`, `girarTapa`):
-    es una copia suelta en `<body>` que va de donde estaba a donde queda abierta,
-    y la pantalla de verdad ya está dibujada debajo. Cerrar es lo mismo al revés.
-    Cualquier toque a medio camino la corta (`cortarVuelo`) y no falta nada; con
-    «Reducir movimiento» en el teléfono no hay viaje. Por eso esta hoja no lleva
-    la entrada de las demás (`animation: none`).
+  - **La carpeta que se toca se abre a la vista** (`viajar`, `girarTapa`): se
+    levanta a media pantalla, **la tapa gira entera sobre su doblez de abajo**
+    hasta quedar tendida con su cara de adentro, y la carpeta abierta se acerca
+    hasta ser la pantalla. Es una copia suelta en `<body>`, con una copia de lo
+    de dentro (`llenar`); la pantalla de verdad ya está dibujada debajo. Cerrar
+    es lo mismo al revés. Un toque a medio camino la corta (`cortarVuelo`) y no
+    falta nada; con «Reducir movimiento» no hay viaje. Por eso esta hoja no lleva
+    la entrada de las demás (`animation: none`). A la tapa no se le pone
+    `opacity`: dejaría de girar en tres dimensiones; se le pone a sus dos caras.
   - **No guarda nada**: la hoja se dibuja al abrirla (`window.hojasDeRegistro`)
     con la respuesta y sus preguntas, en lienzos de proporción carta que abre el
     visor, y de ahí salen el zoom y el paso de página. El folio es el `id` de la
