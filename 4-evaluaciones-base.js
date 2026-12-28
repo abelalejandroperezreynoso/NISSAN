@@ -670,8 +670,8 @@ window.abrirClasificacionDeLaLista = (indice) => {
     // El «abridor» es `abrirHistorialEvaluacion` y no `abrirEncuestaDesdeInicio`:
     // la encuesta se dibuja en esta misma hoja y conserva la flecha de volver,
     // que con la marca de arriba lleva de vuelta a esta pantalla.
-    container.innerHTML = window.cuerpoDetalleClasificacion(
-        grupo, window.respuestasDeLaLista, 'window.abrirHistorialEvaluacion');
+    window.pintarDetalleClasificacion(container, grupo, window.respuestasDeLaLista,
+        'window.abrirHistorialEvaluacion');
     container.scrollTop = 0;
 };
 
@@ -758,14 +758,12 @@ window.cargarVistaEvaluaciones = async () => {
         misRespuestas = rData || [];
 
         const { data: pData } = await sb.from('evaluation_responses')
-            .select('evaluation_id, employee_id, review_status');
-            
-        // Filtramos para que SOLO cuente las que realmente necesitan revisión
-        allPending = (pData || []).filter(item => 
-            item.review_status !== 'Revisado' && 
-            item.review_status !== 'Certificada' && 
-            item.review_status !== 'Falsa'
-        );
+            .select('evaluation_id, employee_id, review_status')
+            // Filtrado en la base: sin esto llegaban mil respuestas cualesquiera
+            // —el tope de PostgREST— y las que esperaban podían no venir.
+            .in('review_status', ['Pendiente', 'Mal Revisada']);
+
+        allPending = pData || [];
 
         window.evalCache = { evals, misRespuestas, allPending };
     }

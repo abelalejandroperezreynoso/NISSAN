@@ -767,10 +767,96 @@ window.desdeDeRespuestasDeTodos = (encuestas, ahora, frecuencia, cuantos) => {
     return desde;
 };
 
+// Las mismas respuestas en un solo paquete compacto, que arma la función
+// `respuestas_resumidas` de la base (`sql/respuestas-resumidas.sql`): la historia
+// entera de la empresa pasa de 42 páginas y 1 MB a una petición de unos 250 KB,
+// y sólo las últimas, a unos 50. La base elige y empaqueta; aquí se vuelven a
+// dejar **con la forma de una fila** y todas las cuentas siguen siendo las de
+// siempre. Las notas llegan sin sus textos: quien los necesite, que consulte.
+//
+// `desdePorId` es { idEncuesta: Date }. Con `ultimasHasta` llega sólo la última de
+// cada persona hasta ese instante, **sin su fecha**: todas llevan la del instante,
+// así que sólo valen para resumir el periodo que corre. null si la función no está
+// o falló, y entonces se pide como antes.
+window.respuestasResumidas = async (desdePorId, ultimasHasta) => {
+    const desde = {};
+    Object.keys(desdePorId).forEach(id => { desde[id] = (desdePorId[id] || new Date(0)).toISOString(); });
+    try {
+        const args = { p_desde: desde };
+        if (ultimasHasta) { args.p_ultimas = true; args.p_hasta = ultimasHasta.toISOString(); }
+        const { data, error } = await sb.rpc('respuestas_resumidas', args);
+        if (error || !data) {
+            console.warn('Respuestas resumidas no disponibles:', error && error.message);
+            return null;
+        }
+        const filas = [];
+        Object.keys(data).forEach(id => {
+            const { e = [], f, s = {}, r = {}, g = {}, v = {} } = data[id];
+            e.forEach((quien, i) => filas.push({
+                evaluation_id: Number(id),
+                employee_id: quien,
+                submitted_at: f ? new Date(f[i]).toISOString() : ultimasHasta.toISOString(),
+                review_status: i in s ? s[i] : 'Revisado',
+                grades_json: g[i] || {},
+                relevo_de: r[i] || null,
+                reviewed_by: v[i] ? v[i][0] : null,
+                reviewed_at: v[i] ? v[i][1] : null
+            }));
+        });
+        // De la más nueva a la más vieja, como la consulta de siempre. Las fechas
+        // ISO se ordenan como texto.
+        if (!ultimasHasta) filas.sort((a, b) => a.submitted_at < b.submitted_at ? 1 : a.submitted_at > b.submitted_at ? -1 : 0);
+        return filas;
+    } catch (e) {
+        console.warn('Respuestas resumidas no disponibles:', e.message);
+        return null;
+    }
+};
+
+// Sólo lo que hace falta para la cifra del periodo que corre: la última de cada
+// persona en el periodo de cada encuesta.
+window.ultimasRespuestasDeTodos = (encuestas, ahora) => window.respuestasResumidas(
+    Object.fromEntries((encuestas || []).map(ev => [ev.id, window.periodoDeEncuesta(ev, ahora).inicio])), ahora);
+
+// La tarjeta del administrador nace sólo con las últimas. Lo que mira hacia atrás
+// —su gráfica y la presentación— pide aquí la historia completa la primera vez, y
+// ya se queda. Contestando están todas desde el principio.
+window.respuestasDeLaTarjetaCompletas = true;
+let historiaDeLaTarjeta = null;
+window.completarRespuestasDeLaTarjeta = () => {
+    if (window.respuestasDeLaTarjetaCompletas) return Promise.resolve();
+    const filas = window.filasDeLaTarjeta || [];
+    if (historiaDeLaTarjeta && historiaDeLaTarjeta.filas === filas) return historiaDeLaTarjeta.promesa;
+    const promesa = window.respuestasDelPeriodoDeTodos(filas.map(f => f.ev), new Date()).then(({ respuestas, tope }) => {
+        // La tarjeta se pudo rehacer mientras llegaban: ésas ya no son las suyas.
+        if (window.filasDeLaTarjeta !== filas) return;
+        window.respuestasAsignadas = respuestas;
+        window.topeDeLaTarjeta = tope;
+        window.respuestasDeLaTarjetaCompletas = true;
+    }).finally(() => { historiaDeLaTarjeta = null; });
+    historiaDeLaTarjeta = { filas, promesa };
+    return promesa;
+};
+
+// La historia de las encuestas de una clasificación, para su hoja de detalle: la
+// de la tarjeta si ya llegó, o sólo la suya. Entera, que su eje es el de su ritmo
+// y un curso anual mira seis años atrás.
+window.historiaDeClasificacion = async (grupo) => {
+    if (window.respuestasDeLaTarjetaCompletas && !window.topeDeLaTarjeta
+        && window.tarjetaDeEncuestasEsAdmin) return window.respuestasAsignadas || [];
+    const encuestas = (grupo.filas || []).map(f => f.ev);
+    const suyas = await window.respuestasResumidas(Object.fromEntries(encuestas.map(ev => [ev.id, new Date(0)])));
+    return suyas || (await window.respuestasDelPeriodoDeTodos(encuestas, new Date(),
+        (window.encuestaQueMarcaElRitmo(encuestas) || {}).frequency)).respuestas;
+};
+
 window.respuestasDelPeriodoDeTodos = async (encuestas, ahora, frecuencia, cuantos) => {
     const ids = (encuestas || []).map(e => e.id);
     if (ids.length === 0) return { respuestas: [], tope: false, desde: null };
     const desde = window.desdeDeRespuestasDeTodos(encuestas, ahora, frecuencia, cuantos);
+
+    const resumidas = await window.respuestasResumidas(Object.fromEntries(ids.map(id => [id, desde])));
+    if (resumidas) return { respuestas: resumidas, tope: false, desde };
 
     const filas = [];
     let tope = false;
@@ -1575,7 +1661,11 @@ window.cargarEncuestasAsignadas = async (userId) => {
 
         // `review_status` y `grades_json` son para el plazo de reintento: sin
         // el puntaje no se sabe si hay que reponer la encuesta.
-        const traidas = await window.respuestasDelPeriodoDeTodos(mias, ahora);
+        // Las últimas de cada quien bastan para las cifras de hoy; sin la
+        // función en la base, se bajan todas como antes.
+        const ultimas = await window.ultimasRespuestasDeTodos(mias, ahora);
+        const traidas = ultimas ? { respuestas: ultimas, tope: false }
+            : await window.respuestasDelPeriodoDeTodos(mias, ahora);
         const respuestas = traidas.respuestas;
         const topeRespuestas = traidas.tope;
         // La presentación semanal la lee para saber si puede reusar estas
@@ -1595,7 +1685,7 @@ window.cargarEncuestasAsignadas = async (userId) => {
             };
         });
 
-        return window.dibujarTarjetaDeEncuestas(cont, filas, respuestas, true, topeRespuestas, null);
+        return window.dibujarTarjetaDeEncuestas(cont, filas, respuestas, true, topeRespuestas, null, !!ultimas);
     } catch (e) {
         // Nada que enseñar es mejor que una tarjeta rota: el resto del inicio
         // no depende de esto.
@@ -1646,10 +1736,11 @@ window.filasDeEncuestasDeEmpleado = async (empleado, encuestas, ahora = new Date
 
 // Lo que queda de `cargarEncuestasAsignadas` una vez hechas las filas: la
 // gráfica, el resumen y los grupos, en la tarjeta del inicio.
-window.dibujarTarjetaDeEncuestas = (cont, filas, respuestas, esAdmin, topeRespuestas, empStrId) => {
+window.dibujarTarjetaDeEncuestas = (cont, filas, respuestas, esAdmin, topeRespuestas, empStrId, soloUltimas) => {
     try {
 
         window.respuestasAsignadas = respuestas || [];
+        window.respuestasDeLaTarjetaCompletas = !soloUltimas;
         // De quién es, para las vacaciones: al tocar un punto de la gráfica se
         // vuelve a preguntar `esEvaluacionPendiente` y tiene que saber de quién
         // son esas respuestas para reconocer una semana relevada.
@@ -1746,8 +1837,9 @@ window.dibujarTarjetaDeEncuestas = (cont, filas, respuestas, esAdmin, topeRespue
     }
 };
 
-// La gráfica de la tarjeta, que se calcula la primera vez que se despliega: no
-// consulta nada, sale de las respuestas que ya trajo la tarjeta. Al plegarla se
+// La gráfica de la tarjeta, que se calcula la primera vez que se despliega.
+// Contestando no consulta nada; administrando pide entonces la historia de la
+// empresa, que la tarjeta no trae. Al plegarla se
 // vuelve a hoy, que sin su punto marcado la lista hablaría de otro mes sin decir
 // por qué.
 window.alternarGraficaDeLaTarjeta = () => {
@@ -1771,8 +1863,17 @@ window.alternarGraficaDeLaTarjeta = () => {
     // Administrando son un segundo o más de cuentas: se deja pintar el aviso
     // antes de empezar.
     caja.innerHTML = '<div class="tarjeta-grafica-aviso">Calculando…</div>';
-    setTimeout(() => {
+    setTimeout(async () => {
+        try {
+            await window.completarRespuestasDeLaTarjeta();
+        } catch (e) {
+            console.warn('No se pudo traer la historia de las encuestas:', e.message);
+        }
         if (!caja.isConnected) return;
+        if (!window.respuestasDeLaTarjetaCompletas || window.topeDeLaTarjeta) {
+            caja.innerHTML = '<div class="tarjeta-grafica-aviso">No se pudo cargar la gráfica.</div>';
+            return;
+        }
         const filas = window.filasDeLaTarjeta || [];
         const respuestas = window.respuestasAsignadas || [];
         // La misma pregunta con otro ritmo y otra cantidad de periodos: la
@@ -2515,6 +2616,25 @@ window.botonesDeClasificacion = (nombre, cuantas, encuestas, opciones) => {
 // desde el panel hay que cerrar esa hoja antes de entrar a la encuesta, y desde
 // la hoja de evaluaciones se entra por `abrirHistorialEvaluacion`, que dibuja la
 // encuesta en la misma hoja y conserva la flecha de volver.
+//
+// **Administrando se dibuja en dos tiempos**, que la historia de la empresa no
+// viene con la tarjeta: para eso está `pintarDetalleClasificacion`, que es a quien
+// se llama. Si al llegar el aviso ya no está, la hoja se cerró o enseña otra cosa.
+window.pintarDetalleClasificacion = async (caja, grupo, respuestas, abridor) => {
+    if (!window.modoAdminActivo) {
+        caja.innerHTML = window.cuerpoDetalleClasificacion(grupo, respuestas, abridor);
+        return;
+    }
+    caja.innerHTML = '<div style="padding:30px 0; text-align:center; color:#94a3b8; font-size:0.85rem;">Cargando…</div>';
+    const aviso = caja.firstElementChild;
+    let suyas = null;
+    try { suyas = await window.historiaDeClasificacion(grupo); }
+    catch (e) { console.warn('No se pudo traer la historia de la clasificación:', e.message); }
+    if (!aviso.isConnected) return;
+    caja.innerHTML = suyas ? window.cuerpoDetalleClasificacion(grupo, suyas, abridor)
+        : '<div style="padding:30px 0; text-align:center; color:#94a3b8; font-size:0.85rem;">No se pudo cargar. Cierra e inténtalo otra vez.</div>';
+};
+
 window.cuerpoDetalleClasificacion = (grupo, respuestas, abridor) => {
     // Lo que se viene a ver es cómo va: el resultado del último periodo que
     // dejó alguno —con su nombre, que puede no ser el que corre— y la línea de
@@ -2604,7 +2724,7 @@ window.cuerpoDetalleClasificacion = (grupo, respuestas, abridor) => {
 
     // Quién las revisa va entre el resultado y la lista: lo que se viene a ver
     // es cómo va, así que el resultado se queda arriba del todo.
-    return resumen + window.bloqueDeObjetivo(grupo) + window.filaDeRevisores(grupo) + renglones;
+    return resumen + window.bloqueDeObjetivo(grupo, respuestas) + window.filaDeRevisores(grupo) + renglones;
 };
 
 // --- EL OBJETIVO DE UNA CLASIFICACIÓN, MEDIDO ---
@@ -2762,11 +2882,11 @@ window.medirObjetivo = (objetivo, filas, respuestas, referencia, padrones) => {
 // que trae la tarjeta en ese modo. Sin objetivo no se dibuja nada —la diana del
 // encabezado es la puerta para ponerlo—. El periodo es el elegido en la gráfica
 // de la tarjeta, o el de ahora.
-window.bloqueDeObjetivo = (grupo) => {
+window.bloqueDeObjetivo = (grupo, respuestas) => {
     if (!window.modoAdminActivo || !window.objetivoDeClasificacion) return '';
     const obj = window.objetivoDeClasificacion(grupo.nombre);
     if (!obj) return '';
-    const m = window.medirObjetivo(obj, grupo.filas, window.respuestasAsignadas || [],
+    const m = window.medirObjetivo(obj, grupo.filas, respuestas || window.respuestasAsignadas || [],
         window.referenciaElegidaTarjeta || new Date(), window.padronesDeLaTarjeta);
     if (!m) return '';
     if (m.tipo === 'licencias') return window.bloqueDeLicencias(obj, m);
@@ -2998,10 +3118,9 @@ window.abrirDetalleClasificacion = (indice) => {
     // La hoja se cierra ella misma antes de abrir la de la encuesta: el
     // observador de `1-config.js` apartaría ésta al ver dos abiertas, pero así
     // no hay ni el fotograma con las dos a la vista.
-    cuerpo.innerHTML = window.cuerpoDetalleClasificacion(
-        grupo, window.respuestasAsignadas,
-        'window.cerrarDetalleClasificacion(); window.abrirEncuestaDesdeInicio');
     overlay.style.display = 'flex';
+    window.pintarDetalleClasificacion(cuerpo, grupo, window.respuestasAsignadas,
+        'window.cerrarDetalleClasificacion(); window.abrirEncuestaDesdeInicio');
 };
 
 // ==========================================

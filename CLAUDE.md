@@ -6555,11 +6555,31 @@ Las reglas para usarlo:
 
 - **La gráfica de la tarjeta de encuestas se calcula al pedirla**, con «Ver
   gráfica» (`alternarGraficaDeLaTarjeta`), y nace plegada en los dos modos.
-  Administrando eran más de un segundo de cuentas en cada carga. No consulta
-  nada; `periodosDeLaTarjeta` está vacío hasta entonces —por eso
-  `hayPresentacion` mira el tope y no los periodos— y plegarla vuelve a hoy. Lo
-  que sigue costando ahí es la descarga, cerca de 1 MB, porque los porcentajes
-  de los renglones necesitan las respuestas de todos.
+  Administrando eran más de un segundo de cuentas en cada carga.
+  `periodosDeLaTarjeta` está vacío hasta entonces —por eso `hayPresentacion` mira
+  el tope y no los periodos— y plegarla vuelve a hoy.
+
+- **Las respuestas de toda la empresa llegan empaquetadas por la base**, con la
+  función `respuestas_resumidas` (`sql/respuestas-resumidas.sql`, también en
+  `supabase/migrations/`). El panel del administrador bajaba las 41 000 filas en
+  42 páginas, más de 1 MB en cada carga; hoy son unos 200 KB en total.
+
+  ```js
+  await window.respuestasResumidas({ idEncuesta: Date }, ultimasHasta)  // filas, o null
+  await window.ultimasRespuestasDeTodos(encuestas, ahora)   // lo que trae la tarjeta
+  await window.completarRespuestasDeLaTarjeta()   // la historia: gráfica y presentación
+  await window.historiaDeClasificacion(grupo)     // la de una clasificación: su hoja
+  ```
+
+  - **La base no calcula ningún porcentaje**: elige y empaqueta, y aquí se rearman
+    las filas para las reglas de siempre. Llevar una regla a SQL sería tener dos.
+  - **La tarjeta nace sólo con la última respuesta de cada quien y sin su fecha**
+    (`respuestasDeLaTarjetaCompletas` en false): vale para la cifra de hoy y para
+    nada más. Lo que mire hacia atrás espera antes a una de las dos de abajo.
+  - `respuestasDelPeriodoDeTodos` pasa por ella, así que la pantalla de una
+    encuesta y el asistente también; sin la función, pide por páginas como antes.
+  - **Las notas llegan sin `question` ni el texto de los elementos.** Un campo
+    nuevo de `grades_json` que entre en una cuenta viaja solo.
 
 - **Las estadísticas se descargan una vez por pantalla.** La hoja se traía
   cada vez que se abría **todas las respuestas de la historia** —siete páginas,

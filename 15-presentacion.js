@@ -118,7 +118,11 @@ window.botonDePresentacion = () => {
 // `cubreDesde` es desde cuándo están enteras: con el tope, las más viejas que
 // llegaron, que lo de antes vino a medias.
 window.respuestasDeLaPresentacion = null;
-window.cargarRespuestasDeLaPresentacion = () => {
+window.cargarRespuestasDeLaPresentacion = async () => {
+    // La tarjeta del panel sólo trae la última respuesta de cada quien; aquí
+    // hace falta la historia.
+    await window.completarRespuestasDeLaTarjeta();
+    if (!window.respuestasDeLaTarjetaCompletas) throw new Error('La tarjeta se rehízo mientras cargaba.');
     const encuestas = (window.filasDeLaTarjeta || []).map(f => f.ev);
     const ahora = new Date();
     const hacenFalta = window.desdeDeRespuestasDeTodos(encuestas, ahora, null, window.MESES_EN_LA_TENDENCIA);
