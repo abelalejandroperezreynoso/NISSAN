@@ -7948,7 +7948,6 @@ a.fila-ios { text-decoration: none; color: inherit; }
     box-shadow: 0 -1px 3px rgba(90, 60, 0, 0.22);
 }
 .carpeta-inicio-titulo { font-size: 1.2rem; font-weight: 700; color: #4a3305; }
-.carpeta-inicio-detalle { font-size: 0.85rem; color: #6b4e14; }
 
 .carpeta-abierta.hoja-contenido { background: #f3d592; height: 100%; }
 .carpeta-abierta .hoja-encabezado-lista { background: transparent; border-bottom: none; }

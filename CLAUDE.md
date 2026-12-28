@@ -8625,7 +8625,7 @@ Las reglas para usarlo:
   no entran. Quien cuelga de un jefe dado de baja no aparece en la rama de nadie.
 
 - **«Mi carpeta» son los registros de cada quien, como hojas impresas**, para
-  enseñarlos en una auditoría: una carpeta manila en el inicio, un separador por
+  enseñarlos en una auditoría: una carpeta manila en el inicio —que dice «Documentos»—, un separador por
   clasificación y una hoja por respuesta suya (`25-carpeta.js`,
   `window.abrirMiCarpeta`, `#modal-carpeta`).
 
