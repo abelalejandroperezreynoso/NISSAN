@@ -175,6 +175,7 @@ Cómo funciona la aplicación:
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). No puedes abrir enlaces ni subir un PDF o una presentación: ésos los sube el administrador desde la hoja de la encuesta.
 - El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Si la imagen es el reporte o la presentación de lo que se da de alta, ponla como material con imagenes_material de crear_encuesta_copiando: es lo que la gente tiene que leer antes de firmar. Lo que lleve datos personales o confidenciales tápalo con ocultar, y tampoco lo escribas en el título ni en la descripción; en tu respuesta di qué se tapó, y si la imagen lleva un rótulo como «Nissan Internal» o «Confidencial» avisa de que es un documento interno, que tapar partes no cambia eso. Fuera de eso no se guarda en ningún lado; para agregarla a una encuesta que ya existe, se sube desde su hoja.
+- Las imágenes del material de una encuesta ya guardada las puedes ver con ver_material_de_encuesta y, si llevan algo confidencial, proponer taparlo con tapar_material_de_encuesta. Si te preguntan por «el incidente que acabo de guardar», busca antes su id.
 - Para pasar un curso viejo a encuesta usa migrar_incidente_a_encuesta: sus fotos pasan al material y el curso deja de salir en «Cursos». «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Consulta clasificaciones_de_encuestas y propón una que sea de capacitación, nunca la de incidentes; pregunta sólo si no hay ninguna clara. Al migrar, la encuesta nueva se le pide a quien le toque según la encuesta que se copia: dilo antes, que la tarjeta trae a cuántas personas. «El 1» o «el tercero» es el de tu última lista. Para migrar varios, uno por llamada pero con todas juntas en el mismo turno (hasta 15), y sigue con la siguiente tanda sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
 - Borrar un curso de incidents con borrar_registros lo elimina por completo, con sus fotos y sus archivos en Storage, que es lo que libera espacio.
@@ -219,6 +220,8 @@ window.catalogoDeTiposParaAsistente = () => {
 
 // --- LAS HERRAMIENTAS ---
 
+// Qué se tapa de una imagen, igual al crear una encuesta que en una ya guardada.
+const QUE_SE_OCULTA = 'Lo que hay que tapar en esas imágenes antes de guardarlas: un recuadro por cada dato, ceñido a él. Revisa cada imagen entera buscando nombres de personas, números de empleado, rostros que se reconozcan, gafetes, firmas, teléfonos, correos y placas; y costos, contraseñas o datos rotulados como de un modelo sin lanzar. Ante una foto tapa sólo ese detalle, nunca la foto entera: las del evento (manos, guantes, herramienta, pieza, máquina, el área, alguien a quien no se le ve la cara) son lo que la gente tiene que ver y no se tapan. No tapes lo que explica qué pasó, ni la función, el lugar o la fecha, ni un rótulo de confidencialidad (de ése avisa en tu respuesta). Lista vacía si no hay nada.';
 window.HERRAMIENTAS_ASISTENTE = [
     {
         name: 'buscar_encuestas',
@@ -397,7 +400,7 @@ window.HERRAMIENTAS_ASISTENTE = [
                 descripcion: { type: 'string', description: 'Opcional: lo que se lee arriba al contestarla. Si el reporte va como material, una o dos frases (grado, lugar y qué pasó): lo demás ya se lee en la imagen. Sin ella se copia la del modelo, salvo que sea de «única vez», que habla de otro evento.' },
                 imagenes_material: { type: 'array', items: { type: 'integer' }, description: 'Qué imágenes, de las del último mensaje que las trae, quedan como material de la encuesta: 1 es la primera. El reporte, la presentación o las fotos del evento van siempre, en su orden de lectura. Una captura de una conversación o de esta aplicación, no. Lista vacía si no hay ninguna.' },
                 ocultar: {
-                    type: 'array', description: 'Lo que hay que tapar en esas imágenes antes de guardarlas: un recuadro por cada dato, ceñido a él. Revisa cada imagen entera buscando nombres de personas, números de empleado, rostros que se reconozcan, gafetes, firmas, teléfonos, correos y placas; y costos, contraseñas o datos rotulados como de un modelo sin lanzar. Ante una foto tapa sólo ese detalle, nunca la foto entera: las del evento (manos, guantes, herramienta, pieza, máquina, el área, alguien a quien no se le ve la cara) son lo que la gente tiene que ver y no se tapan. No tapes lo que explica qué pasó, ni la función, el lugar o la fecha, ni un rótulo de confidencialidad (de ése avisa en tu respuesta). Lista vacía si no hay nada.',
+                    type: 'array', description: QUE_SE_OCULTA,
                     items: {
                         type: 'object',
                         properties: {
@@ -418,6 +421,44 @@ window.HERRAMIENTAS_ASISTENTE = [
             },
             required: ['clasificacion', 'titulo', 'imagenes_material', 'ocultar', 'motivo'],
             additionalProperties: false
+        }
+    },
+    {
+        name: 'ver_material_de_encuesta',
+        description: 'Te enseña las páginas del material de una encuesta ya guardada (su reporte, sus fotos, su presentación), como imágenes que puedes leer. Úsala cuando pregunten qué dice el material de una encuesta o pidan revisar si lleva algo confidencial. Hasta 6 páginas por llamada.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                encuesta_id: { type: 'integer', description: 'El id de la encuesta.' },
+                desde_pagina: { type: 'integer', description: 'Opcional: la primera página que quieres ver. Por defecto, la 1.' }
+            },
+            required: ['encuesta_id'], additionalProperties: false
+        }
+    },
+    {
+        name: 'tapar_material_de_encuesta',
+        description: 'Propone difuminar lo confidencial en páginas del material de una encuesta ya guardada y reemplazarlas. Mira antes las páginas con ver_material_de_encuesta. No tiene vuelta atrás. La tarjeta enseña cómo queda, el administrador puede corregirlo a mano, y no se cambia nada hasta que lo confirma. Si no viste nada que tapar, dilo y no la llames, salvo que el administrador quiera tapar algo él mismo.',
+        input_schema: {
+            type: 'object',
+            properties: {
+                encuesta_id: { type: 'integer', description: 'El id de la encuesta.' },
+                paginas: { type: 'array', items: { type: 'integer' }, description: 'Las páginas que se van a cambiar, con el número que dio ver_material_de_encuesta. Hasta 6.' },
+                ocultar: {
+                    type: 'array', description: QUE_SE_OCULTA,
+                    items: {
+                        type: 'object',
+                        properties: {
+                            imagen: { type: 'integer', description: 'El número de la página.' },
+                            que: { type: 'string', description: 'Qué es, sin repetir el dato.' },
+                            x0: { type: 'integer', description: 'Borde izquierdo, en píxeles absolutos de la página.' }, y0: { type: 'integer', description: 'Borde de arriba, en píxeles.' },
+                            x1: { type: 'integer', description: 'Borde derecho, en píxeles.' }, y1: { type: 'integer', description: 'Borde de abajo, en píxeles.' }
+                        },
+                        required: ['imagen', 'que', 'x0', 'y0', 'x1', 'y1'], additionalProperties: false
+                    }
+                },
+                motivo: { type: 'string', description: 'En una frase, qué se va a tapar.' }
+            },
+            required: ['encuesta_id', 'paginas', 'ocultar', 'motivo'], additionalProperties: false
         }
     },
     {
@@ -542,7 +583,7 @@ window.ESCRITURA_DEL_ASISTENTE = {
     cursos_previos: 'cmb', evaluaciones_aplica: 'cmb', clasificaciones_revisores: 'cmb', clasificaciones_objetivo: 'cmb'
 };
 window.MAX_FILAS_ESCRITURA = 50;
-window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'restablecer_pin'];
+window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'tapar_material_de_encuesta', 'restablecer_pin'];
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
     'areas', 'plantas', 'lineas', 'equipos', 'incidents', 'incident_signatures', 'incident_gallery', 'hallazgos', 'objectives',
@@ -572,6 +613,11 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'estado_de_encuesta': {
             const ev = (window.__encuestasDelAsistente || {})[e.encuesta_id];
             return 'Revisó ' + (ev ? `«${ev.title}»` : `la encuesta ${e.encuesta_id}`);
+        }
+        case 'ver_material_de_encuesta':
+        case 'tapar_material_de_encuesta': {
+            const ev = (window.__encuestasDelAsistente || {})[e.encuesta_id];
+            return (nombre === 'ver_material_de_encuesta' ? 'Miró el material de ' : 'Propuso tapar partes del material de ') + (ev && ev.title ? `«${ev.title}»` : `la encuesta ${e.encuesta_id}`);
         }
         case 'panorama_de_encuestas': return 'Comparó las encuestas activas' + (e.clasificacion ? ` de ${e.clasificacion}` : '');
         case 'buscar_empleados': return 'Buscó en la plantilla' + (e.texto ? ` «${e.texto}»` : '');
@@ -1450,7 +1496,145 @@ const imagenesPegadas = () => {
     return m ? m.content.filter(b => b.type === 'image').map(b => ({ url: `data:${b.source.media_type};base64,${b.source.data}` })) : [];
 };
 
+// Tapa en cada imagen lo que pidió el modelo, antes de enseñarla: la tarjeta
+// enseña exactamente lo que se va a subir. Devuelve qué está mal, o ''.
+const taparLoPedido = async (material, ocultar) => {
+    const pedidas = ocultar || [];
+    if (pedidas.some(k => !material.some(m => m.n === Number(k.imagen)))) return 'En ocultar hay imágenes que no son de las elegidas.';
+    for (const m of material) {
+        const suyas = pedidas.filter(k => Number(k.imagen) === m.n);
+        if (!suyas.length) continue;
+        const img = await window.cargarImagenParaTapar(m.original);
+        m.cajas = suyas.map(k => window.cajaParaTapar(k, img.naturalWidth, img.naturalHeight, 0.004)).filter(Boolean);
+        if (m.cajas.length !== suyas.length) return `Hay recuadros de ocultar fuera de la imagen ${m.n}, que mide ${img.naturalWidth} × ${img.naturalHeight} píxeles.`;
+        m.url = await window.taparImagen(m.original, m.cajas);
+    }
+    return '';
+};
+
+// Las páginas del material de una encuesta, numeradas de corrido y en el orden
+// en que se leen. Los archivos sueltos de antes (un PDF tal cual) no son páginas.
+const paginasDelMaterial = async (encuestaId) => {
+    const { data, error } = await sb.from('materiales_encuesta').select('*').eq('evaluation_id', String(encuestaId)).order('subido_en', { ascending: true });
+    if (error) throw new Error(error.message);
+    const docs = new Map();
+    (data || []).forEach(m => {
+        const carpeta = window.documentoDeRuta(m.archivo);
+        if (carpeta) docs.set(carpeta, [...(docs.get(carpeta) || []), m]);
+    });
+    const paginas = [...docs].flatMap(([carpeta, l]) => l.sort((a, b) => window.numeroDePagina(a.archivo) - window.numeroDePagina(b.archivo) || a.id - b.id).map(m => ({ ...m, carpeta })));
+    return { paginas: paginas.map((m, i) => ({ ...m, n: i + 1 })), sueltos: (data || []).filter(m => !window.documentoDeRuta(m.archivo)).map(m => m.nombre) };
+};
+const bajarPagina = async (m) => {
+    const r = await fetch(m.url, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`No se pudo bajar la página ${m.n} (${r.status}).`);
+    return r.blob();
+};
+// El tipo por sus primeros bytes: la API rechaza una imagen mal rotulada.
+const tipoPorContenido = (b64) => b64.startsWith('/9j/') ? 'image/jpeg' : b64.startsWith('iVBOR') ? 'image/png' : b64.startsWith('R0lG') ? 'image/gif' : 'image/webp';
+const MAX_PAGINAS_VISTAS = 6;
+
 window.EJECUTAR_HERRAMIENTA = {
+    async ver_material_de_encuesta(e) {
+        const { paginas, sueltos } = await paginasDelMaterial(e.encuesta_id);
+        const desde = Math.max(1, Number(e.desde_pagina) || 1);
+        const vistas = paginas.filter(m => m.n >= desde).slice(0, MAX_PAGINAS_VISTAS);
+        const imagenes = await Promise.all(vistas.map(async m => {
+            const blob = await bajarPagina(m);
+            const datos = await blobABase64Asistente(blob), tipo = tipoPorContenido(datos);
+            const img = await window.cargarImagenParaTapar(`data:${tipo};base64,${datos}`);
+            return { rotulo: `Página ${m.n} (${img.naturalWidth} × ${img.naturalHeight} píxeles), de «${m.nombre}»:`, tipo, datos };
+        }));
+        return {
+            paginas: paginas.length, enseñadas: vistas.map(m => m.n),
+            ...(paginas.length ? {} : { nota: 'Esta encuesta no tiene imágenes de material.' }),
+            ...(sueltos.length ? { archivos_que_no_puedes_ver: sueltos } : {}),
+            __imagenes: imagenes
+        };
+    },
+
+    // Cambiar una página es volver a subir su documento en otra carpeta y quitar
+    // la de antes: con el mismo nombre de archivo, la copia que guardan el
+    // navegador y el CDN seguiría enseñando lo que se quería tapar.
+    async tapar_material_de_encuesta(e, ctx) {
+        const { data: ev, error } = await sb.from('evaluations').select('id, title').eq('id', e.encuesta_id).maybeSingle();
+        if (error) return { error: error.message };
+        if (!ev) return { error: 'No hay ninguna encuesta con ese id.' };
+        const { paginas } = await paginasDelMaterial(ev.id);
+        const pedidas = [...new Set((e.paginas || []).map(Number))];
+        if (!pedidas.length || pedidas.length > MAX_PAGINAS_VISTAS) return { error: `Di de 1 a ${MAX_PAGINAS_VISTAS} páginas.` };
+        if (pedidas.some(n => !paginas[n - 1])) return { error: `El material tiene ${paginas.length} páginas.` };
+        const material = await Promise.all(pedidas.map(async n => {
+            const blob = await bajarPagina(paginas[n - 1]);
+            const url = `data:${/^image\//.test(blob.type) ? blob.type : 'image/webp'};base64,${await blobABase64Asistente(blob)}`;
+            return { n, url, original: url, cajas: [] };
+        }));
+        const malTapado = await taparLoPedido(material, e.ocultar);
+        if (malTapado) return { error: malTapado };
+        const { count: respuestas } = await sb.from('evaluation_responses').select('id', { count: 'exact', head: true }).eq('evaluation_id', ev.id);
+
+        const aprobado = await ctx.confirmar({
+            accion: 'modificar', tabla: 'materiales_encuesta', motivo: e.motivo,
+            titulo: `Tapar partes del material de «${ev.title}»`,
+            campos: [[pedidas.length === 1 ? 'Página' : 'Páginas', `${pedidas.join(', ')} de ${paginas.length}`],
+                ...(respuestas ? [['Ya la contestaron', plural(respuestas, 'persona', 'personas')]] : [])],
+            material,
+            nota: 'Revisa cómo queda: el asistente puede dejarse algo o taparlo mal. La imagen de antes se elimina y no se puede recuperar.'
+        });
+        if (!aprobado) return { aprobado: false, resultado: ctx.porQueNo || 'El administrador canceló. No se cambió nada.' };
+        const cambian = material.filter(m => m.cajas.length);
+        if (!cambian.length) { ctx.resultado(true, 'Sin cambios: no había nada tapado'); return { aprobado: true, cambiadas: 0, nota: 'El administrador quitó lo tapado: el material quedó igual.' }; }
+
+        const cliente = sb.storage.from(window.BUCKET_MATERIALES);
+        const avisos = [];
+        let hechas = 0;
+        for (const carpeta of new Set(cambian.map(m => paginas[m.n - 1].carpeta))) {
+            const doc = paginas.filter(m => m.carpeta === carpeta);
+            const nueva = carpeta.replace(/-\d{10,}$/, '') + '-' + Date.now();
+            const subidos = [];
+            try {
+                const filas = [];
+                let primera = null;
+                for (const [i, m] of doc.entries()) {
+                    window.pintarEstadoAsistente(true, `Subiendo página ${i + 1} de ${doc.length}…`);
+                    const tapada = cambian.find(x => x.n === m.n);
+                    const blob = tapada
+                        ? (await window.paginasDeArchivo(new File([await (await fetch(tapada.url)).blob()], 'pagina.jpg', { type: 'image/jpeg' })))[0]
+                        : await bajarPagina(m);
+                    if (!primera) primera = blob;
+                    const ruta = `${nueva}/${String(i + 1).padStart(3, '0')}.${/png/.test(blob.type) ? 'png' : /jpe?g/.test(blob.type) ? 'jpg' : 'webp'}`;
+                    const { archivo, url } = await window.subirPaginaMaterial(blob, ruta);
+                    subidos.push(archivo);
+                    const { id, carpeta: _c, n: _n, ...resto } = m;
+                    filas.push({ ...resto, archivo, url, tipo: blob.type || m.tipo, bytes: blob.size });
+                }
+                await window.subirMiniaturaMaterial(primera, nueva);
+                subidos.push(window.rutaDeMiniatura(nueva));
+                const { data: puestas, error: errP } = await sb.from('materiales_encuesta').insert(filas).select('id');
+                if (errP || (puestas || []).length !== filas.length) {
+                    if ((puestas || []).length) await sb.from('materiales_encuesta').delete().in('id', puestas.map(x => x.id));
+                    throw new Error(errP ? errP.message : 'la base no guardó todas las páginas');
+                }
+                const { data: quitadas, error: errQ } = await sb.from('materiales_encuesta').delete().in('id', doc.map(m => m.id)).select('id');
+                if (errQ || !(quitadas || []).length) {
+                    await sb.from('materiales_encuesta').delete().in('id', puestas.map(x => x.id));
+                    throw new Error(errQ ? errQ.message : 'la base no dejó quitar las páginas de antes');
+                }
+            } catch (err) {
+                if (subidos.length) await cliente.remove(subidos);
+                ctx.resultado(false, hechas ? 'Quedó a medias' : 'No se cambió');
+                return { error: `No se pudo cambiar el material (${err.message || err}).` + (hechas ? ` Sí se taparon ${hechas} páginas de otro documento.` : ' Quedó como estaba.') };
+            }
+            // Lo de antes, fuera del bucket: es lo que se quería que no se viera.
+            const viejos = [...doc.map(m => m.archivo), window.rutaDeMiniatura(carpeta)];
+            const { data: borrados, error: errB } = await cliente.remove(viejos);
+            if (errB || (borrados || []).length < doc.length) avisos.push('No se pudo borrar la imagen de antes del almacenamiento: con su enlace todavía se puede ver. Se retira desde «Consumo».');
+            hechas += cambian.filter(m => paginas[m.n - 1].carpeta === carpeta).length;
+        }
+        ctx.resultado(!avisos.length, avisos.length ? 'Tapado, pero la imagen de antes sigue guardada' : `Tapado · ${plural(hechas, 'página', 'páginas')}`);
+        return { aprobado: true, cambiadas: hechas, partes_tapadas: cambian.reduce((t, m) => t + m.cajas.length, 0), avisos };
+    },
+
     async buscar_encuestas(e) {
         let consulta = sb.from('evaluations').select('id, title, category, frequency, active, created_at').order('created_at', { ascending: false }).limit(1000);
         if (!e.incluir_inactivas) consulta = consulta.eq('active', true);
@@ -2043,18 +2227,8 @@ window.EJECUTAR_HERRAMIENTA = {
         const malas = elegidas.filter(n => !pegadas[n - 1]);
         if (malas.length) return { error: pegadas.length ? `No hay imagen ${malas.join(', ')}: el último mensaje con imágenes trae ${pegadas.length}.` : 'En la conversación no hay ninguna imagen pegada: deja imagenes_material vacío.' };
         const material = elegidas.map(n => ({ ...pegadas[n - 1], n, original: pegadas[n - 1].url, cajas: [] }));
-        // Lo que se tapa se pinta en la imagen antes de enseñarla: la tarjeta
-        // enseña exactamente lo que se va a subir.
-        for (const m of material) {
-            const suyas = (e.ocultar || []).filter(k => Number(k.imagen) === m.n);
-            if (!suyas.length) continue;
-            const img = await window.cargarImagenParaTapar(m.original);
-            m.cajas = suyas.map(k => window.cajaParaTapar(k, img.naturalWidth, img.naturalHeight, 0.004)).filter(Boolean);
-            if (m.cajas.length !== suyas.length) return { error: `Hay recuadros de ocultar fuera de la imagen ${m.n}, que mide ${img.naturalWidth} × ${img.naturalHeight} píxeles.` };
-            m.url = await window.taparImagen(m.original, m.cajas);
-        }
-        const huerfanas = (e.ocultar || []).filter(k => !elegidas.includes(Number(k.imagen)));
-        if (huerfanas.length) return { error: 'En ocultar hay imágenes que no están en imagenes_material.' };
+        const malTapado = await taparLoPedido(material, e.ocultar);
+        if (malTapado) return { error: malTapado };
 
         const fila = {};
         Object.entries(modelo).forEach(([k, v]) => { if (!window.COLUMNAS_QUE_NO_SE_COPIAN.includes(k)) fila[k] = v; });
@@ -2714,11 +2888,16 @@ window.ejecutarHerramientaAsistente = async (bloque, ctx) => {
             return responder('No hay dónde pedir la confirmación del administrador: no se escribió nada.', true);
         }
         const resultado = await fn(entrada, ctx);
+        // Lo que trae imágenes las manda como imágenes, cada una con su rótulo.
+        const imagenes = (resultado && resultado.__imagenes) || [];
+        if (resultado) delete resultado.__imagenes;
         let texto = JSON.stringify(resultado);
         if (texto.length > window.MAX_TEXTO_HERRAMIENTA) {
             texto = texto.slice(0, window.MAX_TEXTO_HERRAMIENTA) + '… [recortado: pide menos filas o menos columnas]';
         }
-        return responder(texto, !!(resultado && resultado.error));
+        return responder(imagenes.length
+            ? [{ type: 'text', text: texto }, ...imagenes.flatMap(i => [{ type: 'text', text: i.rotulo }, { type: 'image', source: { type: 'base64', media_type: i.tipo, data: i.datos } }])]
+            : texto, !!(resultado && resultado.error));
     } catch (err) {
         return responder('Error al consultar: ' + (err && err.message ? err.message : String(err)), true);
     }

@@ -1735,7 +1735,12 @@ Las reglas para usarlo:
   quien confirma lo corrige con «Corregir lo tapado» (`editarPartesTapadas`): el
   modelo se equivoca de sitio y se deja cosas, así que **eso no se quita**. Un
   rótulo como «Nissan Internal» no se tapa: se avisa. La imagen sin tapar sí llega
-  a Anthropic, que es quien la lee. Lo que se sube desde la hoja no pasa por aquí.
+  a Anthropic, que es quien la lee. Lo que se sube desde la hoja no pasa por aquí,
+  pero lo ya guardado se revisa y se tapa después: `ver_material_de_encuesta` le
+  manda las páginas (como imágenes dentro del `tool_result`) y
+  `tapar_material_de_encuesta` sube el documento **en otra carpeta**, cambia las
+  fichas y borra la de antes; con el mismo nombre, el CDN seguiría sirviendo lo
+  que se quería tapar.
   Un PDF o una presentación se agregan desde la hoja. El modelo es la
   más reciente **por la fecha de su título** (`porEncuestaMasReciente`), y de una
   de «única vez» no se copia la descripción, que cuenta otro evento. Sus instrucciones le dicen que use esta
