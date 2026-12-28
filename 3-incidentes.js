@@ -929,14 +929,16 @@ window.desplazamientoVisor = null;
 // La que se está mirando es la del contenedor cuyo centro cae más cerca del
 // centro de la pantalla: el pellizco puede empezar sobre el fondo gris de al
 // lado, así que no vale preguntarle al elemento que recibió el toque.
-window.imagenActualDelVisor = () => {
+// Con el punto que se tocó, la que está ahí: dentro de «Mi carpeta» se ven dos
+// páginas a la vez.
+window.imagenActualDelVisor = (punto) => {
     const content = document.getElementById('visor-content');
     if (!content) return null;
-    const medio = window.innerHeight / 2;
+    const medio = punto ? punto.y : window.innerHeight / 2;
     let mejor = null, cerca = Infinity;
     content.querySelectorAll('.visor-image-wrapper').forEach(marco => {
         const caja = marco.getBoundingClientRect();
-        const d = Math.abs((caja.top + caja.bottom) / 2 - medio);
+        const d = punto && caja.top <= medio && caja.bottom >= medio ? 0 : Math.abs((caja.top + caja.bottom) / 2 - medio);
         if (d < cerca) { cerca = d; mejor = marco.querySelector('img'); }
     });
     return mejor;
@@ -951,6 +953,15 @@ window.acotarZoomVisor = () => {
     if (!z.img) return;
     if (z.escala <= 1.01) { z.escala = 1; z.x = 0; z.y = 0; return; }
     const marco = z.img.parentElement.getBoundingClientRect();
+    // En la carpeta la página no llena el hueco donde se ve: ahí el tope son las
+    // orillas de la carpeta y no las de la hoja.
+    if (document.getElementById('modal-visor').classList.contains('en-carpeta')) {
+        const c = document.getElementById('visor-content').getBoundingClientRect();
+        const tope = (v, ini, fin, centro, mide) => Math.max(Math.min(0, fin - centro - mide / 2), Math.min(Math.max(0, ini - centro + mide / 2), v));
+        z.x = tope(z.x, c.left, c.right, marco.left + marco.width / 2, z.img.offsetWidth * z.escala);
+        z.y = tope(z.y, c.top, c.bottom, marco.top + marco.height / 2, z.img.offsetHeight * z.escala);
+        return;
+    }
     const sobraX = Math.max(0, (z.img.offsetWidth * z.escala - marco.width) / 2);
     const sobraY = Math.max(0, (z.img.offsetHeight * z.escala - marco.height) / 2);
     z.x = Math.min(sobraX, Math.max(-sobraX, z.x));
@@ -993,7 +1004,7 @@ window.ponerZoomVisor = (escala, punto, conTransicion) => {
     // ampliar en la segunda ampliaba la primera —fuera de la pantalla, o sea
     // sin que pasara nada—. Con el zoom puesto no hay que preguntar: la lista
     // está quieta y la imagen es la que se está moviendo.
-    const img = (z.escala > 1.01 && z.img) ? z.img : window.imagenActualDelVisor();
+    const img = (z.escala > 1.01 && z.img) ? z.img : window.imagenActualDelVisor(punto);
     if (!img || !img.parentElement) return;
     // Otra página: el zoom es de la que se está mirando, así que se empieza de
     // cero y se suelta la anterior.
@@ -1052,9 +1063,9 @@ window.reiniciarZoomVisor = () => {
     content.addEventListener('touchstart', (e) => {
         const z = window.zoomVisor;
         if (e.touches.length === 2) {
-            const img = window.imagenActualDelVisor();
+            const img = z.escala > 1.01 ? z.img : window.imagenActualDelVisor(entreLosDos(e.touches));
             if (!img) return;
-            if (img !== z.img) { window.ponerZoomVisor(1, null, false); }
+            if (img !== z.img) { window.ponerZoomVisor(1, entreLosDos(e.touches), false); }
             pellizco = { distancia: separacion(e.touches) || 1, escala: window.zoomVisor.escala };
             arrastre = null;
             huboGesto = true;

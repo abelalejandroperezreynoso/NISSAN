@@ -19,7 +19,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-41';
+window.VERSION_APP = '2026-12-28-42';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -5270,6 +5270,8 @@ console.log("✅ Configuración cargada. Esperando sincronización global...");
     const empezar = (nodo, y) => {
         if (siguiendo || hoja) return;
         if (!nodo || !nodo.closest) return;
+        // Un documento abierto en «Mi carpeta»: ahí el dedo mueve la página.
+        if (nodo.closest('#modal-visor')) return;
         if (CAMPOS.has(nodo.tagName)) return;          // escribir no es arrastrar
         const contenido = nodo.closest('.hoja-contenido');
         if (!contenido) return;

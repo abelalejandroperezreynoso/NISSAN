@@ -8649,9 +8649,16 @@ Las reglas para usarlo:
     arriba abajo, como en una carpeta de verdad puesta de pie. El nombre va
     además en la tapa, que es donde se lee sin girar la cabeza.
   - **No guarda nada**: la hoja se dibuja al abrirla (`window.hojasDeRegistro`)
-    con la respuesta y sus preguntas, en lienzos de proporción carta que abre el
-    visor, y de ahí salen el zoom y el paso de página. El folio es el `id` de la
-    respuesta.
+    con la respuesta y sus preguntas, en lienzos de proporción carta. El folio es
+    el `id` de la respuesta.
+  - **El documento se ve dentro de la carpeta**, no a pantalla completa: es el
+    mismo `#modal-visor`, que `abrirHoja` mete en `.carpeta-abierta` con la clase
+    `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás
+    pantallas se quedaría ahí dentro—. Las páginas van una debajo de otra y el
+    zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
+    documento, el segundo cierra la carpeta) o la cartulina. La hoja de encima del
+    montón, la única que se ve entera, enseña su documento sin tocarla; de las
+    demás no se baja nada hasta que se tocan.
   - **El material de la encuesta va detrás, como anexo**: al visor se le pasa
     `{ url, papel: true }`, que lo pone sobre una hoja con CSS y sólo baja la
     página a la que se llega.

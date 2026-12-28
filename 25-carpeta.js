@@ -4,7 +4,8 @@
 // En el inicio hay una carpeta; dentro, otra por clasificación, con su
 // pestaña, y en cada una una hoja por cada registro suyo —la firma de enterado de un incidente, la
 // asistencia a una junta, un examen, una auditoría con sus fotos—. Tocar una la
-// abre en el visor de imágenes, dibujada como la hoja impresa.
+// saca del montón y la deja entera ahí mismo, dentro de la carpeta, dibujada como
+// la hoja impresa. La de encima del montón ya se ve así sin tocarla.
 //
 //   - **No se guarda nada nuevo**: cada hoja se dibuja al abrirla con lo que ya
 //     dice la respuesta, y el lienzo se suelta al cerrar la carpeta.
@@ -19,6 +20,7 @@
     let separador = null;      // la clasificación abierta, normalizada; null son todas
     let vuelta = 0;
     let urls = [];             // las hojas dibujadas, por soltar
+    let hechas = new Map();    // { índice: promesa de sus páginas }, mientras esté abierta
     const preguntasDe = {};    // { idEncuesta: [preguntas] }
 
     const esc = (t) => window.sanitizeForHTML(String(t ?? ''));
@@ -57,6 +59,14 @@
 
     // ---------- La carpeta abierta ----------
     let temas = new Map();
+    // La única del montón que se ve entera enseña el documento de verdad.
+    const enseñarUltima = async (i) => {
+        const boton = document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
+        try {
+            const { suyas } = await paginasDe(i);
+            if (boton.isConnected) boton.insertAdjacentHTML('beforeend', `<img class="carpeta-hoja-imagen" src="${suyas[0]}" alt="">`);
+        } catch (e) { console.error('Hoja:', e); }
+    };
     // Abierta, la del tema ocupa el sitio de la grande: la hoja toma su cartulina y
     // su pestaña, y la de «Documentos» queda debajo.
     const vestir = (deTema) => document.querySelector('.carpeta-abierta').classList.toggle('con-tema', deTema);
@@ -112,6 +122,7 @@
                 <span class="carpeta-hoja-renglones" aria-hidden="true"></span>
             </button>`;
         }).join('') : `<div class="persona-vacio carpeta-vacia">Todavía no tienes documentos. Aquí se guarda cada encuesta que contestas y cada firma que das.</div>`;
+        if (hojas.length) enseñarUltima(hojas[hojas.length - 1]);
     };
 
     // ---------- Abrir y cerrar una carpeta ----------
@@ -295,9 +306,10 @@
         }
     };
 
-    const soltar = () => { urls.forEach(x => URL.revokeObjectURL(x)); urls = []; };
+    const soltar = () => { urls.forEach(x => URL.revokeObjectURL(x)); urls = []; hechas = new Map(); };
     const cerrarYa = () => {
         vuelta++;
+        guardarYa();
         el('modal-carpeta').style.display = 'none';
         el('hojas-carpeta').innerHTML = '';
         soltar();
@@ -320,7 +332,7 @@
 
     // La proporción de una hoja carta, dibujada a más del doble para que aguante
     // el zoom.
-    const ANCHO = 740, ALTO = 958, ESCALA = 2.3, M = 52, UTIL = ANCHO - M * 2, FONDO = ALTO - 70;
+    const ANCHO = 620, ALTO = 802, ESCALA = 2.7, M = 40, UTIL = ANCHO - M * 2, FONDO = ALTO - 70;
     const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
 
     window.hojasDeRegistro = async ({ r, ev, preguntas }) => {
@@ -430,7 +442,7 @@
         }
         y += 14;
         if (ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
-        if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, 420, 300, true); }
+        if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, 420, 280, true); }
 
         suyas.forEach((q, i) => {
             const valor = respuestas[q.id];
@@ -438,7 +450,7 @@
             // Que el enunciado no se quede solo al pie de una hoja.
             const suya = fotos.get(String(q.id));
             y += 12;
-            cabe(!suya ? 70 : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(380, 1.6 * suya.naturalHeight, 520 * suya.naturalHeight / suya.naturalWidth) + 12));
+            cabe(!suya ? 70 : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(340, 1.6 * suya.naturalHeight, 500 * suya.naturalHeight / suya.naturalWidth) + 12));
             fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             const p = window.puntuacionDePregunta(q, notas[q.id], valor);
             const puntua = !window.esPreguntaDeConstancia(q);
@@ -457,7 +469,7 @@
                 parrafo(valor ? (emp.name || (usuario() || {}).name || '') : 'Sin firma', { x: X, talla: 13 });
                 if (valor) parrafo(`${img ? 'Firmó' : 'Firmó (la imagen no se pudo cargar)'} el ${dia(r.submitted_at, true)}`, { x: X, talla: 12, color: GRIS });
             } else if (window.esPreguntaDeFoto(q)) {
-                if (img) foto(img, X, 520, 380, true);
+                if (img) foto(img, X, 500, 340, true);
                 else parrafo(valor ? 'La fotografía no se pudo cargar.' : 'Sin fotografía', { x: X, color: GRIS });
             } else if (window.esPreguntaDeAsistencia(q)) {
                 parrafo(valor === window.TEXTO_ASISTENCIA ? `Asistió · registrado el ${dia(r.submitted_at, true)}` : 'Sin registrar', { x: X });
@@ -485,27 +497,80 @@
         }));
     };
 
+    // Las páginas de un documento: las suyas, ya dibujadas, y su material.
+    const paginasDe = (i) => {
+        if (!hechas.has(i)) {
+            const mapa = hechas;
+            const p = (async () => {
+                const d = docs[i], id = d.ev.id;
+                const [resp, preg, portadas] = await Promise.all([
+                    sb.from('evaluation_responses').select('*').eq('id', d.r.id).single(),
+                    preguntasDe[id] ? { data: preguntasDe[id] } : sb.from('evaluation_questions').select('*').eq('evaluation_id', id).order('order_index'),
+                    window.portadasDeEncuestas([id]).catch(() => ({}))
+                ]);
+                if (resp.error || preg.error) throw resp.error || preg.error;
+                preguntasDe[id] = preg.data || [];
+                const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id] });
+                // Cerrada mientras se dibujaba: nadie las soltaría después.
+                if (mapa !== hechas) throw new Error('carpeta cerrada');
+                const suyas = blobs.map(b => URL.createObjectURL(b));
+                urls.push(...suyas);
+                return { suyas, material: ((portadas[String(id)] || {}).paginas || []).map(url => ({ url, papel: true })) };
+            })();
+            hechas.set(i, p);
+            p.catch(() => mapa.delete(i));   // sin red la primera vez, la segunda puede salir
+        }
+        return hechas.get(i);
+    };
+
+    // El documento se ve dentro de la carpeta: es el visor de imágenes de siempre
+    // —su zoom y sus páginas— metido en ella en vez de a pantalla completa.
+    const visor = el('modal-visor'), casaDelVisor = visor.parentNode, trasElVisor = visor.nextSibling;
+    const SACAR = 300;
+    let fuera = null;          // el botón del documento que está fuera del montón
     let abriendo = false;
+    const deBotonAPagina = (boton, marco) => {
+        const a = boton.getBoundingClientRect(), b = marco.getBoundingClientRect();
+        return `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`;
+    };
+    const guardarYa = () => {
+        if (!fuera) return;
+        fuera = null;
+        window.reiniciarZoomVisor();
+        visor.style.display = 'none';
+        visor.classList.remove('en-carpeta');
+        visor.style.top = '';
+        el('visor-content').innerHTML = '';
+        casaDelVisor.insertBefore(visor, trasElVisor);
+        el('hojas-carpeta').classList.remove('con-hoja-fuera');
+    };
+    // Devuelve si había alguno que guardar.
+    const guardarHoja = () => {
+        if (!fuera) return false;
+        const boton = fuera, marco = visor.querySelector('.visor-image-wrapper');
+        el('hojas-carpeta').classList.remove('con-hoja-fuera');
+        if (quieto() || !marco || el('visor-content').scrollTop > 40 || window.zoomVisor.escala > 1.01) { guardarYa(); return true; }
+        marco.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: deBotonAPagina(boton, marco), opacity: 0 }], { duration: SACAR, easing: 'ease-in-out', fill: 'forwards' });
+        // Otro toque mientras vuelve no tiene nada más que guardar.
+        setTimeout(() => { if (fuera === boton) guardarYa(); }, SACAR);
+        return true;
+    };
     const abrirHoja = async (boton) => {
-        const d = docs[Number(boton.dataset.hoja)];
-        if (!d || abriendo) return;
+        if (abriendo || fuera) return;
         abriendo = true;
         const mia = vuelta;
         boton.classList.add('esta-abriendo');
         try {
-            const id = d.ev.id;
-            const [resp, preg, portadas] = await Promise.all([
-                sb.from('evaluation_responses').select('*').eq('id', d.r.id).single(),
-                preguntasDe[id] ? { data: preguntasDe[id] } : sb.from('evaluation_questions').select('*').eq('evaluation_id', id).order('order_index'),
-                window.portadasDeEncuestas([id]).catch(() => ({}))
-            ]);
-            if (resp.error || preg.error) throw resp.error || preg.error;
-            preguntasDe[id] = preg.data || [];
-            const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id] });
-            if (mia !== vuelta) return;
-            soltar();
-            urls = blobs.map(b => URL.createObjectURL(b));
-            window.abrirVisorImagenes([...urls, ...((portadas[String(id)] || {}).paginas || []).map(url => ({ url, papel: true }))]);
+            const { suyas, material } = await paginasDe(Number(boton.dataset.hoja));
+            if (mia !== vuelta || !boton.isConnected) return;
+            fuera = boton;
+            visor.classList.add('en-carpeta');
+            visor.style.top = `${el('hojas-carpeta').offsetTop}px`;
+            document.querySelector('.carpeta-abierta').appendChild(visor);
+            window.abrirVisorImagenes([...suyas, ...material]);
+            const marco = visor.querySelector('.visor-image-wrapper');
+            el('hojas-carpeta').classList.add('con-hoja-fuera');
+            if (!quieto()) marco.animate([{ transform: deBotonAPagina(boton, marco) }, { transform: 'none' }], { duration: SACAR, easing: 'cubic-bezier(.3,.7,.2,1)' });
         } catch (e) {
             console.error('Hoja:', e);
             if (mia === vuelta) alert('No se pudo abrir el documento. Revisa tu conexión y vuelve a intentarlo.');
@@ -523,7 +588,9 @@
     }, { passive: true });
     // Deslizada hacia abajo la hoja ya se fue sola: ahí no hay tapa que cerrar.
     el('modal-carpeta').__cerrarHoja = () => { cortarVuelo(); cerrarYa(); };
-    el('separadores-carpeta').addEventListener('click', () => window.volverATemasDeCarpeta());
+    // Con un documento fuera, la pestaña primero lo guarda; tocar la cartulina, también.
+    el('separadores-carpeta').addEventListener('click', () => { if (!guardarHoja()) window.volverATemasDeCarpeta(); });
+    el('visor-content').addEventListener('click', (e) => { if (e.target.tagName !== 'IMG' && window.zoomVisor.escala <= 1.01) guardarHoja(); });
     el('modal-carpeta').addEventListener('click', (e) => {
         const s = e.target.closest('[data-separador]');
         if (s) { abrirTema(s.dataset.separador); return; }
