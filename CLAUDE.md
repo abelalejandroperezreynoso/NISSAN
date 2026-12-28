@@ -46,6 +46,7 @@ Los mensajes de commit van en español.
 | `19-acceso.js` | El acceso con número de empleado y PIN: la pantalla de entrar, la primera vez, cambiar y restablecer el PIN y la hoja «Acceso y PINs»; las reglas viven en la base (`sql/acceso-con-pin.sql`) |
 | `20-hoja-reflexion.js` | La hoja de reflexión en PDF que hace el asistente: el dibujo y su tarjeta; las cifras las saca `18-asistente.js` |
 | `21-grafica-asistente.js` | La gráfica por meses que hace el asistente: el dibujo en PNG y su tarjeta; las cifras las saca `18-asistente.js` |
+| `22-imagen-asistente.js` | La conversación del asistente copiada como imagen |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -9120,6 +9121,15 @@ Las reglas para usarlo:
   - **`buscar_empleados` busca palabra por palabra, en cualquier orden**
     (`buscarPorNombre`), y si así no sale nadie perdona una letra: «Omar Mungia»
     encuentra a «Munguia Reyes, Edgar Omar».
+  - **Y también como imagen** («Copiar como imagen», `22-imagen-asistente.js`):
+    la conversación entera tal como se ve, sin encabezado ni botones. Es un
+    clon de `#asistente-mensajes` en un taller fuera de la vista
+    (`.asistente-taller`) que pinta html2canvas, así que una tarjeta nueva sale
+    sola; lo que html2canvas no sabe (`object-fit`) se resuelve en el taller. A
+    `ClipboardItem` se le da la **promesa**, porque Safari sólo deja copiar
+    dentro del toque. Si pasa de 16 millones de píxeles sale en varias, cortadas
+    entre bloques; con varias, o si no deja copiar, sale una ficha con
+    «Compartir» y «Descargar».
   - **La conversación se copia desde el menú del «…», entera**
     (`window.copiarConversacionAsistente`): sale de `asistente.registro`, que
     apunta todo lo que se vio y en su orden —«Tú:» y «Asistente:» con el

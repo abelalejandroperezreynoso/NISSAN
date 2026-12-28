@@ -7425,6 +7425,34 @@ html.fondo-anclado body {
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
 }
 .asistente-grafica { display: block; width: calc(100% + 16px); margin: -4px -8px 0; max-width: none; height: auto; border-radius: 10px; }
+/* La copia que se fotografía para «Copiar como imagen» (22-imagen-asistente.js):
+   entera, sin animación —empezaría transparente— y sin nada que se desplace. */
+.asistente-taller {
+    position: fixed;
+    top: 0;
+    left: -20000px;
+    height: auto;
+    overflow: visible;
+    animation: none;
+}
+.asistente-taller .asistente-mensajes { flex: none; overflow: visible; padding-top: 24px; padding-bottom: 24px; }
+.asistente-taller .asistente-tabla { overflow: visible; }
+.asistente-taller .asistente-tabla th { white-space: normal; }
+.asistente-taller .asistente-texto pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+.asistente-taller .asistente-texto li { color: #8a8f98; }
+.asistente-taller .asistente-texto li > span { color: #0f172a; }
+.asistente-taller-foto { width: 132px; height: 132px; border-radius: 16px; background: #e2e5ea center / cover no-repeat; }
+.asistente-ficha-imagen {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 6;
+    max-width: 480px;
+    margin: 0 auto;
+    box-shadow: 0 6px 24px rgba(28, 28, 30, 0.2);
+}
+.asistente-ficha-imagen .asistente-mensaje-botones button { padding: 11px 16px; }
 .asistente-mensaje-rotulo { font-size: 0.8rem; color: #6b7280; margin-bottom: 8px; }
 .asistente-mensaje-texto { white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.45; }
 .asistente-mensaje-cita { border-left: 3px solid #d1d5db; padding-left: 10px; margin: 6px 0; }

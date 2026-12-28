@@ -2904,6 +2904,7 @@ window.cerrarAsistente = () => {
     if (hoja) hoja.style.display = 'none';
     window.soltarAsistenteDelTeclado();
     window.cerrarMenuAsistente();
+    window.quitarFichaDeImagen();
 };
 
 // --- EL MENÚ «…» ---
@@ -2911,6 +2912,7 @@ window.cerrarAsistente = () => {
 // de la misma pantalla, con lo que antes eran tres botones del encabezado.
 // Se arma al abrirlo, así cada opción dice si se puede usar en ese momento.
 const ICONO_MENU_NUEVA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICONO_MENU_IMAGEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
 const ICONO_MENU_CLAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2.5 2.5"/></svg>';
 
 window.opcionesDelMenuAsistente = () => {
@@ -2919,7 +2921,9 @@ window.opcionesDelMenuAsistente = () => {
     const hay = a.mensajes.length > 0 || (a.registro || []).length > 0;
     return [
         { texto: 'Nueva conversación', icono: ICONO_MENU_NUEVA, accion: 'window.nuevaConversacionAsistente()', apagada: !enChat || (!hay && !a.ocupado) },
-        { texto: 'Copiar conversación', icono: ICONO_ASISTENTE_COPIAR, accion: 'window.copiarConversacionAsistente()', apagada: !enChat || !hay || a.ocupado },
+        { texto: 'Copiar como texto', icono: ICONO_ASISTENTE_COPIAR, accion: 'window.copiarConversacionAsistente()', apagada: !enChat || !hay || a.ocupado },
+        { texto: 'Copiar como imagen', icono: ICONO_MENU_IMAGEN, accion: 'window.copiarImagenAsistente()',
+          apagada: !enChat || a.ocupado || !document.querySelector('#asistente-mensajes .asistente-usuario, #asistente-mensajes .asistente-usuario-imagenes') },
         { texto: 'Clave de la API', icono: ICONO_MENU_CLAVE, accion: 'window.abrirPantallaClave()', apagada: a.ocupado }
     ];
 };
@@ -2935,6 +2939,8 @@ window.alternarMenuAsistente = (ev) => {
             <span>${o.texto}</span>${o.icono}
         </button>`).join('');
     menu.hidden = false;
+    // La que dibuja la conversación como imagen, para que ya esté al pedirla.
+    window.cargarLibreria(window.LIBRERIAS_CONVERSION.lienzo).catch(() => {});
     const btn = document.getElementById('btn-menu-asistente');
     if (btn) btn.setAttribute('aria-expanded', 'true');
 };
