@@ -594,6 +594,49 @@
         if (hoja) hoja.style.display = 'none';
     };
 
+    // ------------------------------------------------------ ya todos tienen PIN
+    // Sale solo al abrir la aplicación (`acceso_sesion` lo dice en 1-config.js),
+    // una vez al día y mientras quede algo por cerrar: es para eso.
+    const LLAVE_AVISO_PIN = 'avisoTodosConPin';
+
+    window.avisarTodosConPin = (a) => {
+        const falta = [a.base_abierta && 'la base de datos', a.numero_abierto && 'la entrada por número'].filter(Boolean);
+        if (!falta.length || document.documentElement.classList.contains('modal-abierto')) return;
+        const hoy = window.diaLocal(new Date());
+        try {
+            if (localStorage.getItem(LLAVE_AVISO_PIN) === hoy) return;
+            localStorage.setItem(LLAVE_AVISO_PIN, hoy);
+        } catch (e) { /* sin almacén, sale cada vez */ }
+
+        const hoja = montar('modal-todos-con-pin', `
+        <div id="modal-todos-con-pin" class="hoja-overlay" style="z-index:2000;">
+            <div class="form-content hoja-contenido" style="max-width:420px; overflow-y:auto; padding:12px 25px 25px;">
+                <div class="hoja-encabezado">
+                    <h3 class="hoja-titulo">Ya todos tienen su PIN</h3>
+                    <button onclick="window.cerrarAvisoTodosConPin()" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
+                </div>
+                <p id="texto-todos-con-pin" style="margin:14px 0 20px; line-height:1.45; color:#3c3c43;"></p>
+                <button type="button" class="boton-todos-con-pin" onclick="window.irDeAvisoAAcceso()">Abrir Acceso y PINs</button>
+            </div>
+        </div>`);
+        const t = Number(a.temporales) || 0;
+        $('texto-todos-con-pin').textContent = `Las ${a.personas} personas activas ya tienen PIN`
+            + (t ? ` (${t} con uno temporal)` : '')
+            + `. Ya puedes cerrar ${falta.join(' y ')}.`;
+        hoja.style.display = 'flex';
+    };
+
+    window.cerrarAvisoTodosConPin = () => {
+        const hoja = $('modal-todos-con-pin');
+        if (hoja) hoja.style.display = 'none';
+    };
+
+    window.irDeAvisoAAcceso = () => {
+        window.cerrarAvisoTodosConPin();
+        if (window.modoAdminActivo) window.abrirAccesoAdmin();
+        else window.pedirModoAdmin(() => window.abrirAccesoAdmin());
+    };
+
     const estadoDePersona = (p) => p.bloqueado ? 'bloqueado' : !p.pin ? 'sin' : p.temporal ? 'temporal' : 'activo';
     const ROTULO_ESTADO = { activo: 'Con PIN', temporal: 'Temporal', sin: 'Sin PIN', bloqueado: 'Bloqueado' };
 

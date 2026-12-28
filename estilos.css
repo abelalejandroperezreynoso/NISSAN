@@ -236,6 +236,10 @@ body {
     font-variant-numeric: tabular-nums;
 }
 .acceso-nota { font-size: 0.85rem; color: #64748b; line-height: 1.4; margin: 8px 4px 16px; }
+.boton-todos-con-pin {
+    width: 100%; min-height: 50px; border: none; border-radius: 14px;
+    background: #007aff; color: #fff; font: inherit; font-size: 1.05rem; font-weight: 600;
+}
 .acceso-aviso { font-size: 0.9rem; color: #92400e; background: #fef3c7; padding: 12px; border-radius: 12px; }
 
 .acceso-filtros { padding: 10px 16px; border-bottom: 1px solid #f1f5f9; }

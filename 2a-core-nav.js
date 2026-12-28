@@ -159,6 +159,12 @@ document.getElementById('app-title').onclick = () => {
         return;
     }
 
+    window.pedirModoAdmin();
+};
+
+// Enciende el modo administrador con su contraseña y sigue con `despues`.
+window.pedirModoAdmin = (despues) => {
+    const titleElem = document.getElementById('app-title');
     window.abrirClaveAdmin(() => {
         window.sostenerModoAdmin(true);
         window.pintarBotonAdmin();
@@ -168,6 +174,7 @@ document.getElementById('app-title').onclick = () => {
             window.actualizarBotonAhorroVisual(btnAhorro);
         }
         window.volverAlDashboard();
+        if (despues) despues();
     });
 };
 

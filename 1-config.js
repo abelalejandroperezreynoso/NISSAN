@@ -30,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-54';
+window.VERSION_APP = '2026-12-28-55';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -6198,6 +6198,8 @@ window.textoDeAcceso = (r) => {
         const r = await window.llamarAcceso('acceso_sesion', { p_token: token || '' });
         if (!r.ok) return false;
         ultimoToken = Date.now();
+        // Sólo se lo dice al administrador, y sólo cuando ya no falta nadie.
+        if (r.todos_con_pin && window.avisarTodosConPin) window.avisarTodosConPin(r.todos_con_pin);
         // Pudo entrar otra persona mientras la pregunta iba de camino.
         return !r.vigente && token === window.tokenDeSesion();
     };

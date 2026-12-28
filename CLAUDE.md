@@ -260,6 +260,10 @@ Las reglas para usarlo:
   - **Toda tabla nueva necesita RLS y su `con_sesion`**: volver a correr el script se
     la pone. Y toda función `security definer` que devuelva datos pregunta
     `sesion_ok()`, que se salta las políticas.
+  - **Cuando ya todos tienen PIN se le avisa al administrador** (`todos_con_pin` de
+    `acceso_sesion`, `window.avisarTodosConPin`): al abrir, una vez al día por
+    aparato y mientras quede abierta la base o la entrada por número. Cuenta a los
+    activos; un PIN temporal cuenta, como en «Acceso y PINs».
   - **Con el cierre encendido y sin token no hay error: hay cero filas.** Por eso
     `sesionSinToken` lo pregunta al abrir (`acceso_sesion`) y manda a entrar.
   - `system_config` se lee sin sesión, que hace falta antes de entrar.
