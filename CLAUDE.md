@@ -8626,13 +8626,12 @@ Las reglas para usarlo:
 
 - **«Mi carpeta» son los registros de cada quien, como hojas impresas**, para
   enseñarlos en una auditoría: una carpeta manila en el inicio, «Documentos»;
-  dentro, una carpeta por clasificación con su pestaña, encimadas como en un
-  archivero, y en cada una, una hoja por respuesta suya (`25-carpeta.js`,
+  dentro, una carpeta por clasificación, de pie y con su pestaña, y en cada una, una hoja por respuesta suya (`25-carpeta.js`,
   `window.abrirMiCarpeta`, `#modal-carpeta`). Buscando se miran todas a la vez.
 
   - **La carpeta que se toca se abre a la vista** (`viajar`, `girarTapa`): se
-    levanta a media pantalla, **la tapa gira entera sobre su doblez de abajo**
-    hasta quedar tendida con su cara de adentro, y la carpeta abierta se acerca
+    pone con el lomo a media pantalla, **la tapa gira entera hacia la izquierda,
+    como un libro**, hasta quedar tendida con su cara de adentro, y la carpeta abierta se acerca
     hasta ser la pantalla. Es una copia suelta en `<body>`, con una copia de lo
     de dentro (`llenar`); la pantalla de verdad ya está dibujada debajo. Cerrar
     es lo mismo al revés. Un toque a medio camino la corta (`cortarVuelo`) y no

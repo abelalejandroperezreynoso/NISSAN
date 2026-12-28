@@ -75,17 +75,17 @@
         el('separadores-carpeta').innerHTML = abierta
             ? `<span class="carpeta-tema-pestana"><span>${esc(grupos.get(separador).nombre)}</span></span>` : '';
 
-        // Las carpetas de los temas, una delante de otra y con las pestañas
-        // corridas, como en un archivero.
+        // Las carpetas de los temas, de pie y con su pestaña.
         if (temas) {
             el('hojas-carpeta').innerHTML = lista.map((g, n) => `
-            <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}" style="--corrida:${n % 3}; --orden:${n}">
+            <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}" style="--orden:${n}">
                 <span class="carpeta-tema-pestana"><span>${esc(g.nombre)}</span></span>
+                <span class="carpeta-tema-cuerpo">
                 <span class="carpeta-tema-fondo" aria-hidden="true"><span></span></span>
                 <span class="carpeta-tema-frente">
                     <span>${g.hojas.length} ${g.hojas.length === 1 ? 'documento' : 'documentos'}</span>
                     <span>${esc(dia(docs[g.hojas[0]].r.submitted_at))}</span>
-                </span>
+                </span></span>
             </button>`).join('');
             return;
         }
@@ -110,8 +110,9 @@
 
     // ---------- Abrir y cerrar una carpeta ----------
     // Lo hace una copia suelta de la carpeta, en tres tiempos: se levanta de donde
-    // está al centro de la pantalla; **la tapa gira entera sobre su doblez**, el
-    // de abajo, hasta quedar tendida con su cara de adentro a la vista; y la
+    // está a la mitad derecha de la pantalla; **la tapa gira entera sobre su lomo**,
+    // el de la izquierda, como un libro, y queda tendida al lado con su cara de
+    // adentro a la vista; y la
     // carpeta abierta se acerca hasta ser la pantalla. Cerrar es lo mismo al
     // revés. Va igual en la del inicio que en las de adentro.
     //
@@ -159,7 +160,7 @@
     const girarTapa = async (v, abrir) => {
         v.girada = abrir;
         const ms = abrir ? GIRO : GIRO * 0.7, op = { duration: ms, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' };
-        const g = ['rotateX(0deg)', 'rotateX(-180deg)'], luz = [0, 0.3, 0];
+        const g = ['rotateY(0deg)', 'rotateY(-180deg)'], luz = [0, 0.3, 0];
         v.q('.vuelo-tapa').animate((abrir ? g : g.reverse()).map(transform => ({ transform })), op);
         // Cerrada asoma papel; lo de dentro se deja ver al despegarse la tapa.
         if (v.nodo.classList.contains('esta-llena')) [['.vuelo-dentro', [0, 1, 1]], ['.vuelo-papel', [1, 0, 0]]].forEach(([q, o]) =>
@@ -180,11 +181,12 @@
         v.nodo.classList.add('esta-llena');
         if (v.alPintar) { v.q('.vuelo-dentro').style.opacity = v.girada ? 1 : 0; }
     };
-    // Donde se abre: a su tamaño, con el doblez a media pantalla, que la tapa
-    // tendida ocupa otro tanto hacia abajo.
-    const alCentro = (p) => ({ ...p, pestana: 0, caja: {
-        left: (window.innerWidth - p.caja.width) / 2, width: p.caja.width, height: p.caja.height,
-        top: Math.max(50, window.innerHeight * 0.5 - p.caja.height) } });
+    // Donde se abre: con el lomo a media pantalla, que la tapa tendida ocupa la
+    // otra mitad.
+    const alCentro = (p) => {
+        const width = Math.min(window.innerWidth / 2 - 8, 300), height = width * p.caja.height / p.caja.width;
+        return { ...p, pestana: 0, caja: { left: window.innerWidth / 2, width, height, top: Math.max(60, (window.innerHeight - height) / 2) } };
+    };
 
     // Lo de dentro sale por turnos. Si los datos no han llegado, sale al llegar.
     let porSalir = false;
@@ -199,12 +201,11 @@
     const enInicio = () => {
         const b = document.querySelector('.carpeta-inicio');
         const c = caja(b);
-        return c && { b, punta: { caja: c, radio: '2px 7px 7px 7px', asoma: c.height * 0.065, pestana: 0 } };
+        return c && { b, punta: { caja: c, radio: '0px 7px 7px 3px', asoma: c.height * 0.05, pestana: 0 } };
     };
     const enHoja = () => ({ llena: true, dentro: el('hojas-carpeta').getBoundingClientRect().top - document.querySelector('.carpeta-abierta').getBoundingClientRect().top, caja: document.querySelector('.carpeta-abierta').getBoundingClientRect(), radio: getComputedStyle(document.querySelector('.carpeta-abierta')).borderTopLeftRadius, asoma: 14, pestana: 0, sinPestana: true });
     const enTema = (t) => {
-        const c = t.getBoundingClientRect(), p = t.querySelector('.carpeta-tema-pestana').getBoundingClientRect();
-        return { caja: { left: c.left, top: c.top + 35, width: c.width, height: c.height - 35 }, radio: '0px 7px 7px 7px', asoma: 11, pestana: p.left - c.left };
+        return { caja: t.querySelector('.carpeta-tema-cuerpo').getBoundingClientRect(), radio: '0px 7px 7px 3px', asoma: 9, pestana: 0 };
     };
     const enPanel = () => ({ llena: true, caja: el('hojas-carpeta').getBoundingClientRect(), radio: '0px 9px 0px 0px', asoma: 11, pestana: 0 });
     const TAPA_INICIO = '<span class="carpeta-inicio-titulo">Documentos</span>';
@@ -235,7 +236,7 @@
         // Las demás se quedan atrás: una foto de la pila que baja y se apaga.
         const c = h.getBoundingClientRect(), pila = h.cloneNode(true);
         pila.removeAttribute('id');
-        pila.className = 'carpeta-pila';
+        pila.className = 'hojas-carpeta son-temas carpeta-pila';
         Object.assign(pila.style, { left: `${c.left}px`, top: `${c.top}px`, width: `${c.width}px`, height: `${c.height}px` });
         [...pila.querySelectorAll('.carpeta-tema')].find(x => x.dataset.separador === k).style.visibility = 'hidden';
         v.q('.vuelo-dentro').style.opacity = 0;
@@ -271,7 +272,7 @@
         llenar(v, v.ancho);
         const ver = tapar(v, [h, el('separadores-carpeta')]);
         v.alCortar.push(() => { if (separador === k) volver(); });
-        v.q('.vuelo-tapa').style.transform = 'rotateX(-180deg)';
+        v.q('.vuelo-tapa').style.transform = 'rotateY(-180deg)';
         v.q('.vuelo-papel').style.opacity = 0;
         if (!await viajar(v, de, centro, CRECE * 0.8)) return;
         if (!await girarTapa(v, false)) return;
@@ -293,7 +294,7 @@
         const centro = alCentro(ini.punta);
         tapar(v, [hoja, ini.b]);
         v.alCortar.push(() => cerrarYa());
-        v.q('.vuelo-tapa').style.transform = 'rotateX(-180deg)';
+        v.q('.vuelo-tapa').style.transform = 'rotateY(-180deg)';
         v.q('.vuelo-papel').style.opacity = 0;
         if (!await viajar(v, de, centro, CRECE * 0.8)) return true;
         if (!await girarTapa(v, false)) return true;
