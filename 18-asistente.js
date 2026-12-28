@@ -996,7 +996,7 @@ const fichaDeMando = (x, fuerte) => {
     // la gente de un mando de abajo se dice allí y no aquí.
     const icono = x.atrasados ? '❌' : x.en_plazo ? '🕒' : '✅';
     const nombre = nombreEnUnRenglon(x.nombre);
-    const detalle = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n} en plazo` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`), marca].filter(Boolean).join(' · ');
+    const detalle = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n}` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`), marca].filter(Boolean).join(' · ');
     return [
         [icono, x.resultado === null ? null : x.resultado + '%', fuerte ? `*${nombre}*` : nombre].filter(Boolean).join(' '),
         detalle && '> ' + detalle
@@ -1112,13 +1112,23 @@ const nombreDeLoQueFalta = (clasificacion, n) => {
     const x = NOMBRE_DE_LO_QUE_FALTA.find(([casa]) => casa.test(sinAcentos(clasificacion)));
     return x ? x[n === 1 ? 1 : 2] : `${n === 1 ? 'encuesta' : 'encuestas'} de ${PIEZAS_DE_MENSAJE.limpio(clasificacion || 'General')}`;
 };
-// «falta 1 observación», «faltan 3 observaciones y 1 auditoría por repetir».
-// Con más de dos cosas distintas, la que más pesa y cuántas más hay.
-const dichoDeCosas = (l) => {
-    if (l.length < 3) return l.map(x => `${x.n} ${x.que}`).join(' y ');
-    return `${l[0].n} ${l[0].que} y otros ${l.slice(1).reduce((t, x) => t + x.n, 0)} pendientes`;
+// «falta 1 observación», «1 observación, repetir 1 diagnosis». Con más de dos
+// cosas distintas, o si dos no caben, la que más pesa y cuántas más hay. Los
+// nombres van más cortos que en el resultado de la herramienta: en un globo de
+// WhatsApp caben unas treinta y cuatro letras por renglón.
+const LETRAS_POR_RENGLON = 34;
+const enCorto = ({ n, que }) => {
+    const t = que.replace(/^respuestas? por calificar$/, 'por calificar').replace(/^diagnosis de 5S/, 'diagnosis').replace(/^(firmas?) de incidente/, '$1');
+    return / por repetir$/.test(t) ? `repetir ${n} ${t.replace(/ por repetir$/, '')}` : `${n} ${t}`;
 };
-const textoDeLoQueFalta = (l) => l.length ? `${l[0].n === 1 ? 'falta' : 'faltan'} ${dichoDeCosas(l)}` : '';
+const dichoDeCosas = (l, tope = LETRAS_POR_RENGLON) => {
+    const t = l.map(enCorto);
+    const juntas = t.join(t.some(x => /^repetir/.test(x)) ? ', ' : ' y ');
+    return l.length < 2 || (l.length === 2 && juntas.length <= tope) ? juntas
+        : `${t[0]} y ${l.slice(1).reduce((s, x) => s + x.n, 0)} más`;
+};
+const textoDeLoQueFalta = (l, tope = LETRAS_POR_RENGLON) => l.length
+    ? `${l[0].n === 1 || / por repetir$/.test(l[0].que) ? 'falta' : 'faltan'} ${dichoDeCosas(l, tope - 7)}` : '';
 
 // Todo lo que ha contestado esa gente de esas encuestas. De treinta en treinta
 // personas y a la vez: en serie, un departamento grande tarda varias veces más.
@@ -1243,7 +1253,7 @@ const estadoDelGrupo = async (gente, { deTodos, soloAtrasado } = {}) => {
         const suya = new Set(rama(n.jefe));
         (n.debajo || n.a_cargo).forEach(x => rama(x.jefe).forEach(id => suya.delete(id)));
         const aTiempo = cosasDe(suya, true);
-        return { falta: textoDeLoQueFalta(cosasDe(suya, false)),
+        return { falta: textoDeLoQueFalta(cosasDe(suya, false), LETRAS_POR_RENGLON - (aTiempo.length ? 7 : 0)),
                  falta_en_plazo: aTiempo.length ? { n: aTiempo.reduce((t, x) => t + x.n, 0), texto: dichoDeCosas(aTiempo) } : null };
     };
     const debeDe = (id) => personas.get(id).sin_contestar + personas.get(id).por_repetir;

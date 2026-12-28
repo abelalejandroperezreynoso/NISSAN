@@ -9070,10 +9070,10 @@ Las reglas para usarlo:
     a quien lo debe**: a los de arriba no se les repite, y si no tienen nada más
     va sólo su renglón. La cabeza dice sólo cuántos atrasados hay; de
     qué son va en el resultado de la herramienta (`atrasados_por_tipo`). **Lo que falta va por su nombre** —«falta 1
-    observación», «faltan 3 observaciones y 1 auditoría por repetir»— y no como
+    observación», «1 observación, repetir 1 diagnosis»— y no como
     «N pendientes» (`faltaDe`, `NOMBRE_DE_LO_QUE_FALTA`; una clasificación nueva
-    sale como «encuesta de ‹clasificación›»); con más de dos cosas, la mayor «y
-    otros N pendientes». El desglose por encuesta se queda en el resultado
+    sale como «encuesta de ‹clasificación›»); con más de dos cosas, o si dos no caben, la mayor «y
+    N más», y los nombres acortados con `enCorto` para que quepan en un renglón. El desglose por encuesta se queda en el resultado
     de la herramienta.
   - **El de toda la planta es `resumen_general`** (`window.mensajeParaPlanta`):
     la cifra de la tarjeta de la empresa, los pendientes sumados y **un bloque
