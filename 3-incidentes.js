@@ -873,8 +873,11 @@ window.abrirVisorImagenes = (urls) => {
 
     if (window.reiniciarZoomVisor) window.reiniciarZoomVisor();
     modal.style.display = 'block';
-    content.innerHTML = lista.map(u =>
-        `<div class="visor-image-wrapper"><img src="${u}" class="visor-img-item" loading="lazy"></div>`
+    // Una página puede venir como `{ url, papel: true }`: se enseña impresa sobre
+    // una hoja carta, acostada si la imagen lo es (el anexo de «Mi carpeta»).
+    content.innerHTML = lista.map(u => u.papel
+        ? `<div class="visor-image-wrapper"><img src="${u.url}" class="visor-img-item visor-papel" loading="lazy" onload="this.classList.toggle('visor-papel--acostado', this.naturalWidth > this.naturalHeight)"></div>`
+        : `<div class="visor-image-wrapper"><img src="${u}" class="visor-img-item" loading="lazy"></div>`
     ).join('');
     // Se entra por la primera página aunque se haya salido del visor a media
     // lectura la vez anterior.

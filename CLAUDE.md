@@ -49,6 +49,7 @@ Los mensajes de commit van en español.
 | `22-imagen-asistente.js` | La conversación del asistente copiada como imagen |
 | `23-resumen-grupo.js` | «Ver Resumen de mi Grupo»: toda la rama de quien tiene gente a su cargo; las cuentas las saca `18-asistente.js` |
 | `24-tapar-imagen.js` | Tapar partes de una imagen antes de guardarla: pintar los recuadros y la hoja donde se corrigen |
+| `25-carpeta.js` | «Mi carpeta»: los documentos de cada quien, dibujados como hojas impresas, para una auditoría |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -8616,6 +8617,23 @@ Las reglas para usarlo:
   contestar de su equipo directo. En quien no tiene gente sí coinciden. Los
   cursos por programar, las de modo jefe, los apoyos por vacaciones y elegir jefe
   no entran. Quien cuelga de un jefe dado de baja no aparece en la rama de nadie.
+
+- **«Mi carpeta» son los registros de cada quien, como hojas impresas**, para
+  enseñarlos en una auditoría: una carpeta manila en el inicio, un separador por
+  clasificación y una hoja por respuesta suya (`25-carpeta.js`,
+  `window.abrirMiCarpeta`, `#modal-carpeta`).
+
+  - **No guarda nada**: la hoja se dibuja al abrirla (`window.hojasDeRegistro`)
+    con la respuesta y sus preguntas, en lienzos de proporción carta que abre el
+    visor, y de ahí salen el zoom y el paso de página. El folio es el `id` de la
+    respuesta.
+  - **El material de la encuesta va detrás, como anexo**: al visor se le pasa
+    `{ url, papel: true }`, que lo pone sobre una hoja con CSS y sólo baja la
+    página a la que se llega.
+  - **Las anuladas no salen**, y lo que falta por calificar dice «En revisión».
+  - El puesto y el departamento son los de hoy, y la hoja lo dice («actual»): la
+    respuesta no guarda los de aquel día.
+  - Un tipo de pregunta nuevo hay que dibujarlo también aquí.
 
 - **Un departamento puede tener encargados de seguimiento, sin límite**, que ven el
   resumen de todos sus integrantes sin ser sus jefes. Se definen **desde el

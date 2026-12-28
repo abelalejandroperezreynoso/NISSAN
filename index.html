@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Sistema de Gestión de Seguridad</title>
     
-    <link rel="stylesheet" href="estilos.css?v=2026-12-28-26">
+    <link rel="stylesheet" href="estilos.css?v=2026-12-28-27">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -219,7 +219,16 @@
             <div id="botones-seguimiento"></div>
         </div>
 
-        
+        <!-- «Mi carpeta»: los documentos de cada quien, para una auditoría (25-carpeta.js). -->
+        <button type="button" class="carpeta-inicio" onclick="window.abrirMiCarpeta()">
+            <span class="carpeta-inicio-papel" aria-hidden="true"></span>
+            <span class="carpeta-inicio-papel carpeta-inicio-papel--2" aria-hidden="true"></span>
+            <span class="carpeta-inicio-frente">
+                <span class="carpeta-inicio-titulo">Mi carpeta</span>
+                <span class="carpeta-inicio-detalle">Mis documentos para auditoría</span>
+            </span>
+        </button>
+
        <div id="init-load-container" style="margin-top: 15px;">
     <div class="ios-grid-container">
         
@@ -1056,6 +1065,21 @@
         </div>
     </div>
 
+    <div id="modal-carpeta" class="hoja-overlay" style="z-index:1800;">
+        <div class="hoja-contenido carpeta-abierta" style="max-width:760px; overflow:hidden; padding:12px 0 0;">
+            <div class="hoja-encabezado-lista">
+                <div style="min-width:0;">
+                    <h2 class="hoja-titulo">Mi carpeta</h2>
+                    <div id="subtitulo-carpeta" class="hoja-subtitulo"></div>
+                </div>
+                <button onclick="window.cerrarMiCarpeta()" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
+            </div>
+            <input type="search" id="buscador-carpeta" placeholder="Buscar un documento" aria-label="Buscar un documento" autocomplete="off">
+            <div id="separadores-carpeta"></div>
+            <div id="hojas-carpeta"></div>
+        </div>
+    </div>
+
     <div id="modal-detalle-clasificacion" class="hoja-overlay" style="z-index:2000;">
         <div class="hoja-contenido" style="max-width:600px; overflow:hidden; padding:12px 0 0;">
             <div class="hoja-encabezado-lista">
@@ -1135,30 +1159,31 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
-    <script src="1-config.js?v=2026-12-28-26"></script>
-    <script src="2a-core-nav.js?v=2026-12-28-26"></script>
-    <script src="2b-core-dashboard.js?v=2026-12-28-26"></script>
-    <script src="3-incidentes.js?v=2026-12-28-26"></script>
-    <script src="4-evaluaciones-base.js?v=2026-12-28-26"></script>
-    <script src="4-evaluaciones-admin.js?v=2026-12-28-26"></script>
-    <script src="17-hoja-excel.js?v=2026-12-28-26"></script>
-    <script src="4b-evaluaciones-stats.js?v=2026-12-28-26"></script>
-    <script src="6-calendario.js?v=2026-12-28-26"></script>
-    <script src="7-pendientes.js?v=2026-12-28-26"></script>
+    <script src="1-config.js?v=2026-12-28-27"></script>
+    <script src="2a-core-nav.js?v=2026-12-28-27"></script>
+    <script src="2b-core-dashboard.js?v=2026-12-28-27"></script>
+    <script src="3-incidentes.js?v=2026-12-28-27"></script>
+    <script src="4-evaluaciones-base.js?v=2026-12-28-27"></script>
+    <script src="4-evaluaciones-admin.js?v=2026-12-28-27"></script>
+    <script src="17-hoja-excel.js?v=2026-12-28-27"></script>
+    <script src="4b-evaluaciones-stats.js?v=2026-12-28-27"></script>
+    <script src="6-calendario.js?v=2026-12-28-27"></script>
+    <script src="7-pendientes.js?v=2026-12-28-27"></script>
     <!-- Agrega aquí el nuevo archivo independiente -->
-    <script src="12-almacenamiento.js?v=2026-12-28-26"></script>
-    <script src="13-gestion.js?v=2026-12-28-26"></script>
-    <script src="14-vacaciones.js?v=2026-12-28-26"></script>
-    <script src="15-presentacion.js?v=2026-12-28-26"></script>
-    <script src="16-cursos.js?v=2026-12-28-26"></script>
-    <script src="18-asistente.js?v=2026-12-28-26"></script>
-    <script src="19-acceso.js?v=2026-12-28-26"></script>
-    <script src="20-hoja-reflexion.js?v=2026-12-28-26"></script>
-    <script src="21-grafica-asistente.js?v=2026-12-28-26"></script>
-    <script src="22-imagen-asistente.js?v=2026-12-28-26"></script>
-    <script src="23-resumen-grupo.js?v=2026-12-28-26"></script>
-    <script src="24-tapar-imagen.js?v=2026-12-28-26"></script>
-    <script src="10-refacciones.js?v=2026-12-28-26"></script> 
+    <script src="12-almacenamiento.js?v=2026-12-28-27"></script>
+    <script src="13-gestion.js?v=2026-12-28-27"></script>
+    <script src="14-vacaciones.js?v=2026-12-28-27"></script>
+    <script src="15-presentacion.js?v=2026-12-28-27"></script>
+    <script src="16-cursos.js?v=2026-12-28-27"></script>
+    <script src="18-asistente.js?v=2026-12-28-27"></script>
+    <script src="19-acceso.js?v=2026-12-28-27"></script>
+    <script src="20-hoja-reflexion.js?v=2026-12-28-27"></script>
+    <script src="21-grafica-asistente.js?v=2026-12-28-27"></script>
+    <script src="22-imagen-asistente.js?v=2026-12-28-27"></script>
+    <script src="23-resumen-grupo.js?v=2026-12-28-27"></script>
+    <script src="24-tapar-imagen.js?v=2026-12-28-27"></script>
+    <script src="25-carpeta.js?v=2026-12-28-27"></script>
+    <script src="10-refacciones.js?v=2026-12-28-27"></script> 
     <script>
         window.addEventListener('load', () => {
             if(window.iniciarApp) {
