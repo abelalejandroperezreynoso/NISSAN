@@ -412,42 +412,45 @@
         };
 
         nueva();
-        // Encabezado
-        fuente(13, 'bold'); c.fillStyle = GRIS; c.fillText((ev.category || 'General').toUpperCase(), M, y + 4);
-        c.textAlign = 'right'; fuente(13); c.fillText(`Folio ${r.id}`, ANCHO - M, y + 4); c.textAlign = 'left';
-        y += 18;
-        parrafo(ev.title, { talla: 25, estilo: 'bold' });
-        y += 8; raya(M, ANCHO - M, y, NEGRO, 2); y += 16;
-
-        // Los datos de quién y cuándo, en una tabla de dos columnas. El puesto y
-        // el departamento son los de hoy —la respuesta no guarda los de aquel
-        // día— y por eso se dice.
-        const sello = window.selloDeRevision(r);
+        // Encabezado: qué documento es y cómo salió, de quién, y en un renglón lo
+        // demás. Sin recuadros, que se llevaban un tercio de la hoja.
+        const sello = window.selloDeRevision(r), estado = estadoDe(r), cifra = /%$/.test(estado);
         const deApoyo = r.relevo_de && (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(r.relevo_de));
+        fuente(11, 'bold'); c.fillStyle = GRIS; c.fillText((ev.category || 'General').toUpperCase(), M, y + 2);
+        c.textAlign = 'right'; fuente(11); c.fillText(`Folio ${r.id}`, ANCHO - M, y + 2);
+        const talla = cifra ? 30 : 17;
+        fuente(talla, 'bold');
+        const anchoEstado = c.measureText(estado).width;
+        c.fillStyle = cifra ? window.colorIOS(parseInt(estado, 10)) : NEGRO;
+        c.fillText(estado, ANCHO - M, y + (cifra ? 34 : 30)); c.textAlign = 'left';
+        y += 8;
+        parrafo(ev.title, { talla: 23, estilo: 'bold', ancho: UTIL - anchoEstado - 20 });
+        y += 5; raya(M, ANCHO - M, y, NEGRO, 1.5); y += 5;
+
+        // El puesto y el departamento son los de hoy —la respuesta no guarda los de
+        // aquel día— y por eso se dice.
+        const puesto = [emp.puesto, emp.dept].filter(Boolean).join(', ');
+        parrafo(emp.name || (usuario() || {}).name || '', { talla: 15, estilo: 'bold' });
+        parrafo([`No. ${r.employee_id}`, puesto && `${puesto} (puesto actual)`].filter(Boolean).join(' · '), { talla: 12, color: GRIS });
+        y += 7;
         const datos = [
-            ['Nombre', emp.name || (usuario() || {}).name], ['Número de empleado', r.employee_id],
-            ['Puesto actual', emp.puesto], ['Departamento actual', emp.dept],
-            ['Fecha', dia(r.submitted_at, true)], ['Área', [r.employee_area, emp.area].find(a => a && a !== 'Sin Área')],
-            ['Resultado', estadoDe(r)],
-            sello.estado === 'firmada' ? ['Revisó', sello.nombre + (sello.fecha ? ` · ${dia(sello.fecha)}` : '')] : null,
+            ['Fecha', dia(r.submitted_at, true)],
+            ['Área', [r.employee_area, emp.area].find(a => a && a !== 'Sin Área')],
+            sello.estado === 'firmada' ? [`Revisó${sello.fecha ? ` · ${dia(sello.fecha)}` : ''}`, sello.nombre] : null,
             deApoyo ? ['En apoyo de', deApoyo.name] : null
         ].filter(d => d && d[1]);
-        const mitad = UTIL / 2;
-        for (let i = 0; i < datos.length; i += 2) {
-            const par = datos.slice(i, i + 2);
-            fuente(15);
-            const textos = par.map(d => partir(d[1], (par.length === 1 ? UTIL : mitad) - 20));
-            const alto = 24 + Math.max(...textos.map(t => t.length)) * 19;
-            par.forEach(([rotulo], n) => {
-                const x = M + n * mitad, w = par.length === 1 ? UTIL : mitad;
-                c.strokeStyle = LINEA; c.lineWidth = 1; c.strokeRect(x, y, w, alto);
-                fuente(11); c.fillStyle = GRIS; c.fillText(rotulo, x + 10, y + 15);
-                fuente(15); c.fillStyle = NEGRO;
-                textos[n].forEach((l, k) => c.fillText(l, x + 10, y + 33 + k * 19));
-            });
-            y += alto;
-        }
-        y += 14;
+        const paso = UTIL / datos.length;
+        fuente(12.5);
+        const textos = datos.map(d => partir(d[1], paso - 14));
+        datos.forEach(([rotulo], n) => {
+            const x = M + n * paso;
+            fuente(10); c.fillStyle = GRIS; c.fillText(rotulo, x, y + 9);
+            fuente(12.5); c.fillStyle = NEGRO;
+            textos[n].forEach((l, k) => c.fillText(l, x, y + 24 + k * 15));
+        });
+        y += 16 + Math.max(...textos.map(t => t.length)) * 15;
+        raya(M, ANCHO - M, y);
+        y += 8;
         if (ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
         if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, 420, 280, true); }
 
