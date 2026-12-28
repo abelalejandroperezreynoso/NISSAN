@@ -63,6 +63,26 @@
     const medirHueco = () => el('hojas-carpeta').style.setProperty('--hasta-abajo', `${window.innerHeight - document.querySelector('.carpeta-abierta').getBoundingClientRect().top}px`);
     window.addEventListener('resize', () => { if (separador !== null) { guardarYa(); medirHueco(); } });
     const juntar = () => { const h = el('hojas-carpeta'); medirHueco(); h.scrollTop = h.scrollHeight; };
+    // Lo mismo, a la vista: las que se jalaron vuelven a subir al montón antes de
+    // que la tapa cierre, o se quedarían asomadas por debajo de ella.
+    const RECOGER = 320;
+    const recoger = (sigue) => new Promise(ok => {
+        const h = el('hojas-carpeta'), fin = h.scrollHeight - h.clientHeight;
+        if (fin - h.scrollTop < 2) { ok(); return; }
+        // Parado el dedo: con la inercia de iOS, el desplazamiento se pelearía.
+        h.style.overflowY = 'hidden';
+        // De un montón de ochenta sólo se ve el último tramo.
+        const de = Math.max(h.scrollTop, fin - window.innerHeight), t0 = performance.now();
+        const paso = (t) => {
+            // Interrumpido, ahí ya hay otra pantalla: no se le mueve el desplazamiento.
+            const vivo = sigue(), x = vivo ? Math.min(1, Math.max(0, (t - t0) / RECOGER)) : 1;
+            if (vivo) h.scrollTop = de + (fin - de) * (1 - (1 - x) ** 3);
+            if (x < 1) { requestAnimationFrame(paso); return; }
+            h.style.overflowY = '';
+            ok();
+        };
+        requestAnimationFrame(paso);
+    });
     // La única del montón que se ve entera enseña el documento de verdad.
     const enseñarUltima = async (i) => {
         const boton = document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
@@ -254,6 +274,10 @@
         const v = vueloDeTema(k), de = enPanel();
         poner(v, de);
         v.alCortar.push(() => { if (separador === k) volver(); });
+        v.nodo.style.visibility = 'hidden';
+        await recoger(() => enVuelo === v);
+        if (enVuelo !== v) return;
+        v.nodo.style.visibility = '';
         if (!await girarTapa(v, false)) return;
         volver();
         const t = temaDe(k);

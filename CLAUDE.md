@@ -8665,7 +8665,7 @@ Las reglas para usarlo:
     tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
     documento, el segundo cierra la carpeta) o la cartulina. El montón se abre junto
     (`juntar`), con la más reciente al frente: jalándola hacia abajo se asoman las
-    anteriores. Es la única que se ve entera y enseña su documento sin tocarla; de las
+    anteriores. Al cerrar la carpeta se recogen antes de que baje la tapa (`recoger`). Es la única que se ve entera y enseña su documento sin tocarla; de las
     demás no se baja nada hasta que se tocan.
   - **El material de la encuesta va detrás, como anexo**: al visor se le pasa
     `{ url, papel: true }`, que lo pone sobre una hoja con CSS y sólo baja la
