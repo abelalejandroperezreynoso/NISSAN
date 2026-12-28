@@ -7892,7 +7892,9 @@ a.fila-ios { text-decoration: none; color: inherit; }
     /* Las medidas de una carpeta carta de verdad, acostada: 11¾ × 9½ pulgadas,
        con la pestaña de un tercio incluida en el alto. Todo lo de dentro va en
        porcentaje de ella. */
-    width: min(290px, 82%);
+    /* El ancho de los botones de encima, que van 5px metidos por lado. */
+    width: calc(100% - 10px);
+    max-width: 420px;
     aspect-ratio: 11.75 / 9;
     margin: 34px auto 18px;
     padding: 0;
