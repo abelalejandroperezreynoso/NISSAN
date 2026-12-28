@@ -1141,7 +1141,10 @@ const respuestasDeGente = async (ids, encuestas) => {
 
 // Con `soloAtrasado`, lo que sigue en plazo no se cuenta: es la hoja de reflexión,
 // donde nadie firma por algo que todavía puede hacer a tiempo.
-const estadoDelGrupo = async (gente, { deTodos, soloAtrasado } = {}) => {
+// Con `calificarDeTodos`, lo que espera calificación se busca en toda la planta y
+// se cuenta sólo si le toca a alguien de este grupo: quien revisa una encuesta
+// califica también a gente que no es de su rama.
+const estadoDelGrupo = async (gente, { deTodos, soloAtrasado, calificarDeTodos } = {}) => {
     const ids = gente.map(x => String(x.id));
     const deLosIds = deTodos ? window.todosLosEmpleadosData.map(x => String(x.id)) : ids;
 
@@ -1196,12 +1199,21 @@ const estadoDelGrupo = async (gente, { deTodos, soloAtrasado } = {}) => {
     // A quién le toca calificar lo que espera: sus revisores o, sin ellos,
     // el jefe inmediato. Una respuesta con dos revisores es de los dos.
     const porId = new Map(encuestas.map(ev => [String(ev.id), ev]));
-    const esperan = respuestas.filter(x => personas.has(String(x.employee_id)) && (x.review_status === 'Pendiente' || x.review_status === 'Mal Revisada')
-        && !(soloAtrasado && calificarEnPlazo(x.submitted_at)));
+    const quienesCalifican = (x) => {
+        const quienes = window.revisoresDeLaRespuesta(porId.get(String(x.evaluation_id)), x.employee_id);
+        if (quienes.length) return quienes;
+        const j = window.jefeInmediatoDe(x.employee_id);
+        return [j ? j.id : ''];
+    };
+    const sinCalificar = calificarDeTodos
+        ? (encuestas.length ? await todasLasPaginas(() => sb.from('evaluation_responses').select('id, evaluation_id, employee_id, submitted_at, review_status')
+            .in('review_status', ['Pendiente', 'Mal Revisada']).in('evaluation_id', encuestas.map(ev => ev.id))) : [])
+            .filter(x => quienesCalifican(x).some(q => personas.has(String(q))))
+        : respuestas.filter(x => personas.has(String(x.employee_id)) && (x.review_status === 'Pendiente' || x.review_status === 'Mal Revisada'));
+    const esperan = sinCalificar.filter(x => !(soloAtrasado && calificarEnPlazo(x.submitted_at)));
     const deQuien = {};
     esperan.forEach(x => {
-        let quienes = window.revisoresDeLaRespuesta(porId.get(String(x.evaluation_id)), x.employee_id);
-        if (!quienes.length) { const j = window.jefeInmediatoDe(x.employee_id); quienes = [j ? j.id : '']; }
+        const quienes = quienesCalifican(x);
         quienes.forEach(q => (deQuien[q] = deQuien[q] || new Set()).add(x.id));
     });
 
@@ -1353,7 +1365,41 @@ const estadoDelGrupo = async (gente, { deTodos, soloAtrasado } = {}) => {
                 .filter(x => x.resultado !== null && x.resultado < window.UMBRAL_CERTIFICACION).sort((a, b) => a.resultado - b.resultado)
         };
     };
-    return { datos, estadoDe, estadoConSuGente, atrasoDe, desdeDe, porRepetir };
+    return { datos, encuestas, estadoDe, cosasDe, estadoConSuGente, atrasoDe, desdeDe, porRepetir };
+};
+
+// El grupo de una persona con toda su gente, en árbol por jefe inmediato: lo que
+// dibuja «Ver Resumen de mi Grupo» (`23-resumen-grupo.js`). Cada quien lleva lo
+// suyo y la suma de los que tiene debajo, así que un pendiente se dice una sola
+// vez, con quien lo debe. Son las cuentas del resumen de un departamento.
+window.resumenDeLaRama = async (empleadoId) => {
+    await window.prepararDatosDelAsistente();
+    const activos = window.todosLosEmpleadosData.filter(x => window.empleadoActivo(x));
+    const yo = activos.find(x => String(x.id) === String(empleadoId));
+    if (!yo) return null;
+    const ids = arbolDeMandos(activos, [yo]).rama(yo);
+    const gente = activos.filter(x => ids.has(String(x.id)));
+    const g = await estadoDelGrupo(gente, { calificarDeTodos: true });
+
+    const directos = {};
+    gente.forEach(x => (directos[String(x.supId)] = directos[String(x.supId)] || []).push(x));
+    const vistos = new Set();   // corta un ciclo en la cadena de mando
+    const nodo = (x) => {
+        const id = String(x.id);
+        vistos.add(id);
+        const debajo = (directos[id] || []).filter(y => !vistos.has(String(y.id))).map(nodo);
+        const rama = new Set([id, ...debajo.flatMap(y => y.ids)]), solo = new Set([id]);
+        return {
+            id, ids: [...rama], nombre: x.name, puesto: x.puesto, avatar: x.avatar, ...g.estadoDe(rama),
+            suyo: {
+                atrasado: g.cosasDe(solo, false), en_plazo: g.cosasDe(solo, true),
+                sin_decir: g.encuestas.filter(ev => window.leTocaDecidirSiAplica(ev, x, window.tieneEquipoDirecto(id))).length
+            },
+            a_cargo: debajo.sort((a, b) => deMasAMenosAtraso(a, b) || a.nombre.localeCompare(b.nombre, 'es'))
+        };
+    };
+    const raiz = nodo(yo), todos = new Set(raiz.ids);
+    return { ...raiz, faltaAtrasado: g.cosasDe(todos, false), faltaEnPlazo: g.cosasDe(todos, true) };
 };
 
 // Las fotos de evidencia que mandaron en lo que hay que repetir, cargadas; las

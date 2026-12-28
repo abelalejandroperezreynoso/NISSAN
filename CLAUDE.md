@@ -47,6 +47,7 @@ Los mensajes de commit van en español.
 | `20-hoja-reflexion.js` | La hoja de reflexión en PDF que hace el asistente: el dibujo y su tarjeta; las cifras las saca `18-asistente.js` |
 | `21-grafica-asistente.js` | La gráfica por meses que hace el asistente: el dibujo en PNG y su tarjeta; las cifras las saca `18-asistente.js` |
 | `22-imagen-asistente.js` | La conversación del asistente copiada como imagen |
+| `23-resumen-grupo.js` | «Ver Resumen de mi Grupo»: toda la rama de quien tiene gente a su cargo; las cuentas las saca `18-asistente.js` |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -8523,6 +8524,26 @@ Las reglas para usarlo:
   teléfono en 4G es la manera de que alguna se caiga por tiempo. Lo que llega
   tarde comprueba que la hoja siga en el equipo (`currentStatsEmpId ===
   'EQUIPO'`).
+
+- **«Ver Resumen de mi Grupo» enseña toda la rama, no sólo la gente directa.**
+  Es el botón de debajo de «Ver Mis Pendientes» y sólo lo ve quien tiene gente
+  activa a su cargo (lo enseña `renderizarVistaRapidaEquipo`). Va en la hoja de
+  una persona, como «Mi equipo» (`currentStatsEmpId === 'GRUPO'`): las cifras de
+  la rama, lo mío y un `<details>` por mando con su gente dentro; tocar a alguien
+  abre su hoja y la flecha regresa con lo que estaba abierto.
+
+  ```js
+  window.abrirResumenDeMiGrupo(isBack)        // 23-resumen-grupo.js
+  await window.resumenDeLaRama(empleadoId)    // el árbol y sus cuentas, en 18-asistente.js
+  ```
+
+  Las cuentas son las de `estadoDelGrupo`, las del resumen de un departamento,
+  con `calificarDeTodos` para no perder lo que alguien califica de gente de otra
+  rama. **Cada pendiente sale una sola vez, con quien lo debe**: por eso no
+  cuadra con el globo de la foto de un jefe, que además suma las encuestas sin
+  contestar de su equipo directo. En quien no tiene gente sí coinciden. Los
+  cursos por programar, las de modo jefe, los apoyos por vacaciones y elegir jefe
+  no entran. Quien cuelga de un jefe dado de baja no aparece en la rama de nadie.
 
 - **Ya no hay hallazgos ni objetivos personales.** Se quitaron los cuadros
   «Nuevo Hallazgo», «Hallazgos» y «Objetivos» del panel con sus dos módulos

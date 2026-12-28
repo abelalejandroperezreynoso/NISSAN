@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Sistema de Gestión de Seguridad</title>
     
-    <link rel="stylesheet" href="estilos.css?v=2026-12-28-12">
+    <link rel="stylesheet" href="estilos.css?v=2026-12-28-13">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -201,9 +201,13 @@
 
         <div id="quick-team-view" style="display:none; gap:15px; flex-wrap:wrap; justify-content:center; padding:10px 5px; margin-bottom:10px;"></div>
         
-        <div id="top-pendientes-container" style="display:flex; margin-bottom: 15px; padding: 0 5px;">
-            <button id="btn-ver-pendientes-init" class="btn-main" style="flex: 1; margin:0; background-color:white; color:#c2410c; border:none; text-align:center; justify-content:center; display:flex; align-items:center;">
+        <div id="top-pendientes-container" style="display:flex; flex-direction:column; gap:10px; margin-bottom: 15px; padding: 0 5px;">
+            <button id="btn-ver-pendientes-init" class="btn-main" style="margin:0; background-color:white; color:#c2410c; border:none; text-align:center; justify-content:center; display:flex; align-items:center;">
                 Ver Mis Pendientes
+            </button>
+            <!-- Sólo de quien tiene gente a su cargo: lo enseña window.renderizarVistaRapidaEquipo. -->
+            <button id="btn-ver-resumen-grupo" class="btn-main" onclick="window.abrirResumenDeMiGrupo()" style="margin:0; background-color:white; color:#0369a1; border:none; text-align:center; justify-content:center; display:none; align-items:center;">
+                Ver Resumen de mi Grupo
             </button>
         </div>
 
@@ -1114,28 +1118,29 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
-    <script src="1-config.js?v=2026-12-28-12"></script>
-    <script src="2a-core-nav.js?v=2026-12-28-12"></script>
-    <script src="2b-core-dashboard.js?v=2026-12-28-12"></script>
-    <script src="3-incidentes.js?v=2026-12-28-12"></script>
-    <script src="4-evaluaciones-base.js?v=2026-12-28-12"></script>
-    <script src="4-evaluaciones-admin.js?v=2026-12-28-12"></script>
-    <script src="17-hoja-excel.js?v=2026-12-28-12"></script>
-    <script src="4b-evaluaciones-stats.js?v=2026-12-28-12"></script>
-    <script src="6-calendario.js?v=2026-12-28-12"></script>
-    <script src="7-pendientes.js?v=2026-12-28-12"></script>
+    <script src="1-config.js?v=2026-12-28-13"></script>
+    <script src="2a-core-nav.js?v=2026-12-28-13"></script>
+    <script src="2b-core-dashboard.js?v=2026-12-28-13"></script>
+    <script src="3-incidentes.js?v=2026-12-28-13"></script>
+    <script src="4-evaluaciones-base.js?v=2026-12-28-13"></script>
+    <script src="4-evaluaciones-admin.js?v=2026-12-28-13"></script>
+    <script src="17-hoja-excel.js?v=2026-12-28-13"></script>
+    <script src="4b-evaluaciones-stats.js?v=2026-12-28-13"></script>
+    <script src="6-calendario.js?v=2026-12-28-13"></script>
+    <script src="7-pendientes.js?v=2026-12-28-13"></script>
     <!-- Agrega aquí el nuevo archivo independiente -->
-    <script src="12-almacenamiento.js?v=2026-12-28-12"></script>
-    <script src="13-gestion.js?v=2026-12-28-12"></script>
-    <script src="14-vacaciones.js?v=2026-12-28-12"></script>
-    <script src="15-presentacion.js?v=2026-12-28-12"></script>
-    <script src="16-cursos.js?v=2026-12-28-12"></script>
-    <script src="18-asistente.js?v=2026-12-28-12"></script>
-    <script src="19-acceso.js?v=2026-12-28-12"></script>
-    <script src="20-hoja-reflexion.js?v=2026-12-28-12"></script>
-    <script src="21-grafica-asistente.js?v=2026-12-28-12"></script>
-    <script src="22-imagen-asistente.js?v=2026-12-28-12"></script>
-    <script src="10-refacciones.js?v=2026-12-28-12"></script> 
+    <script src="12-almacenamiento.js?v=2026-12-28-13"></script>
+    <script src="13-gestion.js?v=2026-12-28-13"></script>
+    <script src="14-vacaciones.js?v=2026-12-28-13"></script>
+    <script src="15-presentacion.js?v=2026-12-28-13"></script>
+    <script src="16-cursos.js?v=2026-12-28-13"></script>
+    <script src="18-asistente.js?v=2026-12-28-13"></script>
+    <script src="19-acceso.js?v=2026-12-28-13"></script>
+    <script src="20-hoja-reflexion.js?v=2026-12-28-13"></script>
+    <script src="21-grafica-asistente.js?v=2026-12-28-13"></script>
+    <script src="22-imagen-asistente.js?v=2026-12-28-13"></script>
+    <script src="23-resumen-grupo.js?v=2026-12-28-13"></script>
+    <script src="10-refacciones.js?v=2026-12-28-13"></script> 
     <script>
         window.addEventListener('load', () => {
             if(window.iniciarApp) {

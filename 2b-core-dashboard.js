@@ -3594,6 +3594,10 @@ window.renderizarVistaRapidaEquipo = (forzarRender = false) => {
     if(!container || !user) return;
     const misDirectos = window.todosLosEmpleadosData.filter(e => String(e.supId) === String(user.id));
     const idsParaCalculo = misDirectos.map(e => e.id);
+
+    // El resumen del grupo es de quien tiene gente a su cargo.
+    const btnGrupo = document.getElementById('btn-ver-resumen-grupo');
+    if (btnGrupo) btnGrupo.style.display = misDirectos.some(e => window.empleadoActivo(e)) ? 'flex' : 'none';
     
     misDirectos.sort((a,b) => {
         const pendientesA = (window.statsPendientes && window.statsPendientes[a.id]) ? window.statsPendientes[a.id].total : 0;
@@ -4545,8 +4549,8 @@ window.abrirStatsEmpleado = async (empId, empName, empPuesto, isBack = false) =>
 
     if (!isBack) {
         if (isOpen && window.currentStatsEmpId && window.currentStatsEmpId !== empId) {
-            if (window.currentStatsEmpId === 'EQUIPO') {
-                window.statsHistoryStack.push({ id: 'EQUIPO', name: 'Equipo', puesto: '' });
+            if (['EQUIPO', 'GRUPO'].includes(window.currentStatsEmpId)) {
+                window.statsHistoryStack.push({ id: window.currentStatsEmpId, name: 'Equipo', puesto: '' });
             } else {
                 const currentEmp = window.todosLosEmpleadosData.find(e => String(e.id) === String(window.currentStatsEmpId));
                 if (currentEmp) {
@@ -5108,6 +5112,8 @@ window.cambiarFotoPerfil = async (input, empId) => {
             
             if (prev.id === 'EQUIPO') {
                 if (window.abrirStatsEquipo) window.abrirStatsEquipo(true);
+            } else if (prev.id === 'GRUPO') {
+                window.abrirResumenDeMiGrupo(true);
             } else {
                 window.abrirStatsEmpleado(prev.id, prev.name, prev.puesto, true);
             }

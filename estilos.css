@@ -7795,3 +7795,30 @@ a.fila-ios { text-decoration: none; color: inherit; }
 /* Mantenerlo pulsado abre el asistente: sin esto, iOS saca su menú de
    copiar y la selección del texto encima del gesto. */
 #encabezado-panel-admin, #encabezado-panel-admin * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* --- Resumen de mi grupo (23-resumen-grupo.js) -----------------------------
+   Va en la hoja de una persona. Cada mando es un <details> con su gente dentro,
+   sangrada con una línea: a tres o cuatro niveles no sobra ancho para más. */
+.grupo-cifras { display: flex; padding: 12px 6px; }
+.grupo-cifra { flex: 1; min-width: 0; text-align: center; font-size: 0.74rem; color: #64748b; }
+.grupo-cifra strong { display: block; font-size: 1.5rem; line-height: 1.2; }
+.grupo-falta {
+    padding: 10px 14px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #475569;
+}
+.grupo-persona { align-items: center; }
+.grupo-persona .fila-ios-titulo { white-space: normal; line-height: 1.25; }
+.grupo-persona .fila-ios-detalle { white-space: normal; line-height: 1.35; }
+.grupo-atrasado { color: #dc2626; }
+.grupo-en-plazo { color: #b45309; }
+.grupo-mando { border-bottom: 1px solid #f1f5f9; }
+.grupo-mando:last-child { border-bottom: none; }
+.grupo-mando > summary { list-style: none; border-bottom: none; }
+.grupo-mando > summary::-webkit-details-marker { display: none; }
+.grupo-mando > summary > .grupo-flecha { flex-shrink: 0; color: #94a3b8; transition: transform 0.2s; }
+.grupo-mando[open] > summary > .grupo-flecha { transform: rotate(180deg); }
+.grupo-dentro { margin-left: 14px; border-left: 2px solid #e2e8f0; border-top: 1px solid #f1f5f9; }
+.grupo-dentro .fila-ios { padding-left: 10px; padding-right: 10px; gap: 10px; }
