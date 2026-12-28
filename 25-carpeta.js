@@ -389,6 +389,7 @@
                 c.fillText(l, x, y - talla * 0.35);
             });
         };
+        const mide = (texto, ancho, talla = 15, estilo = '') => { fuente(talla, estilo); return partir(texto, ancho).length * talla * 1.35; };
         const raya = (x1, x2, z, color = LINEA, grosor = 1) => {
             c.strokeStyle = color; c.lineWidth = grosor;
             c.beginPath(); c.moveTo(x1, z); c.lineTo(x2, z); c.stroke();
@@ -447,17 +448,26 @@
         suyas.forEach((q, i) => {
             const valor = respuestas[q.id];
             const X = M + 28;
-            // Que el enunciado no se quede solo al pie de una hoja.
             const suya = fotos.get(String(q.id));
-            y += 12;
-            cabe(!suya ? 70 : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(340, 1.6 * suya.naturalHeight, 500 * suya.naturalHeight / suya.naturalWidth) + 12));
-            fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             const p = window.puntuacionDePregunta(q, notas[q.id], valor);
             const puntua = !window.esPreguntaDeConstancia(q);
             const nota = !puntua ? '' : p.estado === 'Correcto' || p.estado === 'Incorrecto' ? p.estado : p.pct === null ? '' : p.puntos;
-            if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
             const enunciado = window.esPreguntaDeCursoPrevio(q) ? `Curso previo requerido: ${window.cursoDeLaPregunta(q)}` : window.enunciadoDePregunta(q);
-            parrafo(enunciado, { x: X, ancho: UTIL - 28 - (nota ? 100 : 0), estilo: 'bold' });
+            const texto = puntua || window.esPreguntaDeCursoPrevio(q) ? window.respuestaEnTexto(q, valor) : '';
+            const guia = q.question_type === 'range' && texto ? window.textoGuiaDeValor(q, valor) : '';
+            // En una escala ya calificada el número va a la derecha: aquí, sólo lo
+            // que significa.
+            const dicho = q.question_type === 'range' && nota ? guia : [texto || 'Sin contestar', guia].filter(Boolean).join(' — ');
+            const motivo = window.motivoDePregunta(r, q.id);
+            const anchoEnunciado = UTIL - 28 - (nota ? 100 : 0);
+            y += 12;
+            // Una pregunta no se parte entre dos hojas: si no cabe entera, pasa a la
+            // siguiente. Sólo una que se lleve más de media hoja se deja partir.
+            const entera = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (dicho ? mide(dicho, UTIL - 28) : 0) + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
+            cabe(!suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : 70 + (window.esPreguntaDeFirma(q) ? 150 : Math.min(340, 1.6 * suya.naturalHeight, 500 * suya.naturalHeight / suya.naturalWidth) + 12));
+            fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
+            if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
+            parrafo(enunciado, { x: X, ancho: anchoEnunciado, estilo: 'bold' });
             y += 4;
 
             const img = suya;
@@ -474,14 +484,8 @@
             } else if (window.esPreguntaDeAsistencia(q)) {
                 parrafo(valor === window.TEXTO_ASISTENCIA ? `Asistió · registrado el ${dia(r.submitted_at, true)}` : 'Sin registrar', { x: X });
             } else {
-                const texto = window.respuestaEnTexto(q, valor);
-                const guia = q.question_type === 'range' && texto ? window.textoGuiaDeValor(q, valor) : '';
-                // En una escala ya calificada el número va a la derecha: aquí,
-                // sólo lo que significa.
-                const dicho = q.question_type === 'range' && nota ? guia : [texto || 'Sin contestar', guia].filter(Boolean).join(' — ');
                 if (dicho) parrafo(dicho, { x: X });
             }
-            const motivo = window.motivoDePregunta(r, q.id);
             if (motivo) parrafo(`Comentario: ${motivo}`, { x: X, talla: 14, estilo: 'italic', color: GRIS });
         });
 
@@ -580,6 +584,13 @@
         }
     };
 
+    // Las páginas del documento también se enciman al desplazar; la que ya quedó
+    // tapada se quita, que por debajo de una más corta se le vería el pie.
+    el('visor-content').addEventListener('scroll', (e) => {
+        if (!fuera) return;
+        const m = [...e.target.children], arriba = m.map(x => x.getBoundingClientRect().top);
+        m.forEach((x, i) => x.classList.toggle('al-fondo', i + 1 < m.length && arriba[i + 1] <= arriba[i] + 1));
+    }, { passive: true });
     // Al desplazar, las hojas se amontonan arriba (`position: sticky`); de las que
     // ya quedaron tapadas sólo se dejan las tres de más arriba del montón.
     el('hojas-carpeta').addEventListener('scroll', (e) => {

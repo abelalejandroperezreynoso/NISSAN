@@ -939,7 +939,8 @@ window.imagenActualDelVisor = (punto) => {
     content.querySelectorAll('.visor-image-wrapper').forEach(marco => {
         const caja = marco.getBoundingClientRect();
         const d = punto && caja.top <= medio && caja.bottom >= medio ? 0 : Math.abs((caja.top + caja.bottom) / 2 - medio);
-        if (d < cerca) { cerca = d; mejor = marco.querySelector('img'); }
+        // Encimadas, la de arriba es la última.
+        if (punto ? d <= cerca : d < cerca) { cerca = d; mejor = marco.querySelector('img'); }
     });
     return mejor;
 };
