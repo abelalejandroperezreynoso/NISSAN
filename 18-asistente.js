@@ -1019,18 +1019,17 @@ const cabezaDeMensaje = (titulo, r) => {
 
 // Corto: la cifra, lo que se debe y un renglón por mando. El detalle por
 // encuesta y por clasificación se queda en el resultado de la herramienta.
-const LEYENDA_DE_MANDOS = '❌ atrasado · 🕒 en plazo · ✅ al día\nEl % es de todo su grupo; lo que falta va con el mando más cercano';
 window.mensajeParaDepartamento = (r) => {
     const partes = cabezaDeMensaje(r.departamento, r);
     const bloques = r.supervisores_generales.map(bloqueDeMando);
     if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.flatMap(x => fichaDeMando(x))].join('\n'));
-    if (bloques.length) partes.push(`*SUPERVISORES Y STAFF*\n${LEYENDA_DE_MANDOS}`, ...bloques);
+    partes.push(...bloques);
     return partes.join('\n\n');
 };
 
 window.mensajeParaPlanta = (r) => {
     const partes = cabezaDeMensaje('Resumen general', r);
-    partes.push(`*JEFES Y SUPERVISORES GENERALES*\n${LEYENDA_DE_MANDOS}`, ...r.jefes.map(bloqueDeMando));
+    partes.push(...r.jefes.map(bloqueDeMando));
     if (r.sin_jefe_inmediato.length) partes.push(['*Sin jefe inmediato*', ...r.sin_jefe_inmediato.flatMap(x => bloqueDeMando(x).replace(/\*/g, '').split('\n'))].join('\n'));
     return partes.join('\n\n');
 };
