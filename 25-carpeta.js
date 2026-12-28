@@ -60,7 +60,9 @@
     // ---------- La carpeta abierta ----------
     let temas = new Map();
     // Al abrir un tema el montón está junto, con la del frente a la vista.
-    const juntar = () => { const h = el('hojas-carpeta'); h.scrollTop = h.scrollHeight; };
+    const medirHueco = () => el('hojas-carpeta').style.setProperty('--hasta-abajo', `${window.innerHeight - document.querySelector('.carpeta-abierta').getBoundingClientRect().top}px`);
+    window.addEventListener('resize', () => { if (separador !== null) { guardarYa(); medirHueco(); } });
+    const juntar = () => { const h = el('hojas-carpeta'); medirHueco(); h.scrollTop = h.scrollHeight; };
     // La única del montón que se ve entera enseña el documento de verdad.
     const enseñarUltima = async (i) => {
         const boton = document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
@@ -201,7 +203,7 @@
     };
     const enHoja = () => {
         const h = document.querySelector('.carpeta-abierta');
-        return { caja: h.getBoundingClientRect(), radio: getComputedStyle(h).borderTopLeftRadius, asoma: 9, pestana: 'hoja' };
+        return { caja: h.getBoundingClientRect(), radio: '3px 10px 10px 3px', asoma: 9, pestana: 'hoja' };
     };
     const enTema = (t) => ({ caja: t.querySelector('.carpeta-tema-cuerpo').getBoundingClientRect(), radio: '3px 7px 7px 3px', asoma: 8, pestana: 'cerrada' });
     const enPanel = () => ({ ...enHoja(), pestana: 'abierta' });
@@ -555,7 +557,7 @@
         window.reiniciarZoomVisor();
         visor.style.display = 'none';
         visor.classList.remove('en-carpeta');
-        visor.style.top = '';
+        visor.style.inset = '';
         el('visor-content').innerHTML = '';
         casaDelVisor.insertBefore(visor, trasElVisor);
         el('hojas-carpeta').classList.remove('con-hoja-fuera');
@@ -582,11 +584,15 @@
             if (mia !== vuelta || !boton.isConnected) return;
             fuera = boton;
             visor.classList.add('en-carpeta');
-            // Llega hasta la orilla de la pantalla: la hoja que se quita sale por
-            // encima de la carpeta y no se corta en su borde.
-            const hueco = document.querySelector('.carpeta-abierta'), arriba = hueco.getBoundingClientRect().top;
-            visor.style.top = `${-arriba}px`;
-            visor.style.setProperty('--arriba', `${arriba + el('hojas-carpeta').offsetTop + 6}px`);
+            // Ocupa la pantalla entera, con la página puesta sobre la carpeta: así la
+            // que se quita sale por arriba sin cortarse, y ampliada se lee en todo el
+            // ancho.
+            const hueco = document.querySelector('.carpeta-abierta'), c = hueco.getBoundingClientRect();
+            const derecha = document.documentElement.clientWidth - c.right;
+            visor.style.inset = `${-c.top}px ${-derecha}px ${c.bottom - window.innerHeight}px ${-c.left}px`;
+            visor.style.setProperty('--arriba', `${c.top + 6}px`);
+            visor.style.setProperty('--izquierda', `${c.left + 8}px`);
+            visor.style.setProperty('--derecha', `${derecha + 8}px`);
             hueco.appendChild(visor);
             window.abrirVisorImagenes([...suyas, ...material]);
             const marcos = [...visor.querySelectorAll('.visor-image-wrapper')], marco = marcos[0];

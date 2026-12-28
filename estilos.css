@@ -7962,8 +7962,21 @@ a.fila-ios { text-decoration: none; color: inherit; }
 
 /* El interior de la carpeta grande. La entrada no es la de las demás hojas: la
    pone el viaje de la carpeta (25-carpeta.js). */
-.carpeta-abierta.hoja-contenido { background: url(iconos/cartulina.png), linear-gradient(#d9b062, #c99c4c); background-size: 64px, auto; animation: none; height: 100%; margin-right: 20px; }
-.carpeta-abierta.hoja-contenido::before { background: rgba(74, 51, 5, 0.35); }
+.carpeta-abierta.hoja-contenido { background: url(iconos/cartulina.png), linear-gradient(#d9b062, #c99c4c); background-size: 64px, auto; animation: none;
+    /* Una carpeta carta de verdad, a la mitad de la pantalla: 9 × 11¾ pulgadas, con
+       el sitio de su pestaña a la derecha. Lo que se jala de dentro sale por abajo. */
+    align-self: center;
+    flex: none;
+    box-sizing: border-box;
+    width: min(100% - 32px, 760px, (100vh - 40px) * 0.766);
+    width: min(100% - 32px, 760px, (100dvh - 40px) * 0.766);
+    max-height: none;
+    aspect-ratio: 9 / 11.75;
+    margin-right: 32px;
+    padding: 0;
+    border-radius: 3px 10px 10px 3px;
+}
+.carpeta-abierta.hoja-contenido::before { display: none; }
 /* La pestaña de la carpeta grande, que sale de la hoja: tocarla la cierra. */
 #pestana-documentos {
     position: absolute;
@@ -8002,9 +8015,10 @@ a.fila-ios { text-decoration: none; color: inherit; }
     text-align: center;
 }
 /* La de un tema, abierta, ocupa el sitio de la grande y cuelga ahí su pestaña. */
-.carpeta-abierta.con-tema { background: url(iconos/cartulina.png), #e9c880; background-size: 64px, auto; margin-right: 32px; }
+.carpeta-abierta.con-tema { background: url(iconos/cartulina.png), #e9c880; background-size: 64px, auto; }
 .con-tema #pestana-documentos { display: none; }
-#separadores-carpeta { position: absolute; left: 100%; top: 0; bottom: 0; width: 0; }
+/* Por encima del documento abierto, que ampliado ocupa la pantalla entera. */
+#separadores-carpeta { z-index: 6; position: absolute; left: 100%; top: 0; bottom: 0; width: 0; }
 /* Una carpeta por tema, de pie y una encima de otra. */
 .carpeta-tema {
     /* Al desplazar no se va por arriba: se detiene ahí y la siguiente se le pone
@@ -8119,15 +8133,27 @@ a.fila-ios { text-decoration: none; color: inherit; }
     scrollbar-width: none;
     padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
     /* La hoja no recorta —su pestaña sale por fuera—, así que recorta ésta. */
-    border-radius: 0 0 var(--radio-hoja) var(--radio-hoja);
+    border-radius: inherit;
 }
 .hojas-carpeta::-webkit-scrollbar { display: none; }
 .hojas-carpeta.son-temas { padding: 6px 8px calc(24px + env(safe-area-inset-bottom)) 14px; }
 .hojas-carpeta > :last-child { margin-bottom: 0; }
-.hojas-carpeta.esta-abierta { padding-top: 6px; container-type: size; }
+.hojas-carpeta.esta-abierta {
+    /* Hasta la orilla de la pantalla (`medirHueco`): jaladas hacia abajo, las hojas
+       salen de la carpeta en vez de cortarse en su borde. */
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--hasta-abajo, 100%);
+    box-sizing: border-box;
+    padding: 4px 9px 0;
+    border-radius: 0;
+    container-type: size;
+}
 /* El sitio que falta debajo para que la del frente llegue hasta arriba y el
    montón quede junto. */
-.hojas-carpeta.esta-abierta::after { content: ''; display: block; height: max(0px, 100cqh - 129.42cqw + 21px); }
+.hojas-carpeta.esta-abierta::after { content: ''; display: block; height: max(0px, 100cqh - 129.42cqw + 12px); }
 .carpeta-hoja-pie span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* La copia que viaja al abrir y cerrar una carpeta */
 .carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }
@@ -8173,7 +8199,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
     /* Como las carpetas: se detiene arriba y la siguiente se le encima. De las
        tres de detrás de la del frente se asoma la orilla. */
     position: sticky;
-    top: calc(6px + max(0, 3 - var(--p, 0)) * 5px);
+    top: calc(2px + max(0, 3 - var(--p, 0)) * 3px);
     margin: 0 0 calc(82px - 100% * 1.2941);
     box-sizing: border-box;
     width: 100%;
@@ -8250,7 +8276,6 @@ a.fila-ios { text-decoration: none; color: inherit; }
     z-index: 5;
     background: none;
     overflow: hidden;
-    border-radius: 0 0 var(--radio-hoja) var(--radio-hoja);
 }
 #modal-visor.en-carpeta #txt-cerrar { display: none; }
 #modal-visor.en-carpeta #visor-content {
@@ -8261,7 +8286,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
     container-type: size;
     box-sizing: border-box;
     /* Sin relleno abajo: cambiaría desde dónde cuenta el `bottom` de las páginas. */
-    padding: var(--arriba, 6px) 7px 0;
+    padding: var(--arriba, 6px) var(--derecha, 7px) 0 var(--izquierda, 7px);
     background: none;
     scroll-snap-type: none;
     scrollbar-width: none;
@@ -8303,3 +8328,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
 #modal-visor.en-carpeta .al-fondo .visor-img-item { display: none; }
 .carpeta-hoja-imagen { position: absolute; inset: 0; width: 100%; height: 100%; animation: aparece-hoja 0.25s; }
 @keyframes aparece-hoja { from { opacity: 0; } }
+/* La del inicio es la misma que está abierta: mientras, no se ve dos veces. */
+body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
+/* Con una página ampliada, la pestaña no tapa lo que se lee. */
+.carpeta-abierta:has(.esta-ampliado) #separadores-carpeta { opacity: 0.45; }

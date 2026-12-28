@@ -8645,6 +8645,10 @@ Las reglas para usarlo:
     que leer va en la franja que asoma. Al desplazar ninguna se corta por arriba:
     se detiene (`position: sticky`) y la siguiente se le encima. Por eso no es una
     rejilla, donde cada pieza sólo se detiene dentro de su renglón.
+  - **La carpeta abierta mide lo que una de verdad** (9 × 11¾, a media pantalla) y
+    no la pantalla entera: las hojas que se jalan salen por abajo (`medirHueco`), la
+    página que se quita, por arriba, y ampliada ocupa toda la pantalla. No lleva
+    tirador.
   - **El lomo va a la izquierda y la pestaña a la derecha**, con el nombre de
     arriba abajo, como en una carpeta de verdad puesta de pie. El nombre va
     además en la tapa, que es donde se lee sin girar la cabeza.
