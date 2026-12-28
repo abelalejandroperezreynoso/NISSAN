@@ -297,6 +297,14 @@ window.aplicarPanelUsuario = (abierto) => {
         btn.setAttribute('aria-label', texto);
     }
 
+    // Plegado no se ve, así que el radar no se pide hasta abrirlo la primera vez.
+    if (abierto && window.radarPendienteDe) {
+        const de = window.radarPendienteDe;
+        window.radarPendienteDe = null;
+        window.cargarRadarGeneralDashboard(de);
+        return;
+    }
+
     // Chart mide el lienzo al dibujarlo y contraído mide cero, así que al
     // abrirse hay que pedirle que vuelva a medir o el radar sale en blanco.
     if (abierto && window.dashboardRadarInstance) {
@@ -399,6 +407,7 @@ window.mostrarDashboard = async (user) => {
         // La tarjeta del administrador no espera a ninguna consulta, así que se
         // dibuja ya: el esqueleto del perfil enseñaría un instante el hueco de
         // la foto y el nombre de quien entró, que es de lo que se sale aquí.
+        window.radarPendienteDe = null;
         if (window.modoAdminActivo) {
             window.pintarTarjetaAdmin(userHeader);
         } else {
@@ -451,25 +460,6 @@ window.mostrarDashboard = async (user) => {
     const title = document.getElementById('app-title');
     window.pintarBotonAdmin();
     if(title) title.style.color = window.modoAdminActivo ? '#d32f2f' : '';
-
-if (!window.empleadosLoginCache || window.empleadosLoginCache.length === 0) {
-        // Cambiamos "area" por "areas(nombre)" y filtramos inactivos
-        const { data, error } = await sb.from('employees')
-            .select('name, employee_id, department, areas(nombre), puesto, supervisor_id')
-            .not('is_active', 'eq', false);
-
-        if (data && !error) {
-            window.empleadosLoginCache = data.map(d => ({
-                name: d.name, 
-                id: d.employee_id, 
-                dept: d.department, 
-                area: d.areas ? d.areas.nombre : "Sin Área", // Extraemos el texto
-                puesto: d.puesto, 
-                supId: d.supervisor_id, 
-                sup: "Sin Supervisor"
-            }));
-        }
-    }
 
     setTimeout(async () => {
         if (!window.todosLosEmpleadosData || window.todosLosEmpleadosData.length === 0) {
@@ -561,10 +551,10 @@ if (!window.empleadosLoginCache || window.empleadosLoginCache.length === 0) {
                      </div>
                 </div>
             `;
+            window.radarPendienteDe = user.id;
             window.aplicarPanelUsuario(window.panelUsuarioAbierto());
             
             window.renderizarVistaRapidaEquipo(false);
-            window.cargarRadarGeneralDashboard(user.id);
         }
     }, 100);
 
@@ -3593,18 +3583,14 @@ window.renderizarVistaRapidaEquipo = (forzarRender = false) => {
 
     if(!container || !user) return;
     const misDirectos = window.todosLosEmpleadosData.filter(e => String(e.supId) === String(user.id));
-    const idsParaCalculo = misDirectos.map(e => e.id);
 
     // El resumen del grupo es de quien tiene gente a su cargo.
     const btnGrupo = document.getElementById('btn-ver-resumen-grupo');
     if (btnGrupo) btnGrupo.style.display = misDirectos.some(e => window.empleadoActivo(e)) ? 'flex' : 'none';
     
-    misDirectos.sort((a,b) => {
-        const pendientesA = (window.statsPendientes && window.statsPendientes[a.id]) ? window.statsPendientes[a.id].total : 0;
-        const pendientesB = (window.statsPendientes && window.statsPendientes[b.id]) ? window.statsPendientes[b.id].total : 0;
-        if (pendientesB !== pendientesA) return pendientesB - pendientesA;
-        return a.name.localeCompare(b.name);
-    });
+    // Por nombre y no por pendientes: las cuentas del equipo ya no se calculan
+    // solas, y con unas sí y otras no las caras cambiarían de sitio.
+    misDirectos.sort((a, b) => a.name.localeCompare(b.name));
     
     container.innerHTML = '';
     container.style.display = 'flex';
@@ -3686,9 +3672,14 @@ window.renderizarVistaRapidaEquipo = (forzarRender = false) => {
         container.appendChild(btnTodos);
     }
     
-    setTimeout(() => {
-        window.calcularPendientesBatch(idsParaCalculo);
-    }, 500);
+    // **Los pendientes del equipo no se calculan aquí.** Es una consulta o más
+    // por persona, en cada carga del panel y para todos los jefes, por unos
+    // globos que casi nunca se miran. Se calculan al abrir «Mi Equipo», la hoja
+    // de una persona o el resumen del grupo; aquí sólo se pintan las que ya se
+    // tengan de esta sesión. Lo que el jefe tiene que hacer por su equipo ya va
+    // en su propio globo.
+    misDirectos.forEach(e => actualizarBadgeUI(e.id, pendientesVigentes(e.id)));
+    actualizarBadgeEquipo();
 };
 
 // --- NUEVA LÓGICA DE ORDENAMIENTO ---
@@ -3838,12 +3829,9 @@ window.calcularPendientesBatch = async (idsEmpleados) => {
     }
 
     // Lo que ya se está calculando no se vuelve a calcular: se espera. Al
-    // cargar el panel esto se pide desde cuatro sitios casi a la vez —la foto
-    // del encabezado, el panel, el equipo y los avatares de los
-    // subordinados—, con la caché todavía vacía, y cada llamada repetía todas
-    // sus consultas: el panel de un jefe con diez personas lanzaba 31 veces la
-    // de sus firmas, y era medio mega por carga. Cada persona se calcula una
-    // sola vez y quien llegue tarde se engancha a esa promesa.
+    // cargar el panel esto se pide desde varios sitios casi a la vez —la foto
+    // del encabezado y el panel—, con la caché todavía vacía. Cada persona se
+    // calcula una sola vez y quien llegue tarde se engancha a esa promesa.
     const yaEnCurso = [];
     const nuevos = [];
     idsFaltantes.forEach(id => {
@@ -4186,23 +4174,25 @@ function actualizarBadgeUI(empId, stats) {
     }
 }
 
+// La cuenta de alguien si ya se calculó y no ha caducado; si no, undefined.
+function pendientesVigentes(empId) {
+    const cache = window.CACHE_DASHBOARD;
+    return (Date.now() - cache.timestamp) < cache.TTL ? cache.pendientes[empId] : undefined;
+}
+
+// El total del equipo, sólo cuando se tiene la cuenta de todos: con la de unos
+// cuantos diría menos pendientes de los que hay.
 function actualizarBadgeEquipo() {
-    let grandTotal = 0;
+    const teamBadge = document.getElementById('badge-team-total');
     const user = JSON.parse(localStorage.getItem("usuarioLogueado"));
     // Sin sesión no hay equipo que contar, y `user.id` reventaría la función.
-    if(window.todosLosEmpleadosData && user) {
-        const misDirectosIds = window.todosLosEmpleadosData.filter(e => String(e.supId) === String(user.id)).map(e => e.id);
-        misDirectosIds.forEach(id => { if(window.statsPendientes[id]) grandTotal += window.statsPendientes[id].total; });
-        const teamBadge = document.getElementById('badge-team-total');
-        if(teamBadge) {
-            if(grandTotal > 0) {
-                teamBadge.innerText = grandTotal > 99 ? '99+' : grandTotal;
-                teamBadge.style.display = 'flex';
-            } else {
-                teamBadge.style.display = 'none';
-            }
-        }
-    }
+    if (!teamBadge || !window.todosLosEmpleadosData || !user) return;
+    const cuentas = window.todosLosEmpleadosData
+        .filter(e => String(e.supId) === String(user.id) && window.empleadoActivo(e))
+        .map(e => pendientesVigentes(e.id));
+    const total = cuentas.every(Boolean) ? cuentas.reduce((t, c) => t + c.total, 0) : 0;
+    teamBadge.innerText = total > 99 ? '99+' : total;
+    teamBadge.style.display = total > 0 ? 'flex' : 'none';
 }
 
 const DB_TABLES_ORDER = [ 'employees', 'evaluations', 'evaluation_questions', 'incidents', 'incident_gallery', 'incident_signatures', 'evaluation_responses' ];
@@ -4714,14 +4704,12 @@ const colorDePuntaje = (p) => (p !== null && p !== undefined && typeof window.ge
 // del globo de su foto. Sin las de quien está de baja, que no cuentan.
 window.pendientesDelEquipo = (miembros) => {
     const suma = { total: 0, evaluaciones: 0, porCalificar: 0 };
-    let alguno = false;
-    miembros.forEach(emp => {
-        const s = window.statsPendientes && window.statsPendientes[emp.id];
-        if (!s) return;
-        alguno = true;
-        Object.keys(suma).forEach(k => { suma[k] += s[k] || 0; });
-    });
-    return alguno ? suma : null;
+    // Con la cuenta de unos cuantos todavía se está calculando: la suma a medias
+    // diría menos de lo que hay.
+    const cuentas = miembros.map(emp => (window.statsPendientes || {})[emp.id]);
+    if (!cuentas.length || !cuentas.every(Boolean)) return null;
+    cuentas.forEach(s => Object.keys(suma).forEach(k => { suma[k] += s[k] || 0; }));
+    return suma;
 };
 
 // Cómo va el equipo en cada clasificación, a partir de las filas de cada
@@ -4957,8 +4945,8 @@ window.abrirStatsEquipo = async (isBack = false) => {
     window.pintarMiembrosDelEquipo();
     window.cargarEncuestasDelEquipo(activos);
 
-    // Las cuentas de cada quien suelen estar ya calculadas —son los globos de
-    // las caras del inicio—; sólo se piden las que falten.
+    // Aquí es donde se calculan las cuentas del equipo: el inicio ya no las pide
+    // solo. De paso salen los globos de sus caras. Sólo se piden las que falten.
     await window.calcularPendientesBatch(activos.map(e => e.id));
     if (window.currentStatsEmpId !== 'EQUIPO') return;
     const lista = document.getElementById('equipo-pendientes');

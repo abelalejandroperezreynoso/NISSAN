@@ -6530,10 +6530,9 @@ Las reglas para usarlo:
   octubre de 2026, con este mismo código.
 
 - **Lo que ya va de camino no se vuelve a pedir.** Al cargar el panel,
-  `calcularPendientesBatch` se pide desde cuatro sitios casi a la vez —la foto
-  del encabezado, el panel, el equipo y los avatares de los subordinados— con la
-  caché todavía vacía, y cada llamada repetía todas sus consultas: el panel de
-  un jefe con diez personas lanzaba **31 veces** la de sus firmas. Hoy cada
+  `calcularPendientesBatch` se pide desde varios sitios casi a la vez —la foto
+  del encabezado y el panel— con la caché todavía vacía, y cada llamada repetía
+  todas sus consultas. Hoy cada
   persona se calcula una sola vez (`window.pendientesEnCurso`, una promesa por
   id) y quien llega tarde se engancha a ella; al terminar se pintan los badges
   de quien esperaba, que pudo dibujar los suyos mientras tanto. Lo mismo con
@@ -6543,6 +6542,16 @@ Las reglas para usarlo:
   **Sólo se comparte lo que va de camino, no el resultado**: quien llama
   después de que termine vuelve a consultar, que es lo que necesitan las
   pantallas que rehacen la plantilla tras escribir.
+
+- **El panel no calcula los pendientes del equipo al abrir.** Era una consulta o
+  más por colaborador en cada carga, por los globos de sus caras. Se calculan al
+  abrir «Mi Equipo», la hoja de una persona o «Ver Resumen de mi Grupo»
+  (`renderizarVistaRapidaEquipo` sólo pinta lo ya calculado y sin caducar, con
+  `pendientesVigentes`), y el globo de «Mi Equipo» sale **sólo con la cuenta de
+  todos**: a medias diría menos de lo que hay. El globo propio sí se calcula, e
+  incluye lo que el jefe tiene que hacer por su equipo directo. Las caras van por
+  nombre. Por lo mismo, **el radar no se pide hasta desplegar la tarjeta**
+  (`radarPendienteDe`), y la plantilla se baja una sola vez.
 
 - **Las estadísticas se descargan una vez por pantalla.** La hoja se traía
   cada vez que se abría **todas las respuestas de la historia** —siete páginas,
