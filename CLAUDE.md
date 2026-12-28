@@ -247,10 +247,27 @@ Las reglas para usarlo:
     `sin_script` y se entra como antes, con el número comparado en el
     navegador.
 
-  Esto **no** hace que la base sepa quién está conectado en el resto de la
-  aplicación: las demás tablas siguen pasando por `anon` y `usuarioLogueado` se
-  puede escribir a mano. Cerrar eso es rehacer las políticas de RLS con el
-  token (o con Supabase Auth), y es otro cambio.
+- **La base sólo contesta con una sesión, y eso se enciende desde «Acceso y PINs»**
+  (`sql/cierre-de-la-base.sql`). La clave `anon` está en el JavaScript, así que
+  sola no puede abrir nada: el cliente `sb` manda el token en el encabezado
+  **`x-sesion`** y una política **restrictiva** (`con_sesion`, con `sesion_ok()`)
+  lo exige en cada tabla y en `storage.objects`. Se suma a las que ya había.
+
+  - **`acceso_ajustes.exigir_sesion` es el interruptor**: apagado, todo sigue como
+    antes. Lo mueve `acceso_cierre`, sólo un administrador y sólo si su propia
+    petición trae el token. «Listas» son las personas cuyo teléfono ya mandó el
+    encabezado (`sesiones.lista_en`).
+  - **Toda tabla nueva necesita RLS y su `con_sesion`**: volver a correr el script se
+    la pone. Y toda función `security definer` que devuelva datos pregunta
+    `sesion_ok()`, que se salta las políticas.
+  - **Con el cierre encendido y sin token no hay error: hay cero filas.** Por eso
+    `sesionSinToken` lo pregunta al abrir (`acceso_sesion`) y manda a entrar.
+  - `system_config` se lee sin sesión, que hace falta antes de entrar.
+  - Para probar sin encenderlo, el encabezado `x-sesion-estricta: 1`: aprieta esa
+    petición y nunca afloja.
+  - **Lo que no cierra**: un empleado con sesión sigue pudiendo leer lo de todos,
+    las imágenes se abren por su dirección pública, y un PIN de cuatro cifras sin
+    bloqueo se adivina probando.
 
 - **Un teléfono puede llevar semanas con el JavaScript viejo.** No hay service
   worker ni paso de compilación: el navegador se guarda los `.js` y el `.html`

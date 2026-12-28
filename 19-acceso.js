@@ -570,8 +570,9 @@
             $('cuerpo-acceso').innerHTML = `<div class="acceso-aviso">${esc(window.textoDeAcceso({ motivo: 'sesion' }))}</div>`;
             return;
         }
-        const [r] = await Promise.all([
+        const [r, cierre] = await Promise.all([
             window.llamarAcceso('acceso_resumen', { p_token: window.tokenDeSesion() }),
+            window.llamarAcceso('acceso_cierre', { p_token: window.tokenDeSesion() }),
             (window.todosLosEmpleadosData || []).length ? null : window.cargarDatosEmpleados && window.cargarDatosEmpleados()
         ]);
         if (!r.ok) {
@@ -583,6 +584,7 @@
             return;
         }
         window.accesoAdmin.personas = r.personas || [];
+        window.accesoAdmin.cierre = cierre.ok ? cierre : null;
         window.accesoAdmin.abierto = r.acceso_por_numero !== false;
         window.pintarAccesoAdmin();
     };
@@ -654,6 +656,15 @@
                     </span>
                     <button type="button" class="acceso-boton" onclick="window.ajustarEntradaPorNumero(${!a.abierto})">${a.abierto ? 'Cerrar' : 'Abrir'}</button>
                 </div>
+                ${a.cierre ? `<div class="acceso-ajuste">
+                    <span>
+                        <b>Base de datos: ${a.cierre.exigir ? 'cerrada' : 'abierta'}</b>
+                        <span>${a.cierre.exigir
+                            ? 'Sólo contesta a quien entró con su PIN.'
+                            : `Quien saque la clave de la aplicación puede leerla. Listas para el cierre: ${a.cierre.listas} de ${a.cierre.sesiones} personas con sesión.`}</span>
+                    </span>
+                    <button type="button" class="acceso-boton" onclick="window.ajustarCierreDeLaBase(${!a.cierre.exigir})">${a.cierre.exigir ? 'Abrir' : 'Cerrar'}</button>
+                </div>` : ''}
                 <button type="button" class="acceso-enlace" onclick="window.descargarCorreosAcceso()">Descargar correos (CSV)</button>
             </div>
             <div class="hoja-grupo-titulo">Personas · ${lista.length}</div>
@@ -674,6 +685,18 @@
         const r = await window.llamarAcceso('acceso_ajustar', { p_token: window.tokenDeSesion(), p_acceso_por_numero: !!abrir });
         if (!r.ok) { alert(window.textoDeAcceso(r)); return; }
         window.accesoAdmin.abierto = r.acceso_por_numero !== false;
+        window.pintarAccesoAdmin();
+    };
+
+    window.ajustarCierreDeLaBase = async (cerrar) => {
+        const c = window.accesoAdmin.cierre;
+        const aviso = cerrar
+            ? `¿Cerrar la base de datos?\n\nSólo contestará a quien haya entrado con su PIN. ${c.sesiones - c.listas} personas todavía no abren la versión nueva: la verán vacía hasta que se actualice, que pasa sola al abrirla.`
+            : '¿Volver a abrir la base de datos?\n\nCualquiera que saque la clave de la aplicación podrá leerla y cambiarla.';
+        if (!confirm(aviso)) return;
+        const r = await window.llamarAcceso('acceso_cierre', { p_token: window.tokenDeSesion(), p_exigir: !!cerrar });
+        if (!r.ok) { alert(window.textoDeAcceso(r)); return; }
+        window.accesoAdmin.cierre = r;
         window.pintarAccesoAdmin();
     };
 

@@ -7,7 +7,18 @@ const SUPABASE_URL = 'https://gyoyubhftsbihzpivzrf.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5b3l1YmhmdHNiaWh6cGl2enJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMTIxODEsImV4cCI6MjA4Mzg4ODE4MX0.bccD9hulGvQo1A367regqLUronJYQPLdnQ9KnIII5XU';
 
 // Inicializamos el cliente
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Cada petición lleva el token de la sesión en `x-sesion`: la clave de arriba la ve
+// cualquiera, así que lo que abre las tablas es esto (`sql/cierre-de-la-base.sql`).
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    global: {
+        fetch: (url, opciones = {}) => {
+            const encabezados = new Headers(opciones.headers);
+            const token = window.tokenDeSesion && window.tokenDeSesion();
+            if (token) encabezados.set('x-sesion', token);
+            return window.fetch(url, { ...opciones, headers: encabezados });
+        }
+    }
+});
 
 // --- VARIABLES GLOBALES DEL SISTEMA ---
 window.PASSWORD_ADMIN = "ensamble";
@@ -19,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-53';
+window.VERSION_APP = '2026-12-28-54';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -6171,6 +6182,24 @@ window.textoDeAcceso = (r) => {
     // el mismo freno que usa la comprobación de versión, y por lo mismo.
     const comprobarYCerrar = async (opciones) => {
         if (await window.sesionEstaInvalidada(opciones)) window.cerrarSesionForzada(AVISO);
+        else if (await sesionSinToken(opciones)) window.cerrarSesionForzada(AVISO_TOKEN);
+    };
+
+    // La base sólo contesta a quien trae un token vigente. Sin él —una sesión de
+    // antes del PIN, o una que se cerró al restablecerlo— la aplicación se vería
+    // vacía sin decir por qué: se pide entrar otra vez. Sin red, o si la base no
+    // sabe contestar, no se saca a nadie.
+    const AVISO_TOKEN = 'Para proteger tus datos, vuelve a entrar con tu número de empleado y tu PIN.';
+    let ultimoToken = 0;
+    const sesionSinToken = async ({ forzar = false } = {}) => {
+        if (!localStorage.getItem('usuarioLogueado')) return false;
+        if (!forzar && Date.now() - ultimoToken < INTERVALO) return false;
+        const token = window.tokenDeSesion();
+        const r = await window.llamarAcceso('acceso_sesion', { p_token: token || '' });
+        if (!r.ok) return false;
+        ultimoToken = Date.now();
+        // Pudo entrar otra persona mientras la pregunta iba de camino.
+        return !r.vigente && token === window.tokenDeSesion();
     };
 
     window.addEventListener('load', () => setTimeout(() => comprobarYCerrar({ forzar: true }), 600));
