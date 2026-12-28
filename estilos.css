@@ -8136,9 +8136,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
     border-radius: inherit;
 }
 .hojas-carpeta::-webkit-scrollbar { display: none; }
-.hojas-carpeta.son-temas { padding: 6px 8px calc(24px + env(safe-area-inset-bottom)) 14px; }
 .hojas-carpeta > :last-child { margin-bottom: 0; }
-.hojas-carpeta.esta-abierta {
+.hojas-carpeta.esta-abierta, .hojas-carpeta.son-temas {
     /* Hasta la orilla de la pantalla (`medirHueco`): jaladas hacia abajo, las hojas
        salen de la carpeta en vez de cortarse en su borde. */
     position: absolute;
@@ -8154,6 +8153,9 @@ a.fila-ios { text-decoration: none; color: inherit; }
 /* El sitio que falta debajo para que la del frente llegue hasta arriba y el
    montón quede junto. */
 .hojas-carpeta.esta-abierta::after { content: ''; display: block; height: max(0px, 100cqh - 129.42cqw + 12px); }
+.hojas-carpeta.son-temas { padding: 6px 8px 0 14px; scroll-snap-type: y mandatory; }
+.hojas-carpeta.son-temas::after { content: ''; display: block; height: max(0px, 100cqh - (100cqw - 38px) * 1.3056 - var(--ultima, 0) * 3px); }
+.tope-tema { display: block; height: 0; scroll-snap-align: start; scroll-margin-top: calc(6px + min(var(--n, 0), 8) * 3px); }
 .carpeta-hoja-pie span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* La copia que viaja al abrir y cerrar una carpeta */
 .carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }

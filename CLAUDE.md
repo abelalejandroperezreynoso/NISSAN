@@ -8645,6 +8645,10 @@ Las reglas para usarlo:
     que leer va en la franja que asoma. Al desplazar ninguna se corta por arriba:
     se detiene (`position: sticky`) y la siguiente se le encima. Por eso no es una
     rejilla, donde cada pieza sólo se detiene dentro de su renglón.
+    Por abajo tampoco: la lista llega hasta la orilla de la pantalla (`medirHueco`) y
+    lo que se jala sale de la carpeta. Las de los temas paran siempre con un nombre
+    entero arriba (`.tope-tema`), nacen juntas, se reparten al girar la tapa
+    (`repartir`) y se juntan antes de cerrarla.
   - **La carpeta abierta mide lo que una de verdad** (9 × 11¾, a media pantalla) y
     no la pantalla entera: las hojas que se jalan salen por abajo (`medirHueco`), la
     página que se quita, también, y ampliada ocupa toda la pantalla. No lleva

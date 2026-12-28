@@ -61,28 +61,37 @@
     let temas = new Map();
     // Al abrir un tema el montón está junto, con la del frente a la vista.
     const medirHueco = () => el('hojas-carpeta').style.setProperty('--hasta-abajo', `${window.innerHeight - document.querySelector('.carpeta-abierta').getBoundingClientRect().top}px`);
-    window.addEventListener('resize', () => { if (separador !== null) { guardarYa(); medirHueco(); } });
+    window.addEventListener('resize', () => { if (el('modal-carpeta').style.display !== 'none') { guardarYa(); medirHueco(); } });
     const juntar = () => { const h = el('hojas-carpeta'); medirHueco(); h.scrollTop = h.scrollHeight; };
     // Lo mismo, a la vista: las que se jalaron vuelven a subir al montón antes de
-    // que la tapa cierre, o se quedarían asomadas por debajo de ella.
-    const RECOGER = 320;
-    const recoger = (sigue) => new Promise(ok => {
-        const h = el('hojas-carpeta'), fin = h.scrollHeight - h.clientHeight;
-        if (fin - h.scrollTop < 2) { ok(); return; }
+    // que la tapa cierre, o se quedarían asomadas por debajo de ella. Y al abrir la
+    // grande, al revés: las carpetas de dentro bajan y se reparten (`repartir`).
+    const RECOGER = 320, REPARTIR = 480;
+    const deslizar = (de, a, ms, sigue) => new Promise(ok => {
+        const h = el('hojas-carpeta');
         // Parado el dedo: con la inercia de iOS, el desplazamiento se pelearía.
         h.style.overflowY = 'hidden';
-        // De un montón de ochenta sólo se ve el último tramo.
-        const de = Math.max(h.scrollTop, fin - window.innerHeight), t0 = performance.now();
+        h.style.scrollSnapType = 'none';
+        const t0 = performance.now();
         const paso = (t) => {
             // Interrumpido, ahí ya hay otra pantalla: no se le mueve el desplazamiento.
-            const vivo = sigue(), x = vivo ? Math.min(1, Math.max(0, (t - t0) / RECOGER)) : 1;
-            if (vivo) h.scrollTop = de + (fin - de) * (1 - (1 - x) ** 3);
+            const vivo = sigue(), x = vivo ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1;
+            if (vivo) h.scrollTop = de + (a - de) * (1 - (1 - x) ** 3);
             if (x < 1) { requestAnimationFrame(paso); return; }
-            h.style.overflowY = '';
+            h.style.overflowY = h.style.scrollSnapType = '';
             ok();
         };
         requestAnimationFrame(paso);
     });
+    const recoger = async (sigue) => {
+        const h = el('hojas-carpeta'), fin = h.scrollHeight - h.clientHeight;
+        // De un montón de ochenta sólo se ve el último tramo.
+        if (fin - h.scrollTop >= 2) await deslizar(Math.max(h.scrollTop, fin - window.innerHeight), fin, RECOGER, sigue);
+    };
+    const repartir = (sigue) => {
+        const h = el('hojas-carpeta');
+        if (h.scrollTop > 1) deslizar(h.scrollTop, 0, REPARTIR, sigue);
+    };
     // La única del montón que se ve entera enseña el documento de verdad.
     const enseñarUltima = async (i) => {
         const boton = document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
@@ -126,7 +135,12 @@
         // Las carpetas de los temas, apiladas: de cada una se ve la franja de
         // arriba y su pestaña. Las hojas, igual.
         if (cerradas) {
+            medirHueco();
+            el('hojas-carpeta').style.setProperty('--ultima', Math.min(8, lista.length - 1));
+            // El tope va suelto delante de cada una, que es `sticky` y se mueve: así
+            // la pila no se queda parada con un nombre a medio tapar.
             el('hojas-carpeta').innerHTML = lista.map((g, n) => `
+            <span class="tope-tema" style="--n:${n}"></span>
             <button type="button" class="carpeta-tema" data-separador="${esc(g.k)}" style="--n:${n}">
                 <span class="carpeta-tema-cuerpo">
                     <span class="carpeta-tema-pestana">${etiquetaDe(g.nombre)}</span>
@@ -293,6 +307,10 @@
         poner(v, de);
         tapar(v, [ini.b]);
         v.alCortar.push(cerrarYa);
+        v.nodo.style.visibility = 'hidden';
+        await recoger(() => enVuelo === v);
+        if (enVuelo !== v) return true;
+        v.nodo.style.visibility = '';
         if (!await girarTapa(v, false)) return true;
         v.alCortar.pop();
         cerrarYa();
@@ -324,12 +342,18 @@
         el('modal-carpeta').style.display = 'flex';
         el('separadores-carpeta').innerHTML = '';
         el('hojas-carpeta').innerHTML = '<div class="persona-vacio carpeta-vacia">Abriendo tu carpeta…</div>';
-        volarALaHoja();
+        const vuelo = volarALaHoja();
         try {
             const nuevos = await cargar(u.id);
             if (mia !== vuelta) return;
             docs = nuevos;
             pintar();
+            if (quieto()) return;
+            // Juntas mientras gira la tapa; abierta, se reparten.
+            juntar();
+            await vuelo;
+            const sigue = () => mia === vuelta && separador === null && !enVuelo;
+            if (sigue()) repartir(sigue);
         } catch (e) {
             console.error('Carpeta:', e);
             if (mia === vuelta) el('hojas-carpeta').innerHTML = '<div class="persona-vacio carpeta-vacia">No se pudo abrir la carpeta. Revisa tu conexión y vuelve a intentarlo.</div>';
