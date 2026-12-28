@@ -1009,18 +1009,11 @@ const bloqueDeMando = (g) => {
 // El título, el resultado y los pendientes sumados: igual en un departamento y
 // en la planta.
 const cabezaDeMensaje = (titulo, r) => {
-    const { limpio, mal, bien, enPlazo } = PIEZAS_DE_MENSAJE;
+    const { limpio, mal, bien } = PIEZAS_DE_MENSAJE;
     const cabeza = [];
     if (r.resultado !== null) cabeza.push((r.resultado < window.UMBRAL_CERTIFICACION ? mal : bien)(`Resultado: ${r.resultado}%`));
-    // Por su nombre y de más a menos: cuatro renglones como mucho.
-    const cosas = r.atrasados_por_tipo;
-    const dichas = cosas.length > 4 ? cosas.slice(0, 3) : cosas;
-    const resto = cosas.slice(dichas.length).reduce((t, x) => t + x.n, 0);
-    cabeza.push(r.atrasados ? mal(`Atrasados: ${r.atrasados}`, [
-        ...dichas.map(x => `${x.n} ${x.que}`),
-        resto && `${resto} de otros temas`
-    ].filter(Boolean)) : bien('Sin atrasos'));
-    if (r.en_plazo) cabeza.push(enPlazo(`En plazo: ${dichoDeCosas(r.en_plazo_por_tipo)}`));
+    // De qué son se queda en el resultado de la herramienta (`atrasados_por_tipo`).
+    cabeza.push(r.atrasados ? mal(`Atrasados: ${r.atrasados}`) : bien('Sin atrasos'));
     if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`, (r.sin_jefe_quienes || []).map(limpio), Infinity));
     return [`*${limpio(titulo)}* · ${diaDeMensaje(new Date())}`, cabeza.join('\n')];
 };

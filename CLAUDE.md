@@ -9068,8 +9068,8 @@ Las reglas para usarlo:
     `DIAS_PARA_CALIFICAR` sin calificar; una de «única vez» no tiene plazo).
     También en el mensaje de una persona. **Lo que falta sale una sola vez, con el mando más cercano
     a quien lo debe**: a los de arriba no se les repite, y si no tienen nada más
-    va sólo su renglón. La cabeza reparte los pendientes por su nombre, en
-    cuatro renglones como mucho (`atrasados_por_tipo`), y lo que sigue en plazo en uno. **Lo que falta va por su nombre** —«falta 1
+    va sólo su renglón. La cabeza dice sólo cuántos atrasados hay; de
+    qué son va en el resultado de la herramienta (`atrasados_por_tipo`). **Lo que falta va por su nombre** —«falta 1
     observación», «faltan 3 observaciones y 1 auditoría por repetir»— y no como
     «N pendientes» (`faltaDe`, `NOMBRE_DE_LO_QUE_FALTA`; una clasificación nueva
     sale como «encuesta de ‹clasificación›»); con más de dos cosas, la mayor «y
