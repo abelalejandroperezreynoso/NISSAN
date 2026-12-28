@@ -8629,15 +8629,17 @@ Las reglas para usarlo:
   dentro, una carpeta por clasificación, de pie y con su pestaña, y en cada una, una hoja por respuesta suya (`25-carpeta.js`,
   `window.abrirMiCarpeta`, `#modal-carpeta`). Buscando se miran todas a la vez.
 
-  - **La carpeta que se toca se abre a la vista** (`viajar`, `girarTapa`): se
-    pone con el lomo a media pantalla, **la tapa gira entera hacia la izquierda,
-    como un libro**, hasta quedar tendida con su cara de adentro, y la carpeta abierta se acerca
-    hasta ser la pantalla. Es una copia suelta en `<body>`, con una copia de lo
-    de dentro (`llenar`); la pantalla de verdad ya está dibujada debajo. Cerrar
-    es lo mismo al revés. Un toque a medio camino la corta (`cortarVuelo`) y no
-    falta nada; con «Reducir movimiento» no hay viaje. Por eso esta hoja no lleva
-    la entrada de las demás (`animation: none`). A la tapa no se le pone
-    `opacity`: dejaría de girar en tres dimensiones; se le pone a sus dos caras.
+  - **La carpeta que se toca se abre a la vista** (`viajar`, `girarTapa`): cerrada,
+    crece hasta donde va a quedar, y ahí la tapa gira sobre el lomo, como un
+    libro, y se va de la pantalla por la izquierda. Es una copia suelta en
+    `<body>`; lo de dentro es la pantalla de verdad, que no se mueve. Cerrar es lo
+    mismo al revés. Un toque a medio camino la corta (`cortarVuelo`) y no falta
+    nada; con «Reducir movimiento» no hay viaje. Por eso esta hoja no lleva la
+    entrada de las demás (`animation: none`). A la tapa no se le pone `opacity`:
+    dejaría de girar en tres dimensiones; se le pone a sus dos caras.
+  - **El lomo va a la izquierda y la pestaña a la derecha**, con el nombre de
+    arriba abajo, como en una carpeta de verdad puesta de pie. El nombre va
+    además en la tapa, que es donde se lee sin girar la cabeza.
   - **No guarda nada**: la hoja se dibuja al abrirla (`window.hojasDeRegistro`)
     con la respuesta y sus preguntas, en lienzos de proporción carta que abre el
     visor, y de ahí salen el zoom y el paso de página. El folio es el `id` de la
