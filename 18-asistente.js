@@ -978,25 +978,27 @@ const nombreCortoDeMando = (t) => {
 };
 // Dos renglones por mando: el nombre solo y, debajo, la cifra. En WhatsApp se
 // cambia por la mención (@), que es más larga y no se parte: en el mismo renglón
-// que la cifra rompía el renglón en un sitio distinto cada vez. Y quien cuelga de
-// otro va como cita («> »), que conserva la sangría al partirse.
+// que la cifra rompía el renglón en un sitio distinto cada vez. Y de quien
+// cuelga de otro, sólo la cifra va como cita («> »): WhatsApp separa igual todos
+// los renglones de una cita, así que con el nombre dentro no se distinguía qué
+// detalle era de quién.
 const fichaDeMando = (x, fuerte) => {
     const puesto = puestoEnMayusculas(x);
     const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
     // ❌ sólo si algo ya se atrasó; 🕒 si falta pero sigue en plazo. Lo que debe
     // la gente de un mando de abajo se dice allí y no aquí.
     const icono = x.atrasados ? '❌' : x.en_plazo ? '🕒' : '✅';
-    const suyo = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n} en plazo` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto} en plazo`)].filter(Boolean);
+    const suyo = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n} en plazo` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto}`)].filter(Boolean);
     const enSuGrupo = x.pendientes && (!suyo.length || (x.atrasados && !x.falta));
     return [
         fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre),
-        `${icono} ` + [x.resultado === null ? (enSuGrupo ? 'Pendientes en su grupo' : null) : x.resultado + '%' + (enSuGrupo ? ' en su grupo' : ''),
+        `${fuerte ? '' : '> '}${icono} ` + [x.resultado === null ? (enSuGrupo ? 'Pendientes en su grupo' : null) : x.resultado + '%' + (enSuGrupo ? ' en su grupo' : ''),
             ...suyo, x.pendientes ? null : 'al día', marca].filter(Boolean).join(' · ')
     ];
 };
 const bloqueDeMando = (g) => {
     const deDentro = (x) => x.a_cargo.flatMap(y => [...fichaDeMando(y), ...deDentro(y)]);
-    return [...fichaDeMando(g, true), ...deDentro(g).map(l => '> ' + l)].join('\n');
+    return [...fichaDeMando(g, true), ...deDentro(g)].join('\n');
 };
 // El título, el resultado y los pendientes sumados: igual en un departamento y
 // en la planta.
@@ -1030,7 +1032,7 @@ window.mensajeParaDepartamento = (r) => {
 window.mensajeParaPlanta = (r) => {
     const partes = cabezaDeMensaje('Resumen general', r);
     partes.push(...r.jefes.map(bloqueDeMando));
-    if (r.sin_jefe_inmediato.length) partes.push(['*Sin jefe inmediato*', ...r.sin_jefe_inmediato.flatMap(x => bloqueDeMando(x).replace(/\*/g, '').split('\n'))].join('\n'));
+    if (r.sin_jefe_inmediato.length) partes.push('*SIN JEFE INMEDIATO*', ...r.sin_jefe_inmediato.map(bloqueDeMando));
     return partes.join('\n\n');
 };
 

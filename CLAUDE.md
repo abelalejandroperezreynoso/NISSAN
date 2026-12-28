@@ -9060,7 +9060,8 @@ Las reglas para usarlo:
     árbol: cada quien debajo del mando más cercano; el staff va siempre, tenga
     gente a cargo o no, y se marca «staff»; van dos renglones por persona, el
     nombre solo y debajo la cifra, porque en WhatsApp se cambia por la mención, y
-    quien cuelga de otro va como cita `> `), cada uno con
+    de quien cuelga de otro la cifra va como cita `> ` y el nombre no, que WhatsApp
+    separa igual todos los renglones de una cita), cada uno con
     el resultado de toda su rama; ahí **❌ es que hay algo atrasado** en ella, no que
     esté abajo de 80%, y 🕒 que falta pero sigue en plazo (`sigueEnPlazo` y
     `calificarEnPlazo`: el periodo que corre, un reintento sin vencer o menos de
@@ -9076,7 +9077,7 @@ Las reglas para usarlo:
     de la herramienta.
   - **El de toda la planta es `resumen_general`** (`window.mensajeParaPlanta`):
     la cifra de la tarjeta de la empresa, los pendientes sumados y **un bloque
-    por jefe —los managers— con sus supervisores generales y 12T** como citas
+    por jefe —los managers— con sus supervisores generales y 12T** debajo
     (`mandosDeLaPlanta`); los que no tienen manager encima van en «Sin jefe
     inmediato». Sin supervisores ni staff, que están en el de su departamento.
     Un Jr Manager sale en su propio bloque aunque cuelgue del Sr, cuya cifra
