@@ -9041,8 +9041,8 @@ Las reglas para usarlo:
     él; las opcionales van aparte porque el badge no las cuenta. **El mensaje lo
     arma el código** (`window.mensajeParaPersona`), con el formato de
     WhatsApp, y el modelo lo copia tal cual. **Va corto, a petición del
-    usuario**: sin saludo ni despedida, cada título con ❌ si hay algo que
-    resolver o ✅ si está al día, y detalle sólo en lo que falla; las preguntas
+    usuario**: sin saludo ni despedida, cada título con ❌ si hay algo
+    atrasado, 🕒 si sigue en plazo o ✅ si está al día, y detalle sólo en lo que falla; las preguntas
     bajas, las opcionales y lo que espera se quedan en el resultado de la
     herramienta por si las pide. Va en un bloque
     ` ```mensaje `, que `markdownAsistente` dibuja como tarjeta con «Copiar» y
@@ -9061,11 +9061,14 @@ Las reglas para usarlo:
     gente a cargo o no, y se marca «staff»; van dos renglones por persona, el
     nombre solo y debajo la cifra, porque en WhatsApp se cambia por la mención, y
     quien cuelga de otro va como cita `> `), cada uno con
-    el resultado de toda su rama; ahí ❌ es que hay pendientes en ella, no que
-    esté abajo de 80%. **Lo que falta sale una sola vez, con el mando más cercano
+    el resultado de toda su rama; ahí **❌ es que hay algo atrasado** en ella, no que
+    esté abajo de 80%, y 🕒 que falta pero sigue en plazo (`sigueEnPlazo` y
+    `calificarEnPlazo`: el periodo que corre, un reintento sin vencer o menos de
+    `DIAS_PARA_CALIFICAR` sin calificar; una de «única vez» no tiene plazo).
+    También en el mensaje de una persona. **Lo que falta sale una sola vez, con el mando más cercano
     a quien lo debe**: a los de arriba no se les repite, y si no tienen nada más
     dicen «52% en su grupo». La cabeza reparte los pendientes por su nombre, en
-    cuatro renglones como mucho (`pendientes_por_tipo`). **Lo que falta va por su nombre** —«falta 1
+    cuatro renglones como mucho (`atrasados_por_tipo`), y lo que sigue en plazo en uno. **Lo que falta va por su nombre** —«falta 1
     observación», «faltan 3 observaciones y 1 auditoría por repetir»— y no como
     «N pendientes» (`faltaDe`, `NOMBRE_DE_LO_QUE_FALTA`; una clasificación nueva
     sale como «encuesta de ‹clasificación›»); con más de dos cosas, la mayor «y

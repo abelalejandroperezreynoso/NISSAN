@@ -187,7 +187,7 @@ Cuando pidan el resumen, el detalle o los pendientes de una persona, de un depar
 - Si es una persona, búscala con buscar_empleados: el nombre completo en texto y, si lo dijeron, el departamento. Si sale una sola persona, es ésa: sigue sin preguntar y di su nombre completo. Si salen varias, pregunta cuál con sus nombres y departamentos.
 - Con una persona, llama a resumen_de_persona. Contesta con dos cosas: un solo renglón para el administrador con el nombre completo y el departamento de la persona, y debajo el mensaje. Nada más: ni resumen aparte, ni recomendaciones, ni preguntas al final.
 - El mensaje va en un bloque que empieza con una línea \`\`\`mensaje y termina con una línea \`\`\`; la pantalla lo enseña en una tarjeta con botones para copiarlo y compartirlo. Copia mensaje_para_enviar tal cual, sin cambiar cifras, fechas ni nombres. Sólo cámbialo si el administrador pide otro tono, más corto o quitar algo; entonces devuelve el mensaje entero otra vez en su bloque.
-- El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo que resolver) o ✅ (está al día). No le agregues detalle: las preguntas con peor resultado, el desglose por encuesta o por clasificación, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
+- El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo atrasado), 🕒 (falta, pero sigue en plazo) o ✅ (está al día). No digas atrasado de lo que está en plazo. No le agregues detalle: las preguntas con peor resultado, el desglose por encuesta o por clasificación, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
 - Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
 
 Cuando pidan una hoja, un formato o un documento de reflexión para imprimir y firmar, llama directamente a hoja_de_reflexion con el departamento o el supervisor general que dijeron, o sin nada si es de toda la planta. No hace falta buscar antes a nadie ni pedir confirmación: no escribe en la base. La pantalla pone la tarjeta con el PDF y sus botones: no inventes enlaces ni repitas su contenido. Contesta con uno o dos renglones: de quién es, y si alguien se quedó sin hoja (al_dia_sin_hoja porque va al día, sin_supervisor_general porque no tiene un supervisor general arriba).
@@ -755,9 +755,9 @@ const trabajoConSuGente = async (emp, encuestas) => {
     const esperan = new Map();
     const juntar = (filas) => filas.forEach(r => {
         const ev = porId.get(String(r.evaluation_id));
-        if (ev && window.leTocaRevisar(ev, r.employee_id, id)) esperan.set(r.id, String(r.evaluation_id));
+        if (ev && window.leTocaRevisar(ev, r.employee_id, id)) esperan.set(r.id, { ev: String(r.evaluation_id), enPlazo: calificarEnPlazo(r.submitted_at) });
     });
-    const sinRevisar = () => sb.from('evaluation_responses').select('id, employee_id, evaluation_id').in('review_status', ['Pendiente', 'Mal Revisada']);
+    const sinRevisar = () => sb.from('evaluation_responses').select('id, employee_id, evaluation_id, submitted_at').in('review_status', ['Pendiente', 'Mal Revisada']);
     const campos = await window.camposConApoyo('id, evaluation_id, employee_id, submitted_at, review_status, grades_json');
     const [nombradas, delEquipo, respuestas] = await Promise.all([
         queRevisa.length ? todasLasPaginas(() => sinRevisar().in('evaluation_id', queRevisa.map(ev => ev.id)).neq('employee_id', id)) : [],
@@ -767,14 +767,18 @@ const trabajoConSuGente = async (emp, encuestas) => {
     juntar(nombradas);
     juntar(delEquipo);
     const porEncuesta = {};
-    esperan.forEach(ev => { porEncuesta[ev] = (porEncuesta[ev] || 0) + 1; });
+    esperan.forEach(({ ev, enPlazo }) => {
+        const x = porEncuesta[ev] = porEncuesta[ev] || { n: 0, enPlazo: 0 };
+        x.n++;
+        if (enPlazo) x.enPlazo++;
+    });
 
     const sinContestar = [];
     const porEvaluar = [];
     equipo.forEach(sub => {
         const suyas = respuestas.filter(r => String(r.employee_id) === String(sub.id));
         const tieneEquipo = window.tieneEquipoDirecto(sub.id);
-        let cuantas = 0, repetir = 0;
+        let cuantas = 0, repetir = 0, enPlazo = 0;
         encuestas.forEach(ev => {
             // En modo jefe la encuesta es de éste sobre su gente.
             const jefe = ev.mode === 'boss';
@@ -782,9 +786,10 @@ const trabajoConSuGente = async (emp, encuestas) => {
             const v = window.esEvaluacionPendiente(suyas, ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, jefe, null, String(sub.id));
             if (!v.mostrar) return;
             if (jefe) porEvaluar.push({ encuesta: ev.title, persona: sub.name });
+            else if (sigueEnPlazo(ev, sub, v)) enPlazo++;
             else { cuantas++; if (claseDeDeuda(v) !== 'sin_contestar') repetir++; }
         });
-        if (cuantas) sinContestar.push({ persona: sub.name, encuestas: cuantas, por_repetir: repetir });
+        if (cuantas || enPlazo) sinContestar.push({ persona: sub.name, encuestas: cuantas, por_repetir: repetir, en_plazo: enPlazo });
     });
 
     const cursos = !window.CURSOS_PREVIOS ? [] : encuestas.filter(ev => ev.mode !== 'boss').map(ev => ({
@@ -798,7 +803,7 @@ const trabajoConSuGente = async (emp, encuestas) => {
     return {
         personas_a_cargo: equipo.length,
         revisa: queRevisa.length,
-        por_calificar: Object.entries(porEncuesta).map(([ev, n]) => ({ encuesta: porId.get(ev).title, respuestas: n })).sort((a, b) => b.respuestas - a.respuestas),
+        por_calificar: Object.entries(porEncuesta).map(([ev, x]) => ({ encuesta: porId.get(ev).title, respuestas: x.n, en_plazo: x.enPlazo })).sort((a, b) => b.respuestas - a.respuestas),
         sin_contestar: sinContestar.sort((a, b) => b.encuestas - a.encuestas),
         por_evaluar: porEvaluar,
         cursos_por_programar: cursos
@@ -829,6 +834,22 @@ const resultadosPorMejorar = async (filas, respuestas) => {
     });
 };
 
+// **Atrasado no es lo mismo que pendiente.** Sigue en plazo lo que todavía se
+// puede contestar dentro de su periodo —la semanal, un lunes—, lo que hay que
+// repetir y su plazo no ha vencido, y la respuesta que lleva menos de
+// `DIAS_PARA_CALIFICAR` esperando. Una de «única vez» no tiene plazo: se debe
+// desde que le tocó. Anulada o mal revisada también, que ya se había entregado.
+const sigueEnPlazo = (ev, emp, v) => {
+    if (['por_vencer', 'falta_periodo'].includes(v.tipoAviso)) return true;
+    if (v.tipoAviso === 'reintento') return !v.vencida;
+    if (!['nunca', 'relanzada'].includes(v.tipoAviso) || !ev.frequency || ev.frequency === 'once') return false;
+    if (v.tipoAviso === 'relanzada') return true;
+    // Nunca contestada: en plazo si le empezó a tocar en el periodo que corre.
+    const p = window.periodoVigente(ev.frequency, new Date()), desde = desdeCuandoDebe(ev, emp, v);
+    return !!(p && desde && desde >= p.inicio);
+};
+const calificarEnPlazo = (enviada) => Date.now() - new Date(enviada) <= (window.DIAS_PARA_CALIFICAR || 7) * 86400000;
+
 // Lo mismo en dos o tres palabras, que es lo que cabe en el mensaje.
 const motivoCorto = (v) => {
     const racha = v.periodosOmitidos > 0 && window.textoOmisiones ? window.textoOmisiones(v.frecuencia, v.periodosOmitidos) : '';
@@ -847,32 +868,39 @@ const PIEZAS_DE_MENSAJE = {
     limpio: (t) => String(t || '').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim(),
     mal: (titulo, lineas = [], tope = 5, resto = 'más') => `❌ *${titulo}*` + lineas.slice(0, tope).map(l => '\n• ' + l).join('')
         + (lineas.length > tope ? `\n• y ${lineas.length - tope} ${resto}` : ''),
-    bien: (titulo) => `✅ *${titulo}*`
+    bien: (titulo) => `✅ *${titulo}*`,
+    enPlazo: (titulo, lineas = []) => `🕒 *${titulo}*` + lineas.slice(0, 5).map(l => '\n• ' + l).join('') + (lineas.length > 5 ? `\n• y ${lineas.length - 5} más` : '')
 };
 
 // El mensaje, en el formato de WhatsApp (negritas con un solo asterisco). Se
 // lee de un vistazo: sin saludo ni despedida, cada título empieza por ❌ si ahí
-// hay algo que resolver o ✅ si está al día, y sólo lo que falla lleva detalle.
+// hay algo atrasado, 🕒 si falta pero sigue en plazo o ✅ si está al día, y sólo lo que falla lleva detalle.
 // Las preguntas bajas, las opcionales y lo que está en espera no van: están en
 // el resultado de la herramienta por si el administrador las pide.
 window.mensajeParaPersona = (r) => {
-    const { limpio, mal, bien } = PIEZAS_DE_MENSAJE;
+    const { limpio, mal, bien, enPlazo } = PIEZAS_DE_MENSAJE;
     const p = r.pendientes;
     const g = r.con_su_gente;
-    const porCalificar = g.por_calificar.reduce((t, x) => t + x.respuestas, 0);
-    const delEquipo = g.sin_contestar.reduce((t, x) => t + x.encuestas, 0);
+    const suma = (l, campo) => l.reduce((t, x) => t + x[campo], 0);
+    const calificarA = g.por_calificar.map(x => ({ ...x, respuestas: x.respuestas - x.en_plazo })).filter(x => x.respuestas);
+    const porCalificar = suma(calificarA, 'respuestas'), calificarEnTiempo = suma(g.por_calificar, 'en_plazo');
+    const equipoA = g.sin_contestar.filter(x => x.encuestas);
+    const delEquipo = suma(equipoA, 'encuestas'), equipoEnTiempo = suma(g.sin_contestar, 'en_plazo');
+    const atrasadas = p.encuestas.filter(x => !x.en_plazo), aTiempo = p.encuestas.filter(x => x.en_plazo);
 
     const partes = [`*${limpio(nombreDePila(r.persona.nombre))}* · ${diaDeMensaje(new Date())}`];
-    partes.push(p.encuestas.length
-        ? mal(`Encuestas ${p.encuestas.every(x => x.repetir) ? 'por repetir' : p.encuestas.some(x => x.repetir) ? 'pendientes' : 'por contestar'}: ${p.encuestas.length}`, p.encuestas.map(x => `${limpio(x.encuesta)}: ${x.motivo_corto}`), 8, 'más')
-        : bien('Encuestas al día'));
+    if (atrasadas.length) partes.push(mal(`Encuestas ${atrasadas.every(x => x.repetir) ? 'por repetir' : atrasadas.some(x => x.repetir) ? 'atrasadas' : 'sin contestar'}: ${atrasadas.length}`, atrasadas.map(x => `${limpio(x.encuesta)}: ${x.motivo_corto}`), 8, 'más'));
+    if (aTiempo.length) partes.push(enPlazo(`Encuestas en plazo: ${aTiempo.length}`, aTiempo.map(x => `${limpio(x.encuesta)}: ${x.motivo_corto}`)));
+    if (!p.encuestas.length) partes.push(bien('Encuestas al día'));
     if (p.decir_si_le_aplica.length) partes.push(mal('Falta decir si te aplican', p.decir_si_le_aplica.map(limpio)));
     if (p.apoyos.length) partes.push(mal('Por cubrir (vacaciones)', p.apoyos.map(x => `${limpio(x.encuesta)}, de ${limpio(x.persona)}`)));
     if (p.elegir_jefe) partes.push(mal('Falta elegir a tu jefe inmediato'));
-    if (porCalificar) partes.push(mal(`Respuestas por calificar: ${porCalificar}`, g.por_calificar.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
-    else if (g.personas_a_cargo || g.revisa) partes.push(bien('Calificaciones al día'));
-    if (delEquipo) partes.push(mal(`Encuestas pendientes de tu equipo: ${delEquipo}`, g.sin_contestar.map(x => `${limpio(x.persona)}: ${x.encuestas}${x.por_repetir ? (x.por_repetir === x.encuestas ? ' por repetir' : ` (${x.por_repetir} por repetir)`) : ''}`), 10, 'personas más'));
-    else if (g.personas_a_cargo) partes.push(bien('Tu equipo al día'));
+    if (porCalificar) partes.push(mal(`Respuestas por calificar: ${porCalificar}`, calificarA.map(x => `${limpio(x.encuesta)}: ${x.respuestas}`)));
+    if (calificarEnTiempo) partes.push(enPlazo(`Por calificar, en plazo: ${calificarEnTiempo}`));
+    if (!porCalificar && !calificarEnTiempo && (g.personas_a_cargo || g.revisa)) partes.push(bien('Calificaciones al día'));
+    if (delEquipo) partes.push(mal(`Encuestas atrasadas de tu equipo: ${delEquipo}`, equipoA.map(x => `${limpio(x.persona)}: ${x.encuestas}${x.por_repetir ? (x.por_repetir === x.encuestas ? ' por repetir' : ` (${x.por_repetir} por repetir)`) : ''}`), 10, 'personas más'));
+    if (equipoEnTiempo) partes.push(enPlazo(`De tu equipo, en plazo: ${equipoEnTiempo}`));
+    if (!delEquipo && !equipoEnTiempo && g.personas_a_cargo) partes.push(bien('Tu equipo al día'));
     if (g.por_evaluar.length) partes.push(mal(`Te falta evaluar: ${g.por_evaluar.length}`, g.por_evaluar.map(x => limpio(x.persona))));
     if (g.cursos_por_programar.length) partes.push(mal('Cursos por programar', g.cursos_por_programar.map(x => `${limpio(x.curso)}: ${plural(x.personas, 'persona', 'personas')}`)));
     if (r.por_mejorar.length) partes.push(mal(`Resultados abajo de ${window.UMBRAL_CERTIFICACION}%: ${r.por_mejorar.length}`, r.por_mejorar.map(x => `${limpio(x.encuesta)}: ${x.puntaje}%`)));
@@ -955,12 +983,15 @@ const nombreCortoDeMando = (t) => {
 const fichaDeMando = (x, fuerte) => {
     const puesto = puestoEnMayusculas(x);
     const marca = puesto === 'STAFF' ? 'staff' : (/^SR\.? MANAGER$/.test(puesto) ? 'Sr Manager' : null);
+    // ❌ sólo si algo ya se atrasó; 🕒 si falta pero sigue en plazo. Lo que debe
+    // la gente de un mando de abajo se dice allí y no aquí.
+    const icono = x.atrasados ? '❌' : x.en_plazo ? '🕒' : '✅';
+    const suyo = [x.falta, x.falta_en_plazo && (x.falta ? `🕒 ${x.falta_en_plazo.n} en plazo` : `${x.atrasados ? '🕒 ' : ''}${x.falta_en_plazo.texto} en plazo`)].filter(Boolean);
+    const enSuGrupo = x.pendientes && (!suyo.length || (x.atrasados && !x.falta));
     return [
         fuerte ? `*${nombreCortoDeMando(x.nombre)}*` : nombreCortoDeMando(x.nombre),
-        `${x.pendientes ? '❌' : '✅'} ` + [x.resultado === null ? (x.pendientes && !x.falta ? 'Pendientes en su grupo' : null)
-            // Lo que debe la gente de un mando de abajo se dice allí y no aquí.
-            : x.resultado + '%' + (x.pendientes && !x.falta ? ' en su grupo' : ''),
-            x.falta || (x.pendientes ? null : 'al día'), marca].filter(Boolean).join(' · ')
+        `${icono} ` + [x.resultado === null ? (enSuGrupo ? 'Pendientes en su grupo' : null) : x.resultado + '%' + (enSuGrupo ? ' en su grupo' : ''),
+            ...suyo, x.pendientes ? null : 'al día', marca].filter(Boolean).join(' · ')
     ];
 };
 const bloqueDeMando = (g) => {
@@ -970,34 +1001,36 @@ const bloqueDeMando = (g) => {
 // El título, el resultado y los pendientes sumados: igual en un departamento y
 // en la planta.
 const cabezaDeMensaje = (titulo, r) => {
-    const { limpio, mal, bien } = PIEZAS_DE_MENSAJE;
+    const { limpio, mal, bien, enPlazo } = PIEZAS_DE_MENSAJE;
     const cabeza = [];
     if (r.resultado !== null) cabeza.push((r.resultado < window.UMBRAL_CERTIFICACION ? mal : bien)(`Resultado: ${r.resultado}%`));
     // Por su nombre y de más a menos: cuatro renglones como mucho.
-    const cosas = r.pendientes_por_tipo;
+    const cosas = r.atrasados_por_tipo;
     const dichas = cosas.length > 4 ? cosas.slice(0, 3) : cosas;
     const resto = cosas.slice(dichas.length).reduce((t, x) => t + x.n, 0);
-    cabeza.push(r.pendientes ? mal(`Pendientes: ${r.pendientes}`, [
+    cabeza.push(r.atrasados ? mal(`Atrasados: ${r.atrasados}`, [
         ...dichas.map(x => `${x.n} ${x.que}`),
         resto && `${resto} de otros temas`
-    ].filter(Boolean)) : bien('Sin pendientes'));
+    ].filter(Boolean)) : bien('Sin atrasos'));
+    if (r.en_plazo) cabeza.push(enPlazo(`En plazo: ${dichoDeCosas(r.en_plazo_por_tipo)}`));
     if (r.sin_jefe) cabeza.push(mal(`Sin jefe inmediato: ${plural(r.sin_jefe, 'persona', 'personas')}`, (r.sin_jefe_quienes || []).map(limpio), Infinity));
     return [`*${limpio(titulo)}* · ${diaDeMensaje(new Date())}`, cabeza.join('\n')];
 };
 
 // Corto: la cifra, lo que se debe y un renglón por mando. El detalle por
 // encuesta y por clasificación se queda en el resultado de la herramienta.
+const LEYENDA_DE_MANDOS = '❌ atrasado · 🕒 en plazo · ✅ al día\nEl % es de todo su grupo; lo que falta va con el mando más cercano';
 window.mensajeParaDepartamento = (r) => {
     const partes = cabezaDeMensaje(r.departamento, r);
     const bloques = r.supervisores_generales.map(bloqueDeMando);
     if (r.otros_supervisores.length) bloques.push([...(bloques.length ? ['*Sin supervisor general*'] : []), ...r.otros_supervisores.flatMap(x => fichaDeMando(x))].join('\n'));
-    if (bloques.length) partes.push('*SUPERVISORES Y STAFF*\nEl % es de todo su grupo; lo que falta va con el mando más cercano', ...bloques);
+    if (bloques.length) partes.push(`*SUPERVISORES Y STAFF*\n${LEYENDA_DE_MANDOS}`, ...bloques);
     return partes.join('\n\n');
 };
 
 window.mensajeParaPlanta = (r) => {
     const partes = cabezaDeMensaje('Resumen general', r);
-    partes.push('*JEFES Y SUPERVISORES GENERALES*\nEl % es de todo su grupo; lo que falta va con el mando más cercano', ...r.jefes.map(bloqueDeMando));
+    partes.push(`*JEFES Y SUPERVISORES GENERALES*\n${LEYENDA_DE_MANDOS}`, ...r.jefes.map(bloqueDeMando));
     if (r.sin_jefe_inmediato.length) partes.push(['*Sin jefe inmediato*', ...r.sin_jefe_inmediato.flatMap(x => bloqueDeMando(x).replace(/\*/g, '').split('\n'))].join('\n'));
     return partes.join('\n\n');
 };
@@ -1006,6 +1039,7 @@ window.mensajeParaPlanta = (r) => {
 // suya, con las reglas del panel. `deTodos` cuenta además lo que contestó quien
 // ya no está en el padrón, como la tarjeta de la empresa: sin eso la cifra de la
 // planta no sería la que se lee ahí.
+const deMasAMenosAtraso = (a, b) => b.atrasados - a.atrasados || deMasAMenosPendientes(a, b);
 const deMasAMenosPendientes = (a, b) => b.pendientes - a.pendientes || (a.resultado ?? 999) - (b.resultado ?? 999);
 // Desde cuándo debe alguien una encuesta: el día en que le empezó a tocar el
 // periodo más viejo que dejó sin contestar. Una que ya contestó y no valió, o
@@ -1080,13 +1114,11 @@ const nombreDeLoQueFalta = (clasificacion, n) => {
 };
 // «falta 1 observación», «faltan 3 observaciones y 1 auditoría por repetir».
 // Con más de dos cosas distintas, la que más pesa y cuántas más hay.
-const textoDeLoQueFalta = (l) => {
-    if (!l.length) return '';
-    const resto = l.slice(1).reduce((t, x) => t + x.n, 0);
-    const dicho = l.length < 3 ? l.map(x => `${x.n} ${x.que}`).join(' y ')
-        : `${l[0].n} ${l[0].que} y otros ${resto} pendientes`;
-    return `${l[0].n === 1 ? 'falta' : 'faltan'} ${dicho}`;
+const dichoDeCosas = (l) => {
+    if (l.length < 3) return l.map(x => `${x.n} ${x.que}`).join(' y ');
+    return `${l[0].n} ${l[0].que} y otros ${l.slice(1).reduce((t, x) => t + x.n, 0)} pendientes`;
 };
+const textoDeLoQueFalta = (l) => l.length ? `${l[0].n === 1 ? 'falta' : 'faltan'} ${dichoDeCosas(l)}` : '';
 
 // Todo lo que ha contestado esa gente de esas encuestas. De treinta en treinta
 // personas y a la vez: en serie, un departamento grande tarda varias veces más.
@@ -1121,6 +1153,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         if (!padron.length) return null;
         let faltan = 0;
         const quienes = new Map();   // quién la debe y desde cuándo
+        const plazos = new Set();    // quién la debe pero sigue en plazo
         const clases = new Map();    // y si le falta contestarla o repetirla, y por qué
         padron.forEach(x => {
             const id = String(x.id);
@@ -1131,6 +1164,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             quienes.set(id, desdeCuandoDebe(ev, x, v));
             const clase = claseDeDeuda(v);
             clases.set(id, clase);
+            if (sigueEnPlazo(ev, x, v)) plazos.add(id);
             if (clase !== 'sin_contestar') {
                 const suya = window.respuestasPropias(suyas[id] || []).filter(r => String(r.evaluation_id) === String(ev.id))
                     .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
@@ -1141,7 +1175,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const enPadron = new Set(padron.map(x => String(x.id)));
         const delPadron = (deEncuesta[ev.id] || []).filter(x => enPadron.has(String(x.employee_id)));
         const resumen = window.resumenDeEncuestaAdmin(ev, deTodos ? (deEncuesta[ev.id] || []) : delPadron, ahora, padron);
-        return { ev, resumen, faltan, quienes, clases, padron, delPadron };
+        return { ev, resumen, faltan, quienes, clases, plazos, padron, delPadron };
     }).filter(Boolean);
 
     const grupos = {};
@@ -1165,6 +1199,7 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         const padron = f.padron.filter(y => rama.has(String(y.id)));
         return padron.length ? { ev: f.ev, resumen: window.resumenDeEncuestaAdmin(f.ev, f.delPadron.filter(y => rama.has(String(y.employee_id))), ahora, padron) } : null;
     }).filter(Boolean);
+    const calificarATiempo = new Set(esperan.filter(x => calificarEnPlazo(x.submitted_at)).map(x => x.id));
     const estadoDe = (rama) => {
         const suyasFilas = filasDe(rama);
         let contestar = 0, repetir = 0;
@@ -1174,16 +1209,19 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             repetir += personas.get(id).por_repetir;
             (deQuien[id] || []).forEach(z => calificar.add(z));
         });
-        return { personas: rama.size, resultado: window.promedioDeClasificaciones(suyasFilas),
-                 pendientes: contestar + repetir + calificar.size, sin_contestar: contestar, por_repetir: repetir, por_calificar: calificar.size };
+        const pendientes = contestar + repetir + calificar.size;
+        const enPlazo = filas.reduce((t, f) => t + [...f.plazos].filter(id => rama.has(id)).length, 0) + [...calificar].filter(z => calificarATiempo.has(z)).length;
+        return { personas: rama.size, atrasados: pendientes - enPlazo, en_plazo: enPlazo, resultado: window.promedioDeClasificaciones(suyasFilas),
+                 pendientes, sin_contestar: contestar, por_repetir: repetir, por_calificar: calificar.size };
     };
     const clasesDe = (rama) => filas.flatMap(f => [...rama].map(id => f.clases.get(id))).filter(Boolean);
-    // Lo que le falta a una rama, por su nombre y de más a menos. Suma lo mismo
-    // que `pendientes`.
-    const cosasDe = (rama, n = estadoDe(rama).por_calificar) => {
+    // Lo atrasado de una rama —o lo que sigue en plazo—, por su nombre y de más a
+    // menos. Las dos listas suman lo mismo que `pendientes`.
+    const cosasDe = (rama, enPlazo, calificar = new Set([...rama].flatMap(id => [...(deQuien[id] || [])]))) => {
+        const n = [...calificar].filter(z => calificarATiempo.has(z) === enPlazo).length;
         const cosas = {};
         filas.forEach(f => f.clases.forEach((clase, id) => {
-            if (!rama.has(id)) return;
+            if (!rama.has(id) || f.plazos.has(id) !== enPlazo) return;
             const repite = clase !== 'sin_contestar';
             const c = window.normalizarClasificacion(f.ev.category) + (repite ? '|r' : '');
             (cosas[c] = cosas[c] || { n: 0, clasificacion: f.ev.category, repite }).n++;
@@ -1199,7 +1237,9 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     const faltaDe = (n, rama) => {
         const suya = new Set(rama(n.jefe));
         (n.debajo || n.a_cargo).forEach(x => rama(x.jefe).forEach(id => suya.delete(id)));
-        return textoDeLoQueFalta(cosasDe(suya));
+        const aTiempo = cosasDe(suya, true);
+        return { falta: textoDeLoQueFalta(cosasDe(suya, false)),
+                 falta_en_plazo: aTiempo.length ? { n: aTiempo.reduce((t, x) => t + x.n, 0), texto: dichoDeCosas(aTiempo) } : null };
     };
     const debeDe = (id) => personas.get(id).sin_contestar + personas.get(id).por_repetir;
     const fechaDeRespuesta = new Map(esperan.map(x => [x.id, new Date(x.submitted_at)]));
@@ -1256,8 +1296,8 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         return `${quien} tiene ${mayor} ${mayor === 1 ? 'respuesta sin calificar' : 'respuestas sin calificar'}${textoDesde(desde.calificar)}`;
     };
     const estadoConSuGente = (n, rama) => ({ id: String(n.jefe.id), nombre: n.jefe.name, puesto: n.jefe.puesto, ...estadoDe(rama(n.jefe)),
-                                             falta: faltaDe(n, rama), razon: razonDeMando(n, rama),
-                                             a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosPendientes) });
+                                             ...faltaDe(n, rama), razon: razonDeMando(n, rama),
+                                             a_cargo: n.a_cargo.map(x => estadoConSuGente(x, rama)).sort(deMasAMenosAtraso) });
 
     const sinJefe = gente.filter(x => window.necesitaElegirJefe(x)).map(x => x.name).sort((a, b) => a.localeCompare(b, 'es'));
     const datos = {
@@ -1283,7 +1323,11 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
         personas_con_mas_pendientes: [...personas.values()].filter(x => x.sin_contestar + x.por_repetir).sort((a, b) => (b.sin_contestar + b.por_repetir) - (a.sin_contestar + a.por_repetir)).slice(0, 40)
     };
     datos.pendientes = datos.encuestas_sin_contestar + datos.encuestas_por_repetir + datos.por_calificar.total;
-    datos.pendientes_por_tipo = cosasDe(new Set(personas.keys()), esperan.length);
+    const todos = new Set(personas.keys()), porCalificar = new Set(esperan.map(x => x.id));
+    datos.atrasados_por_tipo = cosasDe(todos, false, porCalificar);
+    datos.en_plazo_por_tipo = cosasDe(todos, true, porCalificar);
+    datos.en_plazo = datos.en_plazo_por_tipo.reduce((t, x) => t + x.n, 0);
+    datos.atrasados = datos.pendientes - datos.en_plazo;
     // En qué se le va a una rama: las encuestas que más gente suya debe y las
     // clasificaciones por debajo de la meta, de la peor a la mejor.
     const atrasoDe = (rama) => {
@@ -1491,7 +1535,8 @@ window.EJECUTAR_HERRAMIENTA = {
 
         const pendientes = filas.filter(f => f.vencimiento.mostrar)
             .sort((a, b) => (b.vencimiento.vencida - a.vencimiento.vencida) || (b.vencimiento.periodosOmitidos - a.vencimiento.periodosOmitidos));
-        const renglon = (f) => ({ encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento), repetir: claseDeDeuda(f.vencimiento) !== 'sin_contestar', motivo_corto: motivoCorto(f.vencimiento) });
+        const enPlazo = (f) => sigueEnPlazo(f.ev, emp, f.vencimiento);
+        const renglon = (f) => ({ en_plazo: enPlazo(f), encuesta: f.ev.title, clasificacion: f.ev.category || 'General', frecuencia: window.textoDeFrecuencia(f.ev.frequency), motivo: motivoDePendiente(f.vencimiento), repetir: claseDeDeuda(f.vencimiento) !== 'sin_contestar', motivo_corto: enPlazo(f) && f.vencimiento.tipoAviso === 'nunca' ? 'por contestar' : motivoCorto(f.vencimiento) });
 
         const ahora = new Date();
         let apoyos = window.apoyosPendientes && window.VACACIONES ? window.apoyosPendientes(id, encuestas, [], ahora) : [];
@@ -1545,8 +1590,8 @@ window.EJECUTAR_HERRAMIENTA = {
             departamento: depto,
             responsable: responsable ? responsable.name : null,
             ...g.datos,
-            supervisores_generales: mandos.generales.map(conSuGente).sort(deMasAMenosPendientes),
-            otros_supervisores: mandos.sueltos.map(conSuGente).sort(deMasAMenosPendientes)
+            supervisores_generales: mandos.generales.map(conSuGente).sort(deMasAMenosAtraso),
+            otros_supervisores: mandos.sueltos.map(conSuGente).sort(deMasAMenosAtraso)
         };
         return { mensaje_para_enviar: window.mensajeParaDepartamento(resumen), ...resumen };
     },
@@ -1572,8 +1617,8 @@ window.EJECUTAR_HERRAMIENTA = {
 
         const resumen = {
             ...g.datos,
-            jefes: jefes.map(conSuGente).sort((a, b) => esSr(b) - esSr(a) || deMasAMenosPendientes(a, b)),
-            sin_jefe_inmediato: raices.filter(n => !esManager(n)).map(conSuGente).sort(deMasAMenosPendientes),
+            jefes: jefes.map(conSuGente).sort((a, b) => esSr(b) - esSr(a) || deMasAMenosAtraso(a, b)),
+            sin_jefe_inmediato: raices.filter(n => !esManager(n)).map(conSuGente).sort(deMasAMenosAtraso),
             departamentos: deptos.map(d => ({ departamento: d, ...g.estadoDe(new Set(gente.filter(x => x.dept === d).map(x => String(x.id)))) })).sort(deMasAMenosPendientes)
         };
         return { mensaje_para_enviar: window.mensajeParaPlanta(resumen), ...resumen };
