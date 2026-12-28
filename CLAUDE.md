@@ -1729,8 +1729,9 @@ Las reglas para usarlo:
   suben con `subirFotosComoMaterial`, la misma de la migración; si fallan se quita
   la encuesta. **Los datos personales o confidenciales se tapan antes**
   (`ocultar`, recuadros en **píxeles absolutos** de la imagen, que por eso viaja
-  con su medida: el modelo falla con coordenadas de 0 a 1000). Lo tapado se pinta
-  dentro de la imagen (`taparImagen`), la tarjeta enseña exactamente lo que sube y
+  con su medida: el modelo falla con coordenadas de 0 a 1000). Lo tapado se difumina
+  dentro de la imagen (`taparImagen`) dejando sólo el color medio de unos pocos
+  bloques con ruido —un desenfoque corriente deja adivinar un número—, la tarjeta enseña exactamente lo que sube y
   quien confirma lo corrige con «Corregir lo tapado» (`editarPartesTapadas`): el
   modelo se equivoca de sitio y se deja cosas, así que **eso no se quita**. Un
   rótulo como «Nissan Internal» no se tapa: se avisa. La imagen sin tapar sí llega

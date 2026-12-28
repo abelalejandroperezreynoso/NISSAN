@@ -1,8 +1,10 @@
 // 24-tapar-imagen.js — Tapar partes de una imagen antes de guardarla.
 //
 // Lo que se tapa se pinta **dentro** de la imagen: lo que sale de aquí es otra
-// imagen con rectángulos negros, no la original con algo encima, así que lo
-// tapado no se puede recuperar de lo que se sube.
+// imagen con esas partes difuminadas, no la original con algo encima.
+//
+// Y no es un desenfoque corriente, del que un número corto se puede adivinar: de
+// cada parte sólo queda el color medio de unos pocos bloques, con algo de ruido.
 //
 // El asistente propone los recuadros (`ocultar`, en `crear_encuesta_copiando`) y
 // quien confirma los revisa: un modelo se equivoca de sitio o se deja algo, y lo
@@ -17,7 +19,42 @@ window.cargarImagenParaTapar = (url) => new Promise((resolve, reject) => {
     img.src = url;
 });
 
-// La imagen con sus cajas pintadas, como data URL. Sin cajas, la original.
+// Difumina una caja: el promedio de cada bloque —de un renglón queda una sola
+// fila, de una cara una rejilla de seis— estirado con suavizado. Los bloques se
+// guardan en la caja, que si no el ruido parpadearía al redibujar.
+const difuminarCaja = (c, img, k) => {
+    const w = k.x1 - k.x0, h = k.y1 - k.y0;
+    if (!k.bloques) {
+        const zona = document.createElement('canvas');
+        zona.width = w; zona.height = h;
+        const z = zona.getContext('2d');
+        z.fillStyle = '#ffffff';
+        z.fillRect(0, 0, w, h);
+        z.drawImage(img, k.x0, k.y0, w, h, 0, 0, w, h);
+        const px = z.getImageData(0, 0, w, h).data;
+        const lado = Math.max(0.018 * Math.max(img.naturalWidth, img.naturalHeight), Math.min(w, h) / 6);
+        const cols = Math.max(1, Math.floor(w / lado)), filas = Math.max(1, Math.floor(h / lado));
+        const suma = new Float64Array(cols * filas * 4);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const b = (Math.floor(y * filas / h) * cols + Math.floor(x * cols / w)) * 4, i = (y * w + x) * 4;
+            suma[b] += px[i]; suma[b + 1] += px[i + 1]; suma[b + 2] += px[i + 2]; suma[b + 3]++;
+        }
+        k.bloques = document.createElement('canvas');
+        k.bloques.width = cols; k.bloques.height = filas;
+        const cb = k.bloques.getContext('2d'), datos = cb.createImageData(cols, filas);
+        for (let b = 0; b < suma.length; b += 4) {
+            const ruido = (Math.random() - 0.5) * 30;
+            for (let j = 0; j < 3; j++) datos.data[b + j] = suma[b + j] / suma[b + 3] + ruido;
+            datos.data[b + 3] = 255;
+        }
+        cb.putImageData(datos, 0, 0);
+    }
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(k.bloques, k.x0, k.y0, w, h);
+};
+
+// La imagen con sus cajas difuminadas, como data URL. Sin cajas, la original.
 window.taparImagen = async (original, cajas) => {
     if (!cajas.length) return original;
     const img = await window.cargarImagenParaTapar(original);
@@ -28,8 +65,7 @@ window.taparImagen = async (original, cajas) => {
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, lienzo.width, lienzo.height);
     c.drawImage(img, 0, 0);
-    c.fillStyle = '#111111';
-    cajas.forEach(k => c.fillRect(k.x0, k.y0, k.x1 - k.x0, k.y1 - k.y0));
+    cajas.forEach(k => difuminarCaja(c, img, k));
     return lienzo.toDataURL('image/jpeg', 0.92);
 };
 
@@ -80,9 +116,11 @@ window.editarPartesTapadas = async (original, cajasDeAntes) => {
         c.fillStyle = '#ffffff';
         c.fillRect(0, 0, W, H);
         c.drawImage(img, 0, 0);
-        c.fillStyle = '#111111';
-        cajas.forEach(k => c.fillRect(k.x0, k.y0, k.x1 - k.x0, k.y1 - k.y0));
-        if (nueva) { c.fillStyle = 'rgba(17,17,17,0.65)'; c.fillRect(nueva.x0, nueva.y0, nueva.x1 - nueva.x0, nueva.y1 - nueva.y0); }
+        // Con su contorno, que sólo sale aquí: sobre blanco lo difuminado no se ve.
+        c.strokeStyle = '#007aff';
+        c.lineWidth = Math.max(2, W / 400);
+        cajas.forEach(k => { difuminarCaja(c, img, k); c.strokeRect(k.x0, k.y0, k.x1 - k.x0, k.y1 - k.y0); });
+        if (nueva) { c.fillStyle = 'rgba(0,122,255,0.35)'; c.fillRect(nueva.x0, nueva.y0, nueva.x1 - nueva.x0, nueva.y1 - nueva.y0); }
     };
     // La imagen no se sale de su marco: ampliada sólo se mueve lo que le sobra.
     const colocar = () => {
