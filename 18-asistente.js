@@ -174,7 +174,7 @@ Cómo funciona la aplicación:
 - De la tabla incidents sólo quedan las capacitaciones viejas (tipo = «Capacitación»), que en la aplicación son los «Cursos»: title es el nombre, date la fecha, y sus fotos están en incident_gallery; no se firman. Los incidentes, las difusiones y las juntas ya no están ahí: son encuestas, en su propia clasificación. Si te preguntan por uno, búscalo en evaluations por su título.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). No puedes abrir enlaces ni subir un PDF o una presentación: ésos los sube el administrador desde la hoja de la encuesta.
-- El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Si la imagen es el reporte o la presentación de lo que se da de alta, ponla como material con imagenes_material de crear_encuesta_copiando: es lo que la gente tiene que leer antes de firmar. Fuera de eso no se guarda en ningún lado; para agregarla a una encuesta que ya existe, se sube desde su hoja.
+- El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Si la imagen es el reporte o la presentación de lo que se da de alta, ponla como material con imagenes_material de crear_encuesta_copiando: es lo que la gente tiene que leer antes de firmar. Lo que lleve datos personales o confidenciales tápalo con ocultar, y tampoco lo escribas en el título ni en la descripción; en tu respuesta di qué se tapó, y si la imagen lleva un rótulo como «Nissan Internal» o «Confidencial» avisa de que es un documento interno, que tapar partes no cambia eso. Fuera de eso no se guarda en ningún lado; para agregarla a una encuesta que ya existe, se sube desde su hoja.
 - Para pasar un curso viejo a encuesta usa migrar_incidente_a_encuesta: sus fotos pasan al material y el curso deja de salir en «Cursos». «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Consulta clasificaciones_de_encuestas y propón una que sea de capacitación, nunca la de incidentes; pregunta sólo si no hay ninguna clara. Al migrar, la encuesta nueva se le pide a quien le toque según la encuesta que se copia: dilo antes, que la tarjeta trae a cuántas personas. «El 1» o «el tercero» es el de tu última lista. Para migrar varios, uno por llamada pero con todas juntas en el mismo turno (hasta 15), y sigue con la siguiente tanda sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
 - Borrar un curso de incidents con borrar_registros lo elimina por completo, con sus fotos y sus archivos en Storage, que es lo que libera espacio.
@@ -396,6 +396,19 @@ window.HERRAMIENTAS_ASISTENTE = [
                 fecha: { type: 'string', description: 'Opcional: la fecha del evento en YYYY-MM-DD, que va entre paréntesis en el título. Por defecto, hoy.' },
                 descripcion: { type: 'string', description: 'Opcional: lo que se lee arriba al contestarla. Si el reporte va como material, una o dos frases (grado, lugar y qué pasó): lo demás ya se lee en la imagen. Sin ella se copia la del modelo, salvo que sea de «única vez», que habla de otro evento.' },
                 imagenes_material: { type: 'array', items: { type: 'integer' }, description: 'Qué imágenes, de las del último mensaje que las trae, quedan como material de la encuesta: 1 es la primera. El reporte, la presentación o las fotos del evento van siempre, en su orden de lectura. Una captura de una conversación o de esta aplicación, no. Lista vacía si no hay ninguna.' },
+                ocultar: {
+                    type: 'array', description: 'Lo que hay que tapar en esas imágenes antes de guardarlas: un recuadro por cada dato, ceñido a él. Revisa cada imagen entera buscando nombres de personas, números de empleado, rostros que se reconozcan, gafetes, firmas, teléfonos, correos y placas; y costos, contraseñas o piezas de un modelo sin lanzar. No tapes lo que explica qué pasó, ni la función, el lugar o la fecha, ni un rótulo de confidencialidad (de ése avisa en tu respuesta). Lista vacía si no hay nada.',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            imagen: { type: 'integer', description: 'El número de la imagen.' },
+                            que: { type: 'string', description: 'Qué es, sin repetir el dato: «nombre del técnico», «rostro», «número de empleado».' },
+                            x0: { type: 'integer', description: 'Borde izquierdo, en píxeles absolutos de la imagen.' }, y0: { type: 'integer', description: 'Borde de arriba, en píxeles.' },
+                            x1: { type: 'integer', description: 'Borde derecho, en píxeles.' }, y1: { type: 'integer', description: 'Borde de abajo, en píxeles.' }
+                        },
+                        required: ['imagen', 'que', 'x0', 'y0', 'x1', 'y1'], additionalProperties: false
+                    }
+                },
                 enlaces: {
                     type: 'array', description: 'Opcional: enlaces a documentos que se leen antes de contestar.',
                     items: { type: 'object', properties: { titulo: { type: 'string' }, url: { type: 'string' } }, required: ['url'], additionalProperties: false }
@@ -403,7 +416,7 @@ window.HERRAMIENTAS_ASISTENTE = [
                 encuesta_modelo_id: { type: 'integer', description: 'Opcional: la encuesta que sirve de modelo. Por defecto, la más reciente de la clasificación.' },
                 motivo: { type: 'string', description: 'En una frase, qué se va a crear.' }
             },
-            required: ['clasificacion', 'titulo', 'imagenes_material', 'motivo'],
+            required: ['clasificacion', 'titulo', 'imagenes_material', 'ocultar', 'motivo'],
             additionalProperties: false
         }
     },
@@ -2029,7 +2042,19 @@ window.EJECUTAR_HERRAMIENTA = {
         const elegidas = [...new Set((e.imagenes_material || []).map(Number))];
         const malas = elegidas.filter(n => !pegadas[n - 1]);
         if (malas.length) return { error: pegadas.length ? `No hay imagen ${malas.join(', ')}: el último mensaje con imágenes trae ${pegadas.length}.` : 'En la conversación no hay ninguna imagen pegada: deja imagenes_material vacío.' };
-        const material = elegidas.map(n => pegadas[n - 1]);
+        const material = elegidas.map(n => ({ ...pegadas[n - 1], n, original: pegadas[n - 1].url, cajas: [] }));
+        // Lo que se tapa se pinta en la imagen antes de enseñarla: la tarjeta
+        // enseña exactamente lo que se va a subir.
+        for (const m of material) {
+            const suyas = (e.ocultar || []).filter(k => Number(k.imagen) === m.n);
+            if (!suyas.length) continue;
+            const img = await window.cargarImagenParaTapar(m.original);
+            m.cajas = suyas.map(k => window.cajaParaTapar(k, img.naturalWidth, img.naturalHeight, 0.004)).filter(Boolean);
+            if (m.cajas.length !== suyas.length) return { error: `Hay recuadros de ocultar fuera de la imagen ${m.n}, que mide ${img.naturalWidth} × ${img.naturalHeight} píxeles.` };
+            m.url = await window.taparImagen(m.original, m.cajas);
+        }
+        const huerfanas = (e.ocultar || []).filter(k => !elegidas.includes(Number(k.imagen)));
+        if (huerfanas.length) return { error: 'En ocultar hay imágenes que no están en imagenes_material.' };
 
         const fila = {};
         Object.entries(modelo).forEach(([k, v]) => { if (!window.COLUMNAS_QUE_NO_SE_COPIAN.includes(k)) fila[k] = v; });
@@ -2062,8 +2087,8 @@ window.EJECUTAR_HERRAMIENTA = {
                 ...(e.descripcion != null ? [['Descripción', String(e.descripcion)]] : []),
                 ['Material', material.length ? (material.length === 1 ? 'La imagen que pegaste' : `Las ${material.length} imágenes que pegaste`) : 'Sin material']
             ],
-            imagenes: material.map(x => x.url),
-            nota: material.length ? '' : 'El material —fotos, PDF o presentación— se agrega después desde la hoja de la encuesta.'
+            material,
+            nota: material.length ? 'Revisa la imagen: el asistente puede dejarse algo o taparlo mal. La verá toda la gente a la que va dirigida.' : 'El material —fotos, PDF o presentación— se agrega después desde la hoja de la encuesta.'
         });
         if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló. No se creó nada.' };
 
@@ -2099,7 +2124,7 @@ window.EJECUTAR_HERRAMIENTA = {
         if (window.cargarVentanasDeAsistencia) window.cargarVentanasDeAsistencia(true);
         ctx.resultado(true, `Creada · ${qs.length} ${qs.length === 1 ? 'pregunta' : 'preguntas'}` + (material.length ? ` · ${material.length} ${material.length === 1 ? 'imagen' : 'imágenes'} de material` : ''));
         despuesDeEscribir('evaluations');
-        return { aprobado: true, creada: true, encuesta_id: ev.id, titulo, preguntas: qs.length, enlaces: enlaces.length, imagenes_de_material: material.length,
+        return { aprobado: true, creada: true, encuesta_id: ev.id, titulo, preguntas: qs.length, enlaces: enlaces.length, imagenes_de_material: material.length, partes_tapadas: material.reduce((t, m) => t + m.cajas.length, 0),
             ...(material.length ? {} : { nota: 'Quedó sin material. Se agrega desde la hoja de la encuesta; dile al administrador que la abra si quiere subirlo.' }) };
     },
 
@@ -2715,7 +2740,8 @@ window.preguntarAlAsistente = async (texto, imagenes = []) => {
     // y el texto detrás, que es como mejor las lee el modelo.
     const textoFinal = texto.trim() || (imagenes.length === 1 ? 'Lee esta imagen.' : 'Lee estas imágenes.');
     a.mensajes.push({ role: 'user', content: imagenes.length
-        ? [...imagenes.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.tipo, data: i.datos } })),
+        ? [...imagenes.flatMap((i, n) => [...(i.ancho ? [{ type: 'text', text: `Imagen ${n + 1} (${i.ancho} × ${i.alto} píxeles):` }] : []),
+            { type: 'image', source: { type: 'base64', media_type: i.tipo, data: i.datos } }]),
            { type: 'text', text: textoFinal }]
         : textoFinal });
     window.pintarMensajeUsuario(texto.trim(), imagenes.map(i => i.url));
@@ -3200,7 +3226,8 @@ window.redibujarHistorialAsistente = () => {
         const conImagenes = m.role === 'user' && Array.isArray(m.content) && m.content.some(b => b.type === 'image');
         if (m.role === 'user' && (typeof m.content === 'string' || conImagenes)) {
             if (conImagenes) {
-                window.pintarMensajeUsuario(m.content.filter(b => b.type === 'text').map(b => b.text).join('\n'),
+                // El último texto es el suyo; los de antes dicen lo que mide cada imagen.
+                window.pintarMensajeUsuario(m.content.filter(b => b.type === 'text').map(b => b.text).pop() || '',
                     m.content.filter(b => b.type === 'image').map(b => `data:${b.source.media_type};base64,${b.source.data}`));
             } else window.pintarMensajeUsuario(m.content);
             turno = window.nuevoTurnoAsistente();
@@ -3478,6 +3505,11 @@ window.adjuntarImagenesAsistente = async (archivos) => {
             ficha.tipo = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(blob.type) ? blob.type : 'image/jpeg';
             ficha.datos = await blobABase64Asistente(blob);
             ficha.url = `data:${ficha.tipo};base64,${ficha.datos}`;
+            // Haiku 5.5 admite hasta 2576 px sin reescalar, así que los píxeles que
+            // devuelve son los de esta imagen.
+            const medida = await window.cargarImagenParaTapar(ficha.url);
+            ficha.ancho = medida.naturalWidth;
+            ficha.alto = medida.naturalHeight;
             ficha.cargando = false;
         } catch (err) {
             a.adjuntos = a.adjuntos.filter(x => x !== ficha);
@@ -3697,15 +3729,34 @@ window.nuevoTurnoAsistente = (apunte) => {
                             <div class="asistente-cambio-titulo">${esc(p.titulo)}</div>
                             ${campos ? `<div class="asistente-cambio-campos">${campos}</div>` : ''}
                             ${filas ? `<ul class="asistente-cambio-lista">${filas}</ul>` : ''}
-                            ${(p.imagenes || []).length ? `<div class="asistente-cambio-imagenes">${p.imagenes.map(u => `<img src="${esc(u)}" alt="Imagen que queda como material">`).join('')}</div>` : ''}
+                            ${(p.material || []).map(() => '<div class="asistente-cambio-imagen"><img alt="Imagen que queda como material"><div class="asistente-cambio-tapado"></div><button type="button" class="asistente-cambio-tapar"></button></div>').join('')}
                             ${p.nota ? `<div class="asistente-cambio-nota">${esc(p.nota)}</div>` : ''}
                             <div class="asistente-cambio-botones">
                                 <button type="button" class="asistente-cambio-cancelar">Cancelar</button>
                                 <button type="button" class="asistente-cambio-aplicar">${p.accion === 'borrar' ? 'Eliminar' : 'Confirmar'}</button>
                             </div>
                             <div class="asistente-cambio-estado" hidden></div>`;
-                        tarjeta.querySelectorAll('.asistente-cambio-imagenes img').forEach((img, i) => {
-                            img.onclick = () => window.abrirVisorImagenes && window.abrirVisorImagenes(p.imagenes.slice(i).concat(p.imagenes.slice(0, i)));
+                        // Cada imagen, como va a quedar, y la puerta para corregir lo tapado.
+                        tarjeta.querySelectorAll('.asistente-cambio-imagen').forEach((nodoImg, i) => {
+                            const m = p.material[i], img = nodoImg.querySelector('img'), btn = nodoImg.querySelector('button');
+                            const pintarImagen = () => {
+                                img.src = m.url;
+                                const que = [...new Set(m.cajas.map(k => k.que).filter(Boolean))].join(', ');
+                                nodoImg.querySelector('.asistente-cambio-tapado').textContent = m.cajas.length
+                                    ? `${m.cajas.length === 1 ? '1 parte tapada' : m.cajas.length + ' partes tapadas'}${que ? ': ' + que : ''}` : 'Sin nada tapado';
+                                btn.textContent = m.cajas.length ? 'Corregir lo tapado' : 'Tapar partes';
+                                parte.tapado = p.material.map(x => x.cajas.length).reduce((t, x) => t + x, 0);
+                            };
+                            img.onclick = () => window.abrirVisorImagenes && window.abrirVisorImagenes([m.url]);
+                            btn.onclick = async () => {
+                                const cajas = await window.editarPartesTapadas(m.original, m.cajas);
+                                // Se pudo decidir o detener mientras tanto: ya no se toca.
+                                if (!cajas || !btn.isConnected) return;
+                                m.url = await window.taparImagen(m.original, cajas);
+                                m.cajas = cajas;
+                                pintarImagen();
+                            };
+                            pintarImagen();
                         });
                         hueco.appendChild(tarjeta);
                         return new Promise(resolve => {
@@ -3718,6 +3769,7 @@ window.nuevoTurnoAsistente = (apunte) => {
                                 yo.pendiente = false;
                                 quitarAviso();
                                 tarjeta.querySelector('.asistente-cambio-botones').remove();
+                                tarjeta.querySelectorAll('.asistente-cambio-tapar').forEach(b => b.remove());
                                 parte.estado = si ? 'Confirmado' : 'Cancelado';
                                 decirEstado(si ? 'En espera de su turno…' : 'Cancelado');
                                 if (!si) {

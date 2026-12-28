@@ -48,6 +48,7 @@ Los mensajes de commit van en español.
 | `21-grafica-asistente.js` | La gráfica por meses que hace el asistente: el dibujo en PNG y su tarjeta; las cifras las saca `18-asistente.js` |
 | `22-imagen-asistente.js` | La conversación del asistente copiada como imagen |
 | `23-resumen-grupo.js` | «Ver Resumen de mi Grupo»: toda la rama de quien tiene gente a su cargo; las cuentas las saca `18-asistente.js` |
+| `24-tapar-imagen.js` | Tapar partes de una imagen antes de guardarla: pintar los recuadros y la hoja donde se corrigen |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1726,7 +1727,15 @@ Las reglas para usarlo:
   reporte del incidente es lo que hay que leer antes de firmar, y sin él la
   encuesta pedía la firma de algo que no se veía. La tarjeta las enseña enteras y
   suben con `subirFotosComoMaterial`, la misma de la migración; si fallan se quita
-  la encuesta. Un PDF o una presentación se agregan desde la hoja. El modelo es la
+  la encuesta. **Los datos personales o confidenciales se tapan antes**
+  (`ocultar`, recuadros en **píxeles absolutos** de la imagen, que por eso viaja
+  con su medida: el modelo falla con coordenadas de 0 a 1000). Lo tapado se pinta
+  dentro de la imagen (`taparImagen`), la tarjeta enseña exactamente lo que sube y
+  quien confirma lo corrige con «Corregir lo tapado» (`editarPartesTapadas`): el
+  modelo se equivoca de sitio y se deja cosas, así que **eso no se quita**. Un
+  rótulo como «Nissan Internal» no se tapa: se avisa. La imagen sin tapar sí llega
+  a Anthropic, que es quien la lee. Lo que se sube desde la hoja no pasa por aquí.
+  Un PDF o una presentación se agregan desde la hoja. El modelo es la
   más reciente **por la fecha de su título** (`porEncuestaMasReciente`), y de una
   de «única vez» no se copia la descripción, que cuenta otro evento. Sus instrucciones le dicen que use esta
   herramienta y no `crear_registros`, que tendría que copiar a mano los
