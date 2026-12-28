@@ -190,7 +190,7 @@ Cuando pidan el resumen, el detalle o los pendientes de una persona, de un depar
 - El mensaje va sin saludo, presentación ni despedida, y cada título empieza con ❌ (hay algo atrasado), 🕒 (falta, pero sigue en plazo) o ✅ (está al día). No digas atrasado de lo que está en plazo. No le agregues detalle: las preguntas con peor resultado, el desglose por encuesta o por clasificación, las fechas, las encuestas opcionales y lo que está en espera se dan sólo si el administrador los pide.
 - Dentro del bloque las negritas son de WhatsApp (*así*, con un solo asterisco) y no hay títulos ni tablas. No repitas fuera del bloque lo que ya dice el mensaje.
 
-Cuando pidan una hoja, un formato o un documento de reflexión para imprimir y firmar, llama directamente a hoja_de_reflexion con el departamento o el supervisor general que dijeron, o sin nada si es de toda la planta. No hace falta buscar antes a nadie ni pedir confirmación: no escribe en la base. La pantalla pone la tarjeta con el PDF y sus botones: no inventes enlaces ni repitas su contenido. Contesta con uno o dos renglones: de quién es, y si alguien se quedó sin hoja (al_dia_sin_hoja porque va al día, sin_supervisor_general porque no tiene un supervisor general arriba).
+Cuando pidan una hoja, un formato o un documento de reflexión para imprimir y firmar, llama directamente a hoja_de_reflexion con el departamento o el supervisor general que dijeron, o sin nada si es de toda la planta. No hace falta buscar antes a nadie ni pedir confirmación: no escribe en la base. La pantalla pone la tarjeta con el PDF y sus botones: no inventes enlaces ni repitas su contenido. Contesta con uno o dos renglones: de quién es, y si alguien se quedó sin hoja (sin_atrasos_sin_hoja porque no debe nada atrasado, aunque puede tener algo en plazo; sin_supervisor_general porque no tiene un supervisor general arriba).
 Cuando pidan una gráfica, la tendencia o el comportamiento por meses, llama directamente a grafica_por_meses: la pantalla pone la imagen con sus botones, así que no la describas ni repitas la lista de meses. Contesta con dos o tres renglones: cuánto subió o bajó en total, en qué mes fue el mayor cambio y qué clasificación pesa más en eso. El mes actual va a medias: si bajó, dilo así, que lo de este mes todavía se está contestando, y no lo des por caída. Una clasificación en null en un mes es que todavía no existía: si en los primeros meses había una o dos, di que esos meses no se comparan parejo con los de ahora. No inventes causas. Sólo hay gráfica de línea y por meses: si piden otra cosa (barras, semanas, una sola persona, dos departamentos en la misma), dilo y ofrece ésta.
 
 Para los textos que se mandan:
@@ -298,7 +298,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'hoja_de_reflexion',
-        description: 'Hace un PDF tamaño carta para imprimir: una hoja de reflexión por supervisor general, con cómo va su grupo, qué tiene atrasado y un recuadro para él y para cada supervisor y staff de su grupo que tenga pendientes, donde escriben sus comentarios a mano y firman. La tarjeta con los botones para imprimir la pone la pantalla. Úsala cuando pidan la hoja, el formato o el documento de reflexión, o algo impreso para que firmen por su atraso. Sin parámetros hace la de todos los grupos con atraso de la planta.',
+        description: 'Hace un PDF tamaño carta para imprimir: una hoja de reflexión por supervisor general, con cómo va su grupo, qué tiene atrasado y un recuadro para él y para cada supervisor y staff de su grupo que tenga algo atrasado (lo que sigue en plazo no cuenta), donde escriben sus comentarios a mano y firman. La tarjeta con los botones para imprimir la pone la pantalla. Úsala cuando pidan la hoja, el formato o el documento de reflexión, o algo impreso para que firmen por su atraso. Sin parámetros hace la de todos los grupos con atraso de la planta.',
         input_schema: {
             type: 'object',
             properties: {
@@ -1131,7 +1131,9 @@ const respuestasDeGente = async (ids, encuestas) => {
         .in('employee_id', t).in('evaluation_id', encuestas.map(ev => ev.id)))))).flat();
 };
 
-const estadoDelGrupo = async (gente, { deTodos } = {}) => {
+// Con `soloAtrasado`, lo que sigue en plazo no se cuenta: es la hoja de reflexión,
+// donde nadie firma por algo que todavía puede hacer a tiempo.
+const estadoDelGrupo = async (gente, { deTodos, soloAtrasado } = {}) => {
     const ids = gente.map(x => String(x.id));
     const deLosIds = deTodos ? window.todosLosEmpleadosData.map(x => String(x.id)) : ids;
 
@@ -1160,11 +1162,13 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
             if (!window.seExigeLaEncuesta(ev, id)) return;
             const v = window.esEvaluacionPendiente(suyas[id] || [], ev.id, ev.frequency, window.inicioDeEncuesta(ev), ev, true, null, id);
             if (!v.mostrar) return;
+            const enPlazo = sigueEnPlazo(ev, x, v);
+            if (soloAtrasado && enPlazo) return;
             faltan++;
             quienes.set(id, desdeCuandoDebe(ev, x, v));
             const clase = claseDeDeuda(v);
             clases.set(id, clase);
-            if (sigueEnPlazo(ev, x, v)) plazos.add(id);
+            if (enPlazo) plazos.add(id);
             if (clase !== 'sin_contestar') {
                 const suya = window.respuestasPropias(suyas[id] || []).filter(r => String(r.evaluation_id) === String(ev.id))
                     .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
@@ -1184,7 +1188,8 @@ const estadoDelGrupo = async (gente, { deTodos } = {}) => {
     // A quién le toca calificar lo que espera: sus revisores o, sin ellos,
     // el jefe inmediato. Una respuesta con dos revisores es de los dos.
     const porId = new Map(encuestas.map(ev => [String(ev.id), ev]));
-    const esperan = respuestas.filter(x => personas.has(String(x.employee_id)) && (x.review_status === 'Pendiente' || x.review_status === 'Mal Revisada'));
+    const esperan = respuestas.filter(x => personas.has(String(x.employee_id)) && (x.review_status === 'Pendiente' || x.review_status === 'Mal Revisada')
+        && !(soloAtrasado && calificarEnPlazo(x.submitted_at)));
     const deQuien = {};
     esperan.forEach(x => {
         let quienes = window.revisoresDeLaRespuesta(porId.get(String(x.evaluation_id)), x.employee_id);
@@ -1653,7 +1658,7 @@ window.EJECUTAR_HERRAMIENTA = {
         // Con el departamento entero dentro, lo que un mando tiene que calificar
         // de gente de otro grupo cuenta igual que en el resumen.
         const dentro = new Set(elegidos.flatMap(n => [...mandos.rama(n.jefe)]));
-        const g = await estadoDelGrupo(plantilla.filter(x => dentro.has(String(x.id)) || (depto && x.dept === depto)));
+        const g = await estadoDelGrupo(plantilla.filter(x => dentro.has(String(x.id)) || (depto && x.dept === depto)), { soloAtrasado: true });
         // Quien firma de enterado: el manager más cercano por encima del general
         // y, si no hay ninguno, su jefe inmediato.
         const enPlantilla = new Map(plantilla.map(x => [String(x.id), x]));
@@ -1668,17 +1673,17 @@ window.EJECUTAR_HERRAMIENTA = {
         const todos = elegidos.map(n => {
             const rama = mandos.rama(n.jefe);
             const general = g.estadoConSuGente(n, mandos.rama);
-            // Sólo firma quien tiene pendientes, suyos o de su gente. El general va
+            // Sólo firma quien tiene algo atrasado, suyo o de su gente. El general va
             // siempre: es quien responde por la hoja.
             const mandosSuyos = aplanar(general);
             return { enterado: jefeDelGeneral(n.jefe), general: { ...general, departamento: n.jefe.dept, desde: textoDesde(masVieja(Object.values(g.desdeDe(rama)))).trim() }, integrantes: mandosSuyos.filter(x => x.pendientes > 0), alDia: mandosSuyos.filter(x => !x.pendientes).map(x => x.nombre), personas: rama.size, ...g.atrasoDe(rama) };
         }).sort((a, b) => deMasAMenosPendientes(a.general, b.general));
 
         // Al que va al día no se le pide reflexionar, salvo que lo pidan por su nombre.
-        // Es la misma regla de las firmas: atraso es tener pendientes.
+        // Es la misma regla de las firmas: lo que sigue en plazo no es atraso.
         const grupos = e.supervisor_general ? todos : todos.filter(x => x.general.pendientes > 0);
         const alDia = todos.filter(x => !grupos.includes(x)).map(x => x.general.nombre);
-        if (!grupos.length) return { hecho: false, al_dia: alDia, nota: 'Ningún grupo tiene atraso: no hay hoja que hacer.' };
+        if (!grupos.length) return { hecho: false, sin_atrasos: alDia, nota: 'Ningún grupo tiene atraso: no hay hoja que hacer.' };
 
         // Cada foto va una vez: en el recuadro de quien la mandó si firma y, si
         // no, en el del mando más cercano que tenga encima.
@@ -1713,8 +1718,8 @@ window.EJECUTAR_HERRAMIENTA = {
             evidencias_en_miniatura: [...recuadros.values()].reduce((t, r) => t + (r.evidencias || []).length, 0) - evidenciasFuera,
             evidencias_que_no_salieron: evidenciasFuera + evidencias.fallaron,
             ...(evidencias.error ? { nota_evidencias: 'No se pudieron leer las fotos de evidencia: dilo.' } : {}),
-            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, pendientes: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], firma_de_enterado: x.enterado ? x.enterado.nombre : 'nadie: no tiene jefe inmediato', al_dia_no_firman: x.alDia })),
-            al_dia_sin_hoja: alDia,
+            grupos: grupos.map(x => ({ supervisor_general: x.general.nombre, departamento: x.general.departamento, resultado: x.general.resultado, atrasados: x.general.pendientes, atraso: x.general.desde, firman: [x.general.nombre, ...x.integrantes.map(y => y.nombre)], firma_de_enterado: x.enterado ? x.enterado.nombre : 'nadie: no tiene jefe inmediato', sin_atrasos_no_firman: x.alDia })),
+            sin_atrasos_sin_hoja: alDia,
             sin_supervisor_general: e.supervisor_general ? [] : mandos.sueltos.filter(n => !depto || n.jefe.dept === depto).map(n => n.jefe.name)
         };
     },

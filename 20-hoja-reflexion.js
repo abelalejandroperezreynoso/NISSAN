@@ -1,8 +1,8 @@
 // --- LA HOJA DE REFLEXIÓN ---
 //
 // Una hoja en papel por supervisor general: cómo va su grupo, qué tiene
-// atrasado y un recuadro para él y para cada supervisor y staff suyo con
-// pendientes, donde escriben a mano la causa, qué van a hacer y la fecha compromiso, y firman. La pide el asistente
+// atrasado y un recuadro para él y para cada supervisor y staff suyo con algo
+// atrasado —lo que sigue en plazo no cuenta—, donde escriben a mano la causa, qué van a hacer y la fecha compromiso, y firman. La pide el asistente
 // (`hoja_de_reflexion`, en `18-asistente.js`), que es quien saca las cifras.
 //
 //   - **Es un PDF y no `window.print()`**: en la aplicación instalada en un
@@ -90,7 +90,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         escribir('Resultado del grupo', M + 5, 38.5, { talla: 8.5, color: GRIS });
         const largo = escribir(jefe.resultado === null ? 'Sin resultados' : jefe.resultado + '%', M + 5, 46, { talla: 16, fuerte: true });
         if (jefe.resultado !== null) escribir(`meta ${META}%`, M + 8 + largo, 46, { talla: 9, color: GRIS });
-        escribir('Pendientes del grupo', mitad, 38.5, { talla: 8.5, color: GRIS });
+        escribir('Atrasado en el grupo', mitad, 38.5, { talla: 8.5, color: GRIS });
         const largo2 = escribir(String(jefe.pendientes), mitad, 46, { talla: 16, fuerte: true });
         escribir([desglose(jefe), jefe.desde].filter(Boolean).join(' · '), mitad + largo2 + 3, 46, { talla: 9, color: GRIS, ancho: COLUMNA - largo2 - 7 });
 
@@ -115,7 +115,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
         const encuestas = g.atraso.map(x => [x.encuesta, cuenta(x.faltan, 'persona', 'personas') + (x.repiten ? (x.repiten === x.faltan ? ' · repetir' : ` · ${x.repiten} ${x.repiten === 1 ? 'repite' : 'repiten'}`) : '')]);
         const bajas = g.bajas.map(x => [x.clasificacion, x.resultado + '%']);
         let y = Math.max(56,
-            lista(M, 'Encuestas pendientes', encuestas, 'encuestas más'),
+            lista(M, 'Encuestas atrasadas', encuestas, 'encuestas más'),
             lista(encuestas.length ? mitad : M, `Clasificaciones abajo de ${META}%`, bajas, 'clasificaciones más')) + 4;
         escribir('Reflexión de cada responsable', M, y, { talla: 11, fuerte: true });
         escribir('Escribe por qué pasó, qué vas a hacer para resolverlo y para cuándo. Cada cifra incluye a la gente a su cargo.', M, y + 4.5, { talla: 8.5, color: GRIS, ancho: UTIL });
@@ -138,7 +138,7 @@ window.pdfDeHojasDeReflexion = async (grupos) => {
             if (y + h > FONDO + 0.1) { doc.addPage(); y = 16; }
             doc.setDrawColor(...LINEA); doc.setLineWidth(0.3);
             doc.roundedRect(M, y, UTIL, h, 2.5, 2.5, 'S');
-            const estado = [x.resultado === null ? null : x.resultado + '%', desglose(x) || 'al día'].filter(Boolean).join(' · ');
+            const estado = [x.resultado === null ? null : x.resultado + '%', desglose(x) || 'sin atrasos'].filter(Boolean).join(' · ');
             const w = escribir(estado, ANCHO - M - 4, y + 5, { talla: 9, fuerte: true, derecha: true });
             const d = conRenglon ? 9 : 5.6, xNombre = M + 4 + d + 2.5, corrido = xNombre - M - 4;
             cara(x, M + 4, y + (conRenglon ? 1.6 : 1), d);

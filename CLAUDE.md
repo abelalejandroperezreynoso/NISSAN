@@ -9090,8 +9090,9 @@ Las reglas para usarlo:
     haga su papel, los 12T— con el resultado y los pendientes de toda su rama,
     las encuestas que más debe su gente, las clasificaciones abajo de 80% y un
     recuadro con renglones y firma para él y para cada supervisor y staff
-    suyo **que tenga pendientes**, propios o de su gente; el que va al día no
-    firma, y los técnicos nunca: responde su supervisor. Cada recuadro dice su
+    suyo **que tenga algo atrasado**, propio o de su gente; el que va al día o sólo debe
+    algo en plazo no firma, y la hoja entera cuenta sólo lo atrasado
+    (`soloAtrasado` en `estadoDelGrupo`), y los técnicos nunca: responde su supervisor. Cada recuadro dice su
     **razón principal** en una línea (`razonDe`, en `estadoDelGrupo`): lo que más
     pesa de sus pendientes; si es de una sola persona dice «Falta de seguimiento a
     ‹persona›: debe 6 encuestas», aunque sea
