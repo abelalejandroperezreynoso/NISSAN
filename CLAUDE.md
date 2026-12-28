@@ -8604,12 +8604,12 @@ Las reglas para usarlo:
   cursos por programar, las de modo jefe, los apoyos por vacaciones y elegir jefe
   no entran. Quien cuelga de un jefe dado de baja no aparece en la rama de nadie.
 
-- **Un departamento puede tener un encargado de seguimiento**, que ve el resumen
-  de todos sus integrantes sin ser su jefe. Se define **desde el asistente**
-  (`definir_encargado_de_seguimiento`, con su tarjeta; `encargados_de_seguimiento`
-  dice quién lo lleva) y vive en `encargados_seguimiento`
-  (`sql/encargados-seguimiento.sql`), con el departamento por llave: uno por
-  departamento. A esa persona le sale «Ver Resumen de ‹departamento›» debajo del
+- **Un departamento puede tener encargados de seguimiento, sin límite**, que ven el
+  resumen de todos sus integrantes sin ser sus jefes. Se definen **desde el
+  asistente** (`definir_encargados_de_seguimiento`, con su tarjeta; `encargados_de_seguimiento`
+  dice quiénes) y viven en `encargados_seguimiento`
+  (`sql/encargados-seguimiento.sql`), con el departamento y la persona por
+  llave. A cada uno le sale «Ver Resumen de ‹departamento›» debajo del
   de su grupo (`pintarBotonesDeSeguimiento`), que abre la misma hoja con
   `resumenDelDepartamento`: las cifras son las del `resumen_de_departamento` del
   asistente, no las de la rama de nadie, y añade las clasificaciones abajo de la

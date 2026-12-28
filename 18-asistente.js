@@ -172,7 +172,7 @@ Cómo funciona la aplicación:
 - Los empleados se identifican por employee_id (texto); el nombre va como «Apellidos Nombres». supervisor_id es el employee_id de su jefe inmediato.
 - Para dar de alta a una persona nueva usa alta_de_empleado, nunca crear_registros. Pide lo que falte: número de empleado, nombre completo, departamento, puesto y jefe inmediato (área, encargos y fecha de ingreso si los dan). Busca al jefe con buscar_empleados. Si la herramienta rechaza un departamento, puesto, área o encargo porque no existe, enséñale al administrador los parecidos que devuelve y pregúntale si es uno de ésos o uno nuevo; sólo con su «es nuevo» vuelve a llamar con ese campo en nuevos. Si el número ya existe, dilo: si estaba de baja, se reactiva con modificar_registros (is_active = true), no se da de alta otra vez.
 - Para cambiar a alguien de puesto, de departamento o de jefe inmediato usa cambiar_puesto_o_jefe, con todas las personas en una sola llamada: su tarjeta dice qué encuestas dejan de tocarles y cuáles empiezan. Si el administrador te pasa la petición de otra persona (un mensaje, una captura) y te pide ayuda con ella, tómala como lo que quiere hacer y propón la tarjeta sin preguntar antes, con quienes estén claros. En esa captura, un nombre tachado o tapado es alguien que dejaron fuera a propósito: no lo incluyas ni adivines quién es, sólo di que quedó fuera. Si piden cambiar a «los supervisores» y en la lista hay alguien con otro puesto, déjalo fuera y dilo. Si la captura muestra a gente de un jefe, búscala con su nombre completo y comprueba que sea de ese jefe.
-- Cada departamento puede tener un encargado de seguimiento, que ve en su panel el resumen de todos sus integrantes. Se pone, se cambia y se quita con definir_encargado_de_seguimiento. No es lo mismo que el responsable ni que el jefe inmediato: no cambia a quién le reporta nadie ni quién califica. Si te piden definirlo sin decir a quién, di quién lo lleva hoy (encargados_de_seguimiento) y pregunta por la persona; no la elijas tú.
+- Cada departamento puede tener uno o varios encargados de seguimiento, sin límite, que ven en su panel el resumen de todos sus integrantes. Se agregan y se quitan con definir_encargados_de_seguimiento; «pon a Fulano» es agregarlo, sin quitar a los que ya están. No es lo mismo que el responsable ni que el jefe inmediato: no cambia a quién le reporta nadie ni quién califica. Si te piden definirlo sin decir a quién, di quiénes lo llevan hoy (encargados_de_seguimiento) y pregunta por la persona; no la elijas tú.
 - De la tabla incidents sólo quedan las capacitaciones viejas (tipo = «Capacitación»), que en la aplicación son los «Cursos»: title es el nombre, date la fecha, y sus fotos están en incident_gallery; no se firman. Los incidentes, las difusiones y las juntas ya no están ahí: son encuestas, en su propia clasificación. Si te preguntan por uno, búscalo en evaluations por su título.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). No puedes abrir enlaces ni subir un PDF o una presentación: ésos los sube el administrador desde la hoja de la encuesta.
@@ -298,18 +298,18 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'encargados_de_seguimiento',
-        description: 'Quién lleva el seguimiento de cada departamento y cuáles no tienen a nadie. El encargado de seguimiento es quien puede ver en su panel el resumen y los pendientes de todos los integrantes del departamento, sea o no su jefe.',
+        description: 'Quiénes llevan el seguimiento de cada departamento y cuáles no tienen a nadie. Un encargado de seguimiento es quien puede ver en su panel el resumen y los pendientes de todos los integrantes del departamento, sea o no su jefe.',
         input_schema: { type: 'object', properties: {}, additionalProperties: false }
     },
     {
-        name: 'definir_encargado_de_seguimiento',
-        description: 'Pone, cambia o quita al encargado de seguimiento de un departamento: la persona que ve en su panel el resumen de todos sus integrantes para saber por qué va atrasado. Hay uno por departamento, así que poner a otro sustituye al que había; una persona puede llevar varios y no tiene que ser de ese departamento. Enseña una tarjeta y no escribe nada hasta que el administrador la confirma. Para varios departamentos, haz una llamada por cada uno, todas juntas.',
+        name: 'definir_encargados_de_seguimiento',
+        description: 'Agrega o quita encargados de seguimiento de un departamento: las personas que ven en su panel el resumen de todos sus integrantes para saber por qué va atrasado. Puede haber los que se quiera: agregar a uno no quita a los que ya están. Para cambiar a uno por otro, agrega al nuevo y quita al anterior en la misma llamada. Una persona puede llevar varios departamentos y no tiene que ser de ellos. Enseña una tarjeta y no escribe nada hasta que el administrador la confirma. Para varios departamentos, haz una llamada por cada uno, todas juntas.',
         input_schema: {
             type: 'object',
             properties: {
                 departamento: { type: 'string', description: 'El nombre o una parte: «ensamble» encuentra M150 ENSAMBLE.' },
-                empleado_id: { type: 'string', description: 'El employee_id de la persona, buscado antes con buscar_empleados.' },
-                quitar: { type: 'boolean', description: 'true: el departamento se queda sin encargado.' },
+                agregar: { type: 'array', items: { type: 'string' }, description: 'Los employee_id de quienes se agregan, buscados antes con buscar_empleados.' },
+                quitar: { type: 'array', items: { type: 'string' }, description: 'Los employee_id de quienes se quitan; los de hoy los da encargados_de_seguimiento.' },
                 motivo: { type: 'string', description: 'En una frase, por qué.' }
             },
             required: ['departamento'],
@@ -605,7 +605,7 @@ window.ESCRITURA_DEL_ASISTENTE = {
     cursos_previos: 'cmb', evaluaciones_aplica: 'cmb', clasificaciones_revisores: 'cmb', clasificaciones_objetivo: 'cmb'
 };
 window.MAX_FILAS_ESCRITURA = 50;
-window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'definir_encargado_de_seguimiento', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'tapar_material_de_encuesta', 'restablecer_pin'];
+window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'definir_encargados_de_seguimiento', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'tapar_material_de_encuesta', 'restablecer_pin'];
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
     'areas', 'plantas', 'lineas', 'equipos', 'incidents', 'incident_signatures', 'incident_gallery', 'hallazgos', 'objectives',
@@ -648,7 +648,7 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'hoja_de_reflexion': return 'Preparó la hoja de reflexión' + (e.supervisor_general || e.departamento ? ' de ' + (e.supervisor_general || e.departamento) : '');
         case 'grafica_por_meses': return 'Hizo la gráfica por meses' + (e.jefe || e.departamento ? ' de ' + (e.jefe || e.departamento) : ' de la planta');
         case 'encargados_de_seguimiento': return 'Revisó quién lleva el seguimiento de cada departamento';
-        case 'definir_encargado_de_seguimiento': return (e.quitar ? 'Propuso quitar al encargado de seguimiento de ' : 'Propuso un encargado de seguimiento para ') + (e.departamento || 'un departamento');
+        case 'definir_encargados_de_seguimiento': return 'Propuso cambiar los encargados de seguimiento de ' + (e.departamento || 'un departamento');
         case 'resumen_general': return 'Revisó cómo va toda la planta';
         case 'historial_de_empleado': return 'Revisó el historial de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'consultar_tabla': return (e.contar ? 'Contó ' : 'Consultó ') + tabla;
@@ -1913,10 +1913,8 @@ window.EJECUTAR_HERRAMIENTA = {
         const resumen = {
             departamento: depto,
             responsable: responsable ? responsable.name : null,
-            encargado_de_seguimiento: await window.encargadosDeSeguimiento().then(l => {
-                const x = l.find(y => y.departamento === depto);
-                return x ? nombreDeEncargado(x.employee_id) : null;
-            }).catch(() => null),
+            encargados_de_seguimiento: await window.encargadosDeSeguimiento()
+                .then(l => l.filter(x => x.departamento === depto).map(x => nombreDeEncargado(x.employee_id))).catch(() => null),
             ...g.datos,
             supervisores_generales: mandos.generales.map(conSuGente).sort(deMasAMenosAtraso),
             otros_supervisores: mandos.sueltos.map(conSuGente).sort(deMasAMenosAtraso)
@@ -1928,52 +1926,63 @@ window.EJECUTAR_HERRAMIENTA = {
         if (!(window.todosLosEmpleadosData || []).length) await window.cargarDatosEmpleados();
         const lista = await window.encargadosDeSeguimiento();
         const { nombres } = departamentosQueCasan('');
-        return { departamentos: nombres.sort((a, b) => a.localeCompare(b, 'es')).map(d => {
-            const x = lista.find(y => y.departamento === d);
-            return { departamento: d, encargado: x ? nombreDeEncargado(x.employee_id) : null, empleado_id: x ? x.employee_id : null };
-        }) };
+        return { departamentos: nombres.sort((a, b) => a.localeCompare(b, 'es')).map(d => ({
+            departamento: d,
+            encargados: lista.filter(x => x.departamento === d).map(x => ({ nombre: nombreDeEncargado(x.employee_id), empleado_id: x.employee_id }))
+        })) };
     },
 
-    async definir_encargado_de_seguimiento(e, ctx) {
+    async definir_encargados_de_seguimiento(e, ctx) {
         if (!(window.todosLosEmpleadosData || []).length) await window.cargarDatosEmpleados();
         const { casan, nombres } = departamentosQueCasan(e.departamento);
         if (casan.length !== 1) return casan.length
             ? { varios: casan, nota: 'Hay más de un departamento con ese nombre: pregunta cuál.' }
             : { error: 'No hay ningún departamento así. Los que hay: ' + nombres.join(', ') };
         const depto = casan[0];
-        const id = String(e.empleado_id || '').trim();
-        if (!id && !e.quitar) return { error: 'Falta decir quién: el employee_id de la persona, o quitar=true para dejarlo sin encargado.' };
-        if (id && e.quitar) return { error: 'O se pone a alguien o se quita al que hay, no las dos cosas.' };
-        const emp = id ? window.todosLosEmpleadosData.find(x => String(x.id) === id) : null;
-        if (id && !emp) return { error: `No hay nadie con el número ${id}. Búscalo con buscar_empleados.` };
-        if (emp && !window.empleadoActivo(emp)) return { error: `${emp.name} está dado de baja: no puede llevar el seguimiento.` };
+        const ids = (l) => [...new Set((Array.isArray(l) ? l : []).map(x => String(x).trim()).filter(Boolean))];
+        const pedidos = ids(e.agregar), fuera = ids(e.quitar);
+        if (!pedidos.length && !fuera.length) return { error: 'Falta decir a quién agregar o a quién quitar, por su employee_id.' };
+        const repetidos = pedidos.filter(id => fuera.includes(id));
+        if (repetidos.length) return { error: `${repetidos.map(nombreDeEncargado).join(', ')} está para agregar y para quitar a la vez.` };
+        const fichas = new Map(window.todosLosEmpleadosData.map(x => [String(x.id), x]));
+        const desconocidos = pedidos.filter(id => !fichas.has(id));
+        if (desconocidos.length) return { error: `No hay nadie con estos números: ${desconocidos.join(', ')}. Búscalos con buscar_empleados.` };
+        const deBaja = pedidos.filter(id => !window.empleadoActivo(fichas.get(id)));
+        if (deBaja.length) return { error: `${deBaja.map(nombreDeEncargado).join(', ')}: no puede llevar el seguimiento.` };
 
-        const hoy = (await window.encargadosDeSeguimiento()).find(x => x.departamento === depto);
-        if (!emp && !hoy) return { sin_cambios: true, resultado: `${depto} no tiene encargado de seguimiento.` };
-        if (emp && hoy && hoy.employee_id === id) return { sin_cambios: true, resultado: `${emp.name} ya lleva el seguimiento de ${depto}.` };
+        const hoy = (await window.encargadosDeSeguimiento()).filter(x => x.departamento === depto).map(x => String(x.employee_id));
+        const agregar = pedidos.filter(id => !hoy.includes(id)), quitar = fuera.filter(id => hoy.includes(id));
+        const nombresDe = (l) => l.map(nombreDeEncargado);
+        if (!agregar.length && !quitar.length) return { sin_cambios: true, encargados: nombresDe(hoy), resultado: 'Ya estaba así: no hay nada que cambiar.' };
+        const quedan = [...hoy.filter(id => !quitar.includes(id)), ...agregar];
 
+        // Con su puesto y, si es de otro lado, su departamento: es para saber que
+        // es la persona correcta.
+        const conDatos = (id) => { const x = fichas.get(id); return x.name + ` (${[x.puesto, x.dept !== depto && x.dept].filter(Boolean).join(', ')})`; };
         const cuantos = window.todosLosEmpleadosData.filter(x => x.dept === depto && window.empleadoActivo(x)).length;
         const aprobado = await ctx.confirmar({
-            accion: emp ? 'modificar' : 'borrar', motivo: e.motivo,
-            titulo: emp ? `Encargado de seguimiento de ${depto}` : `Quitar al encargado de seguimiento de ${depto}`,
-            campos: [['Encargado', emp ? emp.name : null], ['Puesto', emp ? emp.puesto : null],
-                ['Su departamento', emp && emp.dept !== depto ? emp.dept : null], ['Hoy', hoy ? nombreDeEncargado(hoy.employee_id) : 'Nadie']],
-            nota: emp ? `Podrá ver en su panel el resumen y los pendientes de las ${cuantos} personas del departamento.` + (hoy ? ' El de ahora dejará de verlo.' : '')
-                : 'Dejará de ver el resumen del departamento en su panel.'
+            accion: agregar.length ? 'modificar' : 'borrar', motivo: e.motivo,
+            titulo: `Encargados de seguimiento de ${depto}`,
+            campos: [['Agregar', agregar.map(conDatos).join(' · ') || null], ['Quitar', nombresDe(quitar).join(' · ') || null],
+                ['Quedan', nombresDe(quedan).join(' · ') || 'Nadie']],
+            nota: agregar.length ? `Podrán ver en su panel el resumen y los pendientes de las ${cuantos} personas del departamento.`
+                : 'Dejarán de ver el resumen del departamento en su panel.'
         });
         if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló el cambio. No se escribió nada.' };
 
-        const tabla = sb.from('encargados_seguimiento');
-        const { data, error } = emp
-            ? await tabla.upsert({ departamento: depto, employee_id: id, actualizado_en: new Date().toISOString() }, { onConflict: 'departamento' }).select('departamento')
-            : await tabla.delete().eq('departamento', depto).select('departamento');
-        if (error) { ctx.resultado(false, error.message); return { error: 'La base lo rechazó: ' + error.message }; }
-        const ok = (data || []).length === 1;
-        ctx.resultado(ok, ok ? (emp ? 'Guardado' : 'Quitado') : 'La base no guardó el cambio');
+        const problemas = [];
+        const escribir = async (consulta, esperadas, que) => {
+            const { data, error } = await consulta.select('employee_id');
+            if (error) problemas.push(`No se pudo ${que}: ${error.message}`);
+            else if ((data || []).length !== esperadas) problemas.push(`Al ${que}, la base guardó ${(data || []).length} de ${esperadas}`);
+        };
+        if (agregar.length) await escribir(sb.from('encargados_seguimiento').upsert(agregar.map(id => ({ departamento: depto, employee_id: id })), { onConflict: 'departamento,employee_id' }), agregar.length, 'agregar');
+        if (quitar.length) await escribir(sb.from('encargados_seguimiento').delete().eq('departamento', depto).in('employee_id', quitar), quitar.length, 'quitar');
+        ctx.resultado(!problemas.length, problemas.join('. ') || 'Guardado');
         despuesDeEscribir('encargados_seguimiento');
-        return ok ? { aprobado: true, departamento: depto, encargado: emp ? emp.name : null,
-            nota: emp ? `Le sale el botón «Ver Resumen de ${depto}» la próxima vez que abra o recargue la aplicación.` : null }
-            : { error: 'La base no guardó el cambio: puede que una política de seguridad lo impida.' };
+        if (problemas.length) return { error: problemas.join('. ') };
+        return { aprobado: true, departamento: depto, encargados: nombresDe(quedan),
+            nota: agregar.length ? `A quien se agregó le sale el botón «Ver Resumen de ${depto}» la próxima vez que abra o recargue la aplicación.` : null };
     },
 
     async resumen_general() {
