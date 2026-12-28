@@ -8647,7 +8647,7 @@ Las reglas para usarlo:
     rejilla, donde cada pieza sólo se detiene dentro de su renglón.
   - **La carpeta abierta mide lo que una de verdad** (9 × 11¾, a media pantalla) y
     no la pantalla entera: las hojas que se jalan salen por abajo (`medirHueco`), la
-    página que se quita, por arriba, y ampliada ocupa toda la pantalla. No lleva
+    página que se quita, también, y ampliada ocupa toda la pantalla. No lleva
     tirador.
   - **El lomo va a la izquierda y la pestaña a la derecha**, con el nombre de
     arriba abajo, como en una carpeta de verdad puesta de pie. El nombre va
@@ -8659,10 +8659,12 @@ Las reglas para usarlo:
     mismo `#modal-visor`, que `abrirHoja` mete en `.carpeta-abierta` con la clase
     `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás
     pantallas se quedaría ahí dentro—. Las páginas van encimadas, la
-    primera arriba, y al desplazar cada una sube y sale por encima de la carpeta,
-    descubriendo la siguiente (`position: sticky` con `bottom`), de una en una: el
-    tope va en un `.tope-pagina` delante de cada página, no en ella; sólo se piden las
-    tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
+    primera arriba, y al jalar hacia abajo cada una baja y sale de la carpeta, como las
+    hojas del montón, descubriendo la siguiente (`position: sticky` con `top`). Por eso
+    en el documento van al revés —la primera, la última— y se empieza por el final. Van
+    de una en una: el tope va en un `.tope-pagina` delante de cada página, no en ella, y
+    las orillas se acomodan con la hoja ya quieta (`alReposar`), que tocarlas a media
+    bajada la deja fuera de su sitio; sólo se piden las tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
     documento, el segundo cierra la carpeta) o la cartulina. El montón se abre junto
     (`juntar`), con la más reciente al frente: jalándola hacia abajo se asoman las
     anteriores. Al cerrar la carpeta se recogen antes de que baje la tapa (`recoger`). Es la única que se ve entera y enseña su documento sin tocarla; de las

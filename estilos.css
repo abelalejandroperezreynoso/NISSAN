@@ -8285,8 +8285,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
     height: auto;
     container-type: size;
     box-sizing: border-box;
-    /* Sin relleno abajo: cambiaría desde dónde cuenta el `bottom` de las páginas. */
-    padding: var(--arriba, 6px) var(--derecha, 7px) 0 var(--izquierda, 7px);
+    /* Sin relleno arriba: se sumaría al `top` de las páginas. */
+    padding: 0 var(--derecha, 7px) 0 var(--izquierda, 7px);
     background: none;
     /* De página en página: una hoja no se queda a medio quitar. */
     scroll-snap-type: y mandatory;
@@ -8295,25 +8295,26 @@ a.fila-ios { text-decoration: none; color: inherit; }
 }
 /* El tope va delante de cada página y no en ella, que es `sticky` y se mueve. */
 #modal-visor.en-carpeta .tope-pagina { height: 0; scroll-snap-align: start; scroll-snap-stop: always; scroll-margin-top: var(--arriba, 6px); }
+#modal-visor.en-carpeta .tope-pagina:first-child { margin-top: var(--arriba, 6px); }
 #modal-visor.en-carpeta #visor-content::-webkit-scrollbar { display: none; }
 #modal-visor.en-carpeta .visor-image-wrapper {
-    /* Todas esperan en el mismo sitio, la primera encima: `bottom` las sujeta ahí
-       hasta que les toca subir. De las de abajo se asoma una orilla. */
+    /* Todas esperan en el mismo sitio, la primera encima: `top` las sujeta ahí
+       hasta que les toca bajar. De las de abajo se asoma una orilla. */
     --alto: 129.42cqw;
     position: sticky;
-    bottom: calc(100cqh - var(--alto) - min(var(--n), 3) * 4px);
+    top: calc(var(--arriba, 6px) + var(--debajo, 0) * 4px);
     z-index: calc(100 - var(--n));
     display: block;
     width: 100%;
     height: var(--alto);
     min-height: 0;
-    /* Lo justo para que la que sube acabe fuera de la pantalla. */
-    margin: 0 0 calc(var(--arriba, 6px) + 12px);
+    /* Lo justo para que la que baja acabe fuera de la pantalla. */
+    margin: 0 0 max(12px, 100cqh - var(--arriba, 6px) - var(--alto));
     padding: 0;
     transform-origin: 0 0;
 }
-/* Sitio para que la penúltima acabe de irse. */
-#modal-visor.en-carpeta .visor-image-wrapper:last-child { margin-bottom: max(calc(24px + env(safe-area-inset-bottom)), 100cqh - var(--alto)); }
+/* Con algo de más, o las de debajo no tendrían sitio donde asomar su orilla. */
+#modal-visor.en-carpeta .visor-image-wrapper:last-child { margin-bottom: max(24px, 100cqh - var(--arriba, 6px) - var(--alto) + 12px); }
 #modal-visor.en-carpeta .visor-image-wrapper:has(.visor-papel--acostado) { --alto: 77.28cqw; }
 #modal-visor.en-carpeta .visor-img-item {
     display: block;

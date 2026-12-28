@@ -939,7 +939,8 @@ window.imagenActualDelVisor = (punto) => {
     content.querySelectorAll('.visor-image-wrapper').forEach(marco => {
         const caja = marco.getBoundingClientRect();
         const d = punto && caja.top <= medio && caja.bottom >= medio ? 0 : Math.abs((caja.top + caja.bottom) / 2 - medio);
-        if (d < cerca) { cerca = d; mejor = marco.querySelector('img'); }
+        // A igual distancia, la última: en «Mi carpeta» es la que está encima.
+        if (d <= cerca) { cerca = d; mejor = marco.querySelector('img'); }
     });
     return mejor;
 };
