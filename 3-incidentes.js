@@ -593,10 +593,13 @@ window.modeloDeClasificacion = async (clasificacion, modeloId) => {
         return data;
     }
     const norma = window.normalizarClasificacion || ((t) => String(t || '').trim().toLowerCase());
-    const { data, error } = await sb.from('evaluations').select('id, category, created_at')
+    const campos = 'id, title, category, created_at';
+    const { data, error } = await sb.from('evaluations').select(window.camposConVigencia ? await window.camposConVigencia(campos) : campos)
         .order('created_at', { ascending: false }).limit(2000);
     if (error) throw error;
-    const elegida = (data || []).find(ev => norma(ev.category) === norma(clasificacion));
+    // Por su fecha y no por su alta: con los incidentes migrados en diciembre, la
+    // última que se dio de alta era una de enero de 2025.
+    const elegida = (data || []).filter(ev => norma(ev.category) === norma(clasificacion)).sort(window.porEncuestaMasReciente)[0];
     if (!elegida) return null;
     const { data: fila, error: err2 } = await sb.from('evaluations').select('*').eq('id', elegida.id).maybeSingle();
     if (err2) throw err2;
@@ -710,13 +713,41 @@ window.previaDeMigracion = async (id, clasificacion, modeloId) => {
         urls, fila, titulo, fecha: fechaValida ? fecha : null, padron, pendientes, vinculados: vinculados || 0 };
 };
 
+// Unas fotos como un documento de material de una encuesta: cada una pasa por el
+// encogido de siempre y al final van su miniatura y sus fichas. `traer` son
+// funciones que devuelven el blob, para bajarlas de una en una. Lo que sube se
+// apunta en `subidos`, que es lo que hay que borrar si algo falla. Lanza.
+window.subirFotosComoMaterial = async (evaluationId, nombre, traer, subidos, avisar) => {
+    const user = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
+    const carpeta = window.carpetaDeMaterial(evaluationId, nombre);
+    const fichas = [];
+    let primera = null;
+    for (let i = 0; i < traer.length; i++) {
+        if (avisar) avisar(i + 1, traer.length);
+        const crudo = await traer[i]();
+        const [pagina] = await window.paginasDeArchivo(new File([crudo], `foto-${i + 1}.jpg`, { type: crudo.type || 'image/jpeg' }));
+        if (!primera) primera = pagina;
+        const { archivo, url } = await window.subirPaginaMaterial(pagina, window.rutaDePagina(carpeta, i, pagina.extensionSugerida));
+        subidos.push(archivo);
+        fichas.push({ evaluation_id: evaluationId, nombre, archivo, url,
+            tipo: pagina.type || 'image/webp', bytes: pagina.size, subido_por: user ? String(user.id) : null });
+    }
+    if (primera && window.subirMiniaturaMaterial) {
+        await window.subirMiniaturaMaterial(primera, carpeta);
+        if (window.rutaDeMiniatura) subidos.push(window.rutaDeMiniatura(carpeta));
+    }
+    const { data, error } = await sb.from('materiales_encuesta').insert(fichas).select('id');
+    if (error) throw new Error('La base no aceptó el material: ' + error.message);
+    if ((data || []).length !== fichas.length) throw new Error('La base no guardó las fichas del material: una política de seguridad lo impide.');
+    return fichas.length;
+};
+
 // `sinRefrescar`: quien migra varios seguidos rehace las pantallas una sola vez,
 // al terminar el último.
 window.migrarIncidenteAEncuesta = async (previa, avisar, { sinRefrescar } = {}) => {
     const decir = (t) => { try { if (avisar) avisar(t); } catch (e) { /* sólo informa */ } };
     const r = { ok: false, titulo: previa.titulo, respuestas: 0, fotos: 0, avisos: [] };
     const creado = { evId: null, archivos: [] };
-    const user = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
 
     try {
         decir('Creando la encuesta…');
@@ -731,30 +762,11 @@ window.migrarIncidenteAEncuesta = async (previa, avisar, { sinRefrescar } = {}) 
         // El material: cada foto se baja, se encoge como lo subido a mano y se
         // sube a la carpeta del documento.
         if (previa.urls.length) {
-            const carpeta = window.carpetaDeMaterial(ev.id, previa.titulo);
-            const fichas = [];
-            let primera = null;
-            for (let i = 0; i < previa.urls.length; i++) {
-                decir(`Pasando las fotos al material… ${i + 1} de ${previa.urls.length}`);
-                const resp = await fetch(previa.urls[i], { cache: 'no-store' });
+            r.fotos = await window.subirFotosComoMaterial(ev.id, previa.titulo, previa.urls.map((u, i) => async () => {
+                const resp = await fetch(u, { cache: 'no-store' });
                 if (!resp.ok) throw new Error(`No se pudo bajar la foto ${i + 1} (${resp.status}).`);
-                const crudo = await resp.blob();
-                const archivo = new File([crudo], `foto-${i + 1}.jpg`, { type: crudo.type || 'image/jpeg' });
-                const [pagina] = await window.paginasDeArchivo(archivo);
-                if (!primera) primera = pagina;
-                const { archivo: ruta, url } = await window.subirPaginaMaterial(pagina, window.rutaDePagina(carpeta, i, pagina.extensionSugerida));
-                creado.archivos.push(ruta);
-                fichas.push({ evaluation_id: ev.id, nombre: previa.titulo, archivo: ruta, url,
-                    tipo: pagina.type || 'image/webp', bytes: pagina.size, subido_por: user ? String(user.id) : null });
-            }
-            if (primera && window.subirMiniaturaMaterial) {
-                await window.subirMiniaturaMaterial(primera, carpeta);
-                if (window.rutaDeMiniatura) creado.archivos.push(window.rutaDeMiniatura(carpeta));
-            }
-            const { data: guardadas, error: errM } = await sb.from('materiales_encuesta').insert(fichas).select('id');
-            if (errM) throw new Error('La base no aceptó el material: ' + errM.message);
-            if ((guardadas || []).length !== fichas.length) throw new Error('La base no guardó las fichas del material: una política de seguridad lo impide.');
-            r.fotos = fichas.length;
+                return resp.blob();
+            }), creado.archivos, (i, n) => decir(`Pasando las fotos al material… ${i} de ${n}`));
         }
 
         // Cada firma, una respuesta ya revisada: la firma deja constancia y no

@@ -1721,8 +1721,14 @@ Las reglas para usarlo:
   (validados con `urlDeEnlaceValida`). Es la difusión de un incidente nuevo, que
   va en la clasificación de incidentes con su pregunta de firma. Enseña su
   tarjeta y espera el «Confirmar»; si las preguntas no entran, borra la encuesta.
-  **No sube material**: el asistente no recibe archivos, así que eso se agrega
-  después desde la hoja de la encuesta. Sus instrucciones le dicen que use esta
+  **Las imágenes que se le pegaron pueden quedar como material**
+  (`imagenes_material`, por su número en el último mensaje que las trae): el
+  reporte del incidente es lo que hay que leer antes de firmar, y sin él la
+  encuesta pedía la firma de algo que no se veía. La tarjeta las enseña enteras y
+  suben con `subirFotosComoMaterial`, la misma de la migración; si fallan se quita
+  la encuesta. Un PDF o una presentación se agregan desde la hoja. El modelo es la
+  más reciente **por la fecha de su título** (`porEncuestaMasReciente`), y de una
+  de «única vez» no se copia la descripción, que cuenta otro evento. Sus instrucciones le dicen que use esta
   herramienta y no `crear_registros`, que tendría que copiar a mano los
   destinatarios y los revisores.
 
@@ -9204,7 +9210,8 @@ Las reglas para usarlo:
     elegirlas a 1568 px y 900 KB (`MAX_LADO_ADJUNTO_ASISTENTE`,
     `MAX_BYTES_ADJUNTO_ASISTENTE`, con `optimizarImagen`), esperan en
     `asistente.adjuntos` —cuatro como mucho— y viajan en el mensaje como bloques
-    `image` en base64, delante del texto. **No se guardan en ningún sitio**: sólo
+    `image` en base64, delante del texto. **No se guardan en ningún sitio**
+    —salvo las que se confirmen como material de una encuesta nueva—: sólo
     viven en el historial de la conversación, y lo que se pega sale hacia
     Anthropic, así que un documento confidencial no se pega. `redibujarHistorialAsistente`
     distingue un mensaje del usuario con imágenes de un `tool_result` porque

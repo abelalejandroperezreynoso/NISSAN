@@ -173,8 +173,8 @@ Cómo funciona la aplicación:
 - Para cambiar a alguien de puesto, de departamento o de jefe inmediato usa cambiar_puesto_o_jefe, con todas las personas en una sola llamada: su tarjeta dice qué encuestas dejan de tocarles y cuáles empiezan. Si el administrador te pasa la petición de otra persona (un mensaje, una captura) y te pide ayuda con ella, tómala como lo que quiere hacer y propón la tarjeta sin preguntar antes, con quienes estén claros. En esa captura, un nombre tachado o tapado es alguien que dejaron fuera a propósito: no lo incluyas ni adivines quién es, sólo di que quedó fuera. Si piden cambiar a «los supervisores» y en la lista hay alguien con otro puesto, déjalo fuera y dilo. Si la captura muestra a gente de un jefe, búscala con su nombre completo y comprueba que sea de ese jefe.
 - De la tabla incidents sólo quedan las capacitaciones viejas (tipo = «Capacitación»), que en la aplicación son los «Cursos»: title es el nombre, date la fecha, y sus fotos están en incident_gallery; no se firman. Los incidentes, las difusiones y las juntas ya no están ahí: son encuestas, en su propia clasificación. Si te preguntan por uno, búscalo en evaluations por su título.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
-- Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). Tú no puedes subir archivos ni abrir enlaces: el material (fotos, PDF, presentaciones) lo sube el administrador desde la hoja de la encuesta.
-- El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Una imagen pegada en la conversación no se guarda en ningún lado: si debe quedar como material de una encuesta, se sube desde su hoja.
+- Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). No puedes abrir enlaces ni subir un PDF o una presentación: ésos los sube el administrador desde la hoja de la encuesta.
+- El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Si la imagen es el reporte o la presentación de lo que se da de alta, ponla como material con imagenes_material de crear_encuesta_copiando: es lo que la gente tiene que leer antes de firmar. Fuera de eso no se guarda en ningún lado; para agregarla a una encuesta que ya existe, se sube desde su hoja.
 - Para pasar un curso viejo a encuesta usa migrar_incidente_a_encuesta: sus fotos pasan al material y el curso deja de salir en «Cursos». «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Consulta clasificaciones_de_encuestas y propón una que sea de capacitación, nunca la de incidentes; pregunta sólo si no hay ninguna clara. Al migrar, la encuesta nueva se le pide a quien le toque según la encuesta que se copia: dilo antes, que la tarjeta trae a cuántas personas. «El 1» o «el tercero» es el de tu última lista. Para migrar varios, uno por llamada pero con todas juntas en el mismo turno (hasta 15), y sigue con la siguiente tanda sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
 - Borrar un curso de incidents con borrar_registros lo elimina por completo, con sus fotos y sus archivos en Storage, que es lo que libera espacio.
@@ -387,14 +387,15 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'crear_encuesta_copiando',
-        description: 'Propone crear una encuesta nueva copiando la forma de otra de la misma clasificación (el modelo): a quién va dirigida, sus revisores, sus opciones y sus preguntas. Es la manera de dar de alta la difusión de un incidente, una junta o cualquier encuesta que se repite: no la armes con crear_registros. El título lleva la fecha entre paréntesis, como las demás copias. Puede llevar enlaces a documentos (SharePoint u otro sitio). No se escribe nada hasta que el administrador lo confirma en pantalla. El material (fotos, PDF, presentaciones) no se sube desde aquí: se agrega después desde la hoja de la encuesta.',
+        description: 'Propone crear una encuesta nueva copiando la forma de otra de la misma clasificación (el modelo): a quién va dirigida, sus revisores, sus opciones y sus preguntas. Es la manera de dar de alta la difusión de un incidente, una junta o cualquier encuesta que se repite: no la armes con crear_registros. El título lleva la fecha entre paréntesis, como las demás copias. Puede llevar enlaces a documentos (SharePoint u otro sitio). Las imágenes que el administrador pegó pueden ir como su material (imagenes_material). No se escribe nada hasta que el administrador lo confirma en pantalla. Un PDF o una presentación no se suben desde aquí: se agregan después desde la hoja de la encuesta.',
         input_schema: {
             type: 'object',
             properties: {
                 clasificacion: { type: 'string', description: 'La clasificación de la encuesta nueva, tal como la devuelve clasificaciones_de_encuestas.' },
                 titulo: { type: 'string', description: 'El título sin fecha, p. ej. «Atrapamiento de dedo en prensa»; la fecha se le pone sola.' },
                 fecha: { type: 'string', description: 'Opcional: la fecha del evento en YYYY-MM-DD, que va entre paréntesis en el título. Por defecto, hoy.' },
-                descripcion: { type: 'string', description: 'Opcional: lo que se lee arriba al contestarla. Por defecto, la del modelo.' },
+                descripcion: { type: 'string', description: 'Opcional: lo que se lee arriba al contestarla. Si el reporte va como material, una o dos frases (grado, lugar y qué pasó): lo demás ya se lee en la imagen. Sin ella se copia la del modelo, salvo que sea de «única vez», que habla de otro evento.' },
+                imagenes_material: { type: 'array', items: { type: 'integer' }, description: 'Qué imágenes, de las del último mensaje que las trae, quedan como material de la encuesta: 1 es la primera. El reporte, la presentación o las fotos del evento van siempre, en su orden de lectura. Una captura de una conversación o de esta aplicación, no. Lista vacía si no hay ninguna.' },
                 enlaces: {
                     type: 'array', description: 'Opcional: enlaces a documentos que se leen antes de contestar.',
                     items: { type: 'object', properties: { titulo: { type: 'string' }, url: { type: 'string' } }, required: ['url'], additionalProperties: false }
@@ -402,7 +403,7 @@ window.HERRAMIENTAS_ASISTENTE = [
                 encuesta_modelo_id: { type: 'integer', description: 'Opcional: la encuesta que sirve de modelo. Por defecto, la más reciente de la clasificación.' },
                 motivo: { type: 'string', description: 'En una frase, qué se va a crear.' }
             },
-            required: ['clasificacion', 'titulo', 'motivo'],
+            required: ['clasificacion', 'titulo', 'imagenes_material', 'motivo'],
             additionalProperties: false
         }
     },
@@ -1430,6 +1431,12 @@ const evidenciasDeRepetir = async (porRepetir) => {
     return { fotos, fallaron: lista.length - fotos.length };
 };
 
+// Las imágenes del último mensaje que las trae, como data URL.
+const imagenesPegadas = () => {
+    const m = [...window.asistente.mensajes].reverse().find(x => x.role === 'user' && Array.isArray(x.content) && x.content.some(b => b.type === 'image'));
+    return m ? m.content.filter(b => b.type === 'image').map(b => ({ url: `data:${b.source.media_type};base64,${b.source.data}` })) : [];
+};
+
 window.EJECUTAR_HERRAMIENTA = {
     async buscar_encuestas(e) {
         let consulta = sb.from('evaluations').select('id, title, category, frequency, active, created_at').order('created_at', { ascending: false }).limit(1000);
@@ -2016,11 +2023,21 @@ window.EJECUTAR_HERRAMIENTA = {
         const hayEnlaces = window.hayColumnaEnlaces ? await window.hayColumnaEnlaces() : false;
         if (enlaces.length && !hayEnlaces) return { error: 'La base todavía no tiene la columna de enlaces.' };
 
+        // Las imágenes pegadas que quedan como material: las del último mensaje que
+        // las trae, por su número.
+        const pegadas = imagenesPegadas();
+        const elegidas = [...new Set((e.imagenes_material || []).map(Number))];
+        const malas = elegidas.filter(n => !pegadas[n - 1]);
+        if (malas.length) return { error: pegadas.length ? `No hay imagen ${malas.join(', ')}: el último mensaje con imágenes trae ${pegadas.length}.` : 'En la conversación no hay ninguna imagen pegada: deja imagenes_material vacío.' };
+        const material = elegidas.map(n => pegadas[n - 1]);
+
         const fila = {};
         Object.entries(modelo).forEach(([k, v]) => { if (!window.COLUMNAS_QUE_NO_SE_COPIAN.includes(k)) fila[k] = v; });
         fila.title = titulo;
         fila.active = true;
+        // La de una de «única vez» cuenta lo que pasó en aquel evento, no en éste.
         if (e.descripcion != null) fila.description = String(e.descripcion);
+        else if ((modelo.frequency || 'once') === 'once') fila.description = '';
         if (hayEnlaces) fila.enlaces = enlaces;
 
         const nuevas = preguntas.map(q => {
@@ -2042,9 +2059,11 @@ window.EJECUTAR_HERRAMIENTA = {
                 ['Preguntas', nuevas.map(q => `${nombreTipo(q.question_type)}: ${q.question_text || ''}`).join(' · ')],
                 ['Enlaces', enlaces.length ? enlaces.map(x => x.titulo || window.sitioDeEnlace(x.url)).join(' · ') : 'Sin enlaces'],
                 ['Dirigida a', Array.isArray(padron) ? `${padron.length} ${padron.length === 1 ? 'persona' : 'personas'}, como el modelo` : 'Como el modelo'],
-                ...(e.descripcion != null ? [['Descripción', String(e.descripcion)]] : [])
+                ...(e.descripcion != null ? [['Descripción', String(e.descripcion)]] : []),
+                ['Material', material.length ? (material.length === 1 ? 'La imagen que pegaste' : `Las ${material.length} imágenes que pegaste`) : 'Sin material']
             ],
-            nota: 'El material —fotos, PDF o presentación— se agrega después desde la hoja de la encuesta.'
+            imagenes: material.map(x => x.url),
+            nota: material.length ? '' : 'El material —fotos, PDF o presentación— se agrega después desde la hoja de la encuesta.'
         });
         if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló. No se creó nada.' };
 
@@ -2052,20 +2071,36 @@ window.EJECUTAR_HERRAMIENTA = {
         if (errEv) { ctx.resultado(false, errEv.message); return { error: 'La base no aceptó la encuesta: ' + errEv.message }; }
         const { data: qs, error: errIns } = await sb.from('evaluation_questions')
             .insert(nuevas.map(q => ({ ...q, evaluation_id: ev.id }))).select('id');
-        if (errIns || (qs || []).length !== nuevas.length) {
-            const motivo = errIns ? errIns.message : 'la base guardó menos preguntas de las enviadas';
+        // Sin sus preguntas o sin el reporte que hay que leer no sirve: se quita.
+        const deshacer = async (motivo, subidos = []) => {
+            if (subidos.length) {
+                await sb.from('materiales_encuesta').delete().eq('evaluation_id', ev.id);
+                await sb.storage.from(window.BUCKET_MATERIALES).remove(subidos);
+            }
             await sb.from('evaluation_questions').delete().eq('evaluation_id', ev.id);
             const { data: borrada } = await sb.from('evaluations').delete().eq('id', ev.id).select('id');
             ctx.resultado(false, 'No se creó');
-            return { error: `No se pudieron guardar las preguntas (${motivo}).`
+            return { error: motivo
                 + ((borrada || []).length ? ' La encuesta a medio crear se quitó.' : ` La encuesta a medio crear (id ${ev.id}) hay que quitarla a mano.`) };
+        };
+        if (errIns || (qs || []).length !== nuevas.length) {
+            return deshacer(`No se pudieron guardar las preguntas (${errIns ? errIns.message : 'la base guardó menos preguntas de las enviadas'}).`);
+        }
+        if (material.length) {
+            const subidos = [];
+            try {
+                await window.subirFotosComoMaterial(ev.id, titulo, material.map(x => async () => (await fetch(x.url)).blob()), subidos,
+                    (i, n) => window.pintarEstadoAsistente(true, n === 1 ? 'Subiendo la imagen…' : `Subiendo la imagen ${i} de ${n}…`));
+            } catch (err) {
+                return deshacer(`No se pudo subir el material (${err.message || err}).`, subidos);
+            }
         }
         if (window.cargarEncuestasQuePuntuan) window.cargarEncuestasQuePuntuan(true);
         if (window.cargarVentanasDeAsistencia) window.cargarVentanasDeAsistencia(true);
-        ctx.resultado(true, `Creada · ${qs.length} ${qs.length === 1 ? 'pregunta' : 'preguntas'}`);
+        ctx.resultado(true, `Creada · ${qs.length} ${qs.length === 1 ? 'pregunta' : 'preguntas'}` + (material.length ? ` · ${material.length} ${material.length === 1 ? 'imagen' : 'imágenes'} de material` : ''));
         despuesDeEscribir('evaluations');
-        return { aprobado: true, creada: true, encuesta_id: ev.id, titulo, preguntas: qs.length, enlaces: enlaces.length,
-            nota: 'El material se agrega desde la hoja de la encuesta; dile al administrador que la abra si quiere subirlo.' };
+        return { aprobado: true, creada: true, encuesta_id: ev.id, titulo, preguntas: qs.length, enlaces: enlaces.length, imagenes_de_material: material.length,
+            ...(material.length ? {} : { nota: 'Quedó sin material. Se agrega desde la hoja de la encuesta; dile al administrador que la abra si quiere subirlo.' }) };
     },
 
     // --- El acceso con PIN (19-acceso.js y sql/acceso-con-pin.sql) ---
@@ -3662,12 +3697,16 @@ window.nuevoTurnoAsistente = (apunte) => {
                             <div class="asistente-cambio-titulo">${esc(p.titulo)}</div>
                             ${campos ? `<div class="asistente-cambio-campos">${campos}</div>` : ''}
                             ${filas ? `<ul class="asistente-cambio-lista">${filas}</ul>` : ''}
+                            ${(p.imagenes || []).length ? `<div class="asistente-cambio-imagenes">${p.imagenes.map(u => `<img src="${esc(u)}" alt="Imagen que queda como material">`).join('')}</div>` : ''}
                             ${p.nota ? `<div class="asistente-cambio-nota">${esc(p.nota)}</div>` : ''}
                             <div class="asistente-cambio-botones">
                                 <button type="button" class="asistente-cambio-cancelar">Cancelar</button>
                                 <button type="button" class="asistente-cambio-aplicar">${p.accion === 'borrar' ? 'Eliminar' : 'Confirmar'}</button>
                             </div>
                             <div class="asistente-cambio-estado" hidden></div>`;
+                        tarjeta.querySelectorAll('.asistente-cambio-imagenes img').forEach((img, i) => {
+                            img.onclick = () => window.abrirVisorImagenes && window.abrirVisorImagenes(p.imagenes.slice(i).concat(p.imagenes.slice(0, i)));
+                        });
                         hueco.appendChild(tarjeta);
                         return new Promise(resolve => {
                             const yo = { p, pendiente: true, decidir: null };
