@@ -8627,7 +8627,7 @@ Las reglas para usarlo:
 - **«Mi carpeta» son los registros de cada quien, como hojas impresas**, para
   enseñarlos en una auditoría: una carpeta manila en el inicio, «Documentos»;
   dentro, una carpeta por clasificación, de pie y con su pestaña, y en cada una, una hoja por respuesta suya (`25-carpeta.js`,
-  `window.abrirMiCarpeta`, `#modal-carpeta`). Buscando se miran todas a la vez.
+  `window.abrirMiCarpeta`, `#modal-carpeta`).
 
   - **La carpeta que se toca se abre a la vista** (`viajar`, `girarTapa`): cerrada,
     crece hasta donde va a quedar, y ahí la tapa gira sobre el lomo, como un
@@ -8637,6 +8637,9 @@ Las reglas para usarlo:
     nada; con «Reducir movimiento» no hay viaje. Por eso esta hoja no lleva la
     entrada de las demás (`animation: none`). A la tapa no se le pone `opacity`:
     dejaría de girar en tres dimensiones; se le pone a sus dos caras.
+  - **No lleva encabezado ni buscador**, a petición del usuario: cada carpeta se
+    cierra tocando su propia pestaña —la del tema vuelve a la pila, la de
+    «Documentos» cierra todo— o deslizando la hoja hacia abajo (`__cerrarHoja`).
   - **Las carpetas y las hojas van apiladas**, una encima de otra: el renglón de la
     rejilla mide sólo lo que asoma, y todo lo que hay que leer va en esa franja.
   - **El lomo va a la izquierda y la pestaña a la derecha**, con el nombre de

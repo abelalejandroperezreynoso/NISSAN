@@ -25,7 +25,6 @@
     const usuario = () => { try { return JSON.parse(localStorage.getItem('usuarioLogueado') || 'null'); } catch (e) { return null; } };
     const el = (id) => document.getElementById(id);
     const claveDe = (ev) => window.normalizarClasificacion(ev.category || 'General');
-    const enPlano = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const dia = (f, largo) => {
         const d = f ? new Date(f) : null;
         return !d || isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: 'numeric', month: largo ? 'long' : 'short', year: 'numeric' });
@@ -71,7 +70,6 @@
         <span>${g.hojas.length} ${g.hojas.length === 1 ? 'documento' : 'documentos'}</span>
         <span>${esc(dia(docs[g.hojas[0]].r.submitted_at))}</span>`;
     const pintar = () => {
-        const busca = enPlano(el('buscador-carpeta').value.trim());
         const grupos = new Map();
         docs.forEach((d, i) => {
             const k = claveDe(d.ev);
@@ -80,14 +78,12 @@
         });
         const lista = [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
         if (!grupos.has(separador)) separador = null;
-        // Buscando se mira la carpeta entera, no sólo la del tema abierto.
-        const abierta = !busca && separador !== null;
-        const cerradas = !busca && !abierta && lista.length > 0;
+        const abierta = separador !== null;
+        const cerradas = !abierta && lista.length > 0;
         temas = grupos;
         el('hojas-carpeta').className = `hojas-carpeta ${cerradas ? 'son-temas' : abierta ? 'esta-abierta' : ''}`;
-        el('btn-volver-carpeta').hidden = !abierta;
         el('separadores-carpeta').innerHTML = abierta
-            ? `<span class="carpeta-tema-pestana">${etiquetaDe(grupos.get(separador).nombre)}</span>` : '';
+            ? `<button type="button" class="carpeta-tema-pestana" title="Cerrar esta carpeta" aria-label="${esc(grupos.get(separador).nombre)}: cerrar esta carpeta">${etiquetaDe(grupos.get(separador).nombre)}</button>` : '';
 
         // Las carpetas de los temas, apiladas: de cada una se ve la franja de
         // arriba y su pestaña. Las hojas, igual.
@@ -102,22 +98,16 @@
             </button>`).join('');
             return;
         }
-        const palabras = busca.split(/\s+/);
-        const hojas = busca
-            ? docs.map((d, i) => i).filter(i => {
-                const t = enPlano(`${docs[i].ev.title} ${docs[i].ev.category} ${dia(docs[i].r.submitted_at, true)}`);
-                return palabras.every(p => t.includes(p));
-            })
-            : abierta ? grupos.get(separador).hojas : [];
+        const hojas = abierta ? grupos.get(separador).hojas : [];
         el('hojas-carpeta').innerHTML = hojas.length ? hojas.map(i => {
             const { r, ev } = docs[i];
             return `
             <button type="button" class="carpeta-hoja" data-hoja="${i}">
-                <span class="carpeta-hoja-pie"><span>${busca ? `${esc(ev.category || 'General')} · ` : ''}${esc(dia(r.submitted_at))}</span><b>${esc(estadoDe(r))}</b></span>
+                <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(estadoDe(r))}</b></span>
                 <span class="carpeta-hoja-titulo">${esc(ev.title)}</span>
                 <span class="carpeta-hoja-renglones" aria-hidden="true"></span>
             </button>`;
-        }).join('') : `<div class="persona-vacio carpeta-vacia">${busca ? 'Ninguna hoja con esas palabras.' : 'Todavía no tienes documentos. Aquí se guarda cada encuesta que contestas y cada firma que das.'}</div>`;
+        }).join('') : `<div class="persona-vacio carpeta-vacia">Todavía no tienes documentos. Aquí se guarda cada encuesta que contestas y cada firma que das.</div>`;
     };
 
     // ---------- Abrir y cerrar una carpeta ----------
@@ -155,7 +145,8 @@
     const medidas = (p) => ({ left: `${p.caja.left}px`, top: `${p.caja.top}px`, width: `${p.caja.width}px`, height: `${p.caja.height}px`, borderRadius: p.radio });
     const poner = (v, p) => { Object.assign(v.q('.vuelo-carpeta').style, medidas(p)); v.q('.vuelo-tapa').style.right = `${p.asoma}px`; };
     // La pestaña crece con la carpeta: las mismas medidas que en estilos.css.
-    const PESTANA = { cerrada: { top: '4px', height: '91px', fontSize: '0.65rem' }, abierta: { top: '14px', height: '150px', fontSize: '0.84rem' } };
+    const PESTANA = { cerrada: { top: '4px', height: '91px', fontSize: '0.65rem' }, abierta: { top: '14px', height: '150px', fontSize: '0.84rem' },
+        inicio: { top: '7%', height: '34%', width: '15px' }, hoja: { top: '7%', height: '150px', width: '27px' } };
     const viajar = async (v, de, a) => {
         const op = { duration: VIAJE, easing: 'cubic-bezier(.4,.05,.2,1)', fill: 'both' };
         v.q('.vuelo-carpeta').animate([medidas(de), medidas(a)], op);
@@ -187,11 +178,11 @@
     const enInicio = () => {
         const b = document.querySelector('.carpeta-inicio');
         const c = caja(b);
-        return c && { b, punta: { caja: c, radio: '3px 7px 7px 3px', asoma: c.width * 0.05 } };
+        return c && { b, punta: { caja: c, radio: '3px 7px 7px 3px', asoma: c.width * 0.05, pestana: 'inicio' } };
     };
     const enHoja = () => {
         const h = document.querySelector('.carpeta-abierta');
-        return { caja: h.getBoundingClientRect(), radio: getComputedStyle(h).borderTopLeftRadius, asoma: 9 };
+        return { caja: h.getBoundingClientRect(), radio: getComputedStyle(h).borderTopLeftRadius, asoma: 9, pestana: 'hoja' };
     };
     const enTema = (t) => ({ caja: t.querySelector('.carpeta-tema-cuerpo').getBoundingClientRect(), radio: '3px 7px 7px 3px', asoma: 8, pestana: 'cerrada' });
     const enPanel = () => ({ caja: el('hojas-carpeta').getBoundingClientRect(), radio: '3px 9px 0px 0px', asoma: 9, pestana: 'abierta' });
@@ -207,7 +198,6 @@
     const abrirTema = async (k) => {
         cortarVuelo();
         const h = el('hojas-carpeta'), sep = el('separadores-carpeta');
-        el('buscador-carpeta').value = '';
         const t = temaDe(k);
         alturaDeTemas = h.scrollTop;
         separador = k;
@@ -248,9 +238,8 @@
     };
 
     const volarAlInicio = async () => {
-        const ini = enInicio(), hoja = document.querySelector('.carpeta-abierta');
-        // Deslizada hacia abajo, la hoja ya se fue sola.
-        if (!ini || quieto() || hoja.style.transform.includes('calc')) return false;
+        const ini = enInicio();
+        if (!ini || quieto()) return false;
         const v = nuevoVuelo({ frente: TAPA_INICIO, clase: 'es-inicio' }), de = enHoja();
         poner(v, de);
         tapar(v, [ini.b]);
@@ -280,12 +269,9 @@
         const mia = ++vuelta;
         if (deQuien !== String(u.id)) docs = null;
         separador = null;
-        el('btn-volver-carpeta').hidden = true;
         el('hojas-carpeta').className = 'hojas-carpeta';
         deQuien = String(u.id);
         el('modal-carpeta').style.display = 'flex';
-        el('subtitulo-carpeta').innerText = '';
-        el('buscador-carpeta').value = '';
         el('separadores-carpeta').innerHTML = '';
         el('hojas-carpeta').innerHTML = '<div class="persona-vacio carpeta-vacia">Abriendo tu carpeta…</div>';
         volarALaHoja();
@@ -293,7 +279,6 @@
             const nuevos = await cargar(u.id);
             if (mia !== vuelta) return;
             docs = nuevos;
-            el('subtitulo-carpeta').innerText = `${u.name} · ${docs.length} ${docs.length === 1 ? 'documento' : 'documentos'}`;
             pintar();
         } catch (e) {
             console.error('Carpeta:', e);
@@ -521,7 +506,9 @@
         }
     };
 
-    el('buscador-carpeta').addEventListener('input', () => { if (docs) pintar(); });
+    // Deslizada hacia abajo la hoja ya se fue sola: ahí no hay tapa que cerrar.
+    el('modal-carpeta').__cerrarHoja = () => { cortarVuelo(); cerrarYa(); };
+    el('separadores-carpeta').addEventListener('click', () => window.volverATemasDeCarpeta());
     el('modal-carpeta').addEventListener('click', (e) => {
         const s = e.target.closest('[data-separador]');
         if (s) { abrirTema(s.dataset.separador); return; }
