@@ -59,6 +59,8 @@
 
     // ---------- La carpeta abierta ----------
     let temas = new Map();
+    // Al abrir un tema el montón está junto, con la del frente a la vista.
+    const juntar = () => { const h = el('hojas-carpeta'); h.scrollTop = h.scrollHeight; };
     // La única del montón que se ve entera enseña el documento de verdad.
     const enseñarUltima = async (i) => {
         const boton = document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
@@ -112,11 +114,13 @@
             </button>`).join('');
             return;
         }
-        const hojas = abierta ? grupos.get(separador).hojas : [];
-        el('hojas-carpeta').innerHTML = hojas.length ? hojas.map(i => {
+        // La más reciente va al frente, o sea la última: las de atrás se asoman por
+        // arriba al jalarla hacia abajo.
+        const hojas = abierta ? [...grupos.get(separador).hojas].reverse() : [];
+        el('hojas-carpeta').innerHTML = hojas.length ? hojas.map((i, n) => {
             const { r, ev } = docs[i];
             return `
-            <button type="button" class="carpeta-hoja" data-hoja="${i}">
+            <button type="button" class="carpeta-hoja" data-hoja="${i}" style="--p:${hojas.length - 1 - n}">
                 <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(estadoDe(r))}</b></span>
                 <span class="carpeta-hoja-titulo">${esc(ev.title)}</span>
                 <span class="carpeta-hoja-renglones" aria-hidden="true"></span>
@@ -216,7 +220,7 @@
         const t = temaDe(k);
         alturaDeTemas = h.scrollTop;
         separador = k;
-        if (!t || quieto()) { pintar(); h.scrollTop = 0; return; }
+        if (!t || quieto()) { pintar(); juntar(); return; }
 
         const v = vueloDeTema(k), de = enTema(t);
         // Las demás se quedan atrás: una foto de ellas que se apaga.
@@ -230,7 +234,7 @@
         pila.animate([{ opacity: 1 }, { opacity: 0 }], { duration: VIAJE, easing: 'ease-in', fill: 'forwards' });
 
         pintar();
-        h.scrollTop = 0;
+        juntar();
         const ver = tapar(v, [h, sep]), a = enPanel();
         // Hasta que llega, detrás se sigue viendo la carpeta grande.
         vestir(false);
