@@ -599,7 +599,10 @@
             hueco.appendChild(visor);
             window.abrirVisorImagenes([...suyas, ...material]);
             const marcos = [...visor.querySelectorAll('.visor-image-wrapper')], marco = marcos[0];
-            marcos.forEach((x, n) => x.style.setProperty('--n', n));
+            marcos.forEach((x, n) => {
+                x.style.setProperty('--n', n);
+                x.insertAdjacentHTML('beforebegin', '<div class="tope-pagina"></div>');
+            });
             ordenarPaginas();
             el('hojas-carpeta').classList.add('con-hoja-fuera');
             if (!quieto()) marcos.slice(1, 4).forEach(x => x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: SACAR }));

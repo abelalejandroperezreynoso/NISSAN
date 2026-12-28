@@ -8660,7 +8660,8 @@ Las reglas para usarlo:
     `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás
     pantallas se quedaría ahí dentro—. Las páginas van encimadas, la
     primera arriba, y al desplazar cada una sube y sale por encima de la carpeta,
-    descubriendo la siguiente (`position: sticky` con `bottom`); sólo se piden las
+    descubriendo la siguiente (`position: sticky` con `bottom`), de una en una: el
+    tope va en un `.tope-pagina` delante de cada página, no en ella; sólo se piden las
     tres de debajo; una pregunta tampoco se parte entre dos hojas. El zoom es el de siempre. Se guarda tocando la pestaña (el primer toque guarda el
     documento, el segundo cierra la carpeta) o la cartulina. El montón se abre junto
     (`juntar`), con la más reciente al frente: jalándola hacia abajo se asoman las

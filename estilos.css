@@ -8288,9 +8288,13 @@ a.fila-ios { text-decoration: none; color: inherit; }
     /* Sin relleno abajo: cambiaría desde dónde cuenta el `bottom` de las páginas. */
     padding: var(--arriba, 6px) var(--derecha, 7px) 0 var(--izquierda, 7px);
     background: none;
-    scroll-snap-type: none;
+    /* De página en página: una hoja no se queda a medio quitar. */
+    scroll-snap-type: y mandatory;
+    scroll-padding: 0;
     scrollbar-width: none;
 }
+/* El tope va delante de cada página y no en ella, que es `sticky` y se mueve. */
+#modal-visor.en-carpeta .tope-pagina { height: 0; scroll-snap-align: start; scroll-snap-stop: always; scroll-margin-top: var(--arriba, 6px); }
 #modal-visor.en-carpeta #visor-content::-webkit-scrollbar { display: none; }
 #modal-visor.en-carpeta .visor-image-wrapper {
     /* Todas esperan en el mismo sitio, la primera encima: `bottom` las sujeta ahí
@@ -8330,5 +8334,6 @@ a.fila-ios { text-decoration: none; color: inherit; }
 @keyframes aparece-hoja { from { opacity: 0; } }
 /* La del inicio es la misma que está abierta: mientras, no se ve dos veces. */
 body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
-/* Con una página ampliada, la pestaña no tapa lo que se lee. */
-.carpeta-abierta:has(.esta-ampliado) #separadores-carpeta { opacity: 0.45; }
+/* Con una página ampliada, la pestaña se quita: taparía lo que se lee. */
+#separadores-carpeta { transition: opacity 0.2s; }
+.carpeta-abierta:has(.esta-ampliado) #separadores-carpeta { opacity: 0; pointer-events: none; }
