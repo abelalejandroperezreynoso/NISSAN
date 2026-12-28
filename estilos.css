@@ -7884,7 +7884,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
 
 /* ==========================================
    «MI CARPETA» (25-carpeta.js)
-   Una carpeta manila en el inicio y, abierta, sus separadores y sus hojas.
+   Una carpeta manila en el inicio y, abierta, una carpeta por tema con sus hojas.
    ========================================== */
 .carpeta-inicio {
     position: relative;
@@ -7944,15 +7944,31 @@ a.fila-ios { text-decoration: none; color: inherit; }
     align-items: center;
     gap: 3px;
     border-radius: 5px 5px 7px 7px;
-    background: linear-gradient(#f5dda3, #edca80);
+    background: url(iconos/cartulina.png), linear-gradient(#f5dda3, #edca80);
+    background-size: 64px, auto;
     box-shadow: 0 -1px 3px rgba(90, 60, 0, 0.22);
+}
+.carpeta-inicio-frente::after, .vuelo-tapa::after {
+    /* Los dobleces que trae de fábrica junto al lomo */
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 9px;
+    height: 7px;
+    border: solid rgba(120, 80, 10, 0.16);
+    border-width: 1px 0;
 }
 .carpeta-inicio-titulo { font-size: 1.2rem; font-weight: 700; color: #4a3305; }
 
-.carpeta-abierta.hoja-contenido { background: #f6eedc; height: 100%; }
+/* El interior de la carpeta grande. La entrada no es la de las demás hojas: la
+   pone el viaje de la carpeta (25-carpeta.js). */
+.carpeta-abierta.hoja-contenido { background: url(iconos/cartulina.png), linear-gradient(#d9b062, #c99c4c); background-size: 64px, auto; animation: none; height: 100%; }
 .carpeta-abierta .hoja-encabezado-lista { background: transparent; border-bottom: none; }
 .carpeta-abierta .hoja-titulo { color: #4a3305; }
-.carpeta-abierta .hoja-subtitulo { color: #6b4e14; }
+.carpeta-abierta .hoja-subtitulo { color: #4f380a; }
+.carpeta-abierta.hoja-contenido::before { background: rgba(74, 51, 5, 0.35); }
+.carpeta-abierta .ios-boton-icono { background: rgba(255, 255, 255, 0.5); }
 #buscador-carpeta {
     flex-shrink: 0;
     margin: 0 16px 12px;
@@ -7995,7 +8011,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
 .carpeta-tema-pestana {
     position: relative;
     z-index: 1;
-    display: block;
+    display: flow-root;
     box-sizing: border-box;
     width: max-content;
     min-width: 34%;
@@ -8003,24 +8019,35 @@ a.fila-ios { text-decoration: none; color: inherit; }
     height: 36px;
     /* Izquierda, centro y derecha, por turnos. */
     margin-left: calc(var(--corrida, 0) * 18%);
-    padding: 0 16px;
+    padding: 0 9px;
     border-radius: 7px 10px 0 0;
-    background: #dcb363;
+    background: #e9c880;
     color: #3b2904;
     font-size: 0.92rem;
     font-weight: 700;
-    line-height: 37px;
     text-align: center;
+    box-shadow: 0 -2px 4px rgba(90, 60, 0, 0.2);
+}
+/* La etiqueta pegada en la pestaña */
+.carpeta-tema-pestana > span {
+    display: block;
+    margin: 6px 0 0;
+    padding: 0 10px;
+    border-top: 3px solid #c0392b;
+    border-radius: 2px;
+    background: #fffdf6;
+    box-shadow: 0 1px 1.5px rgba(90, 60, 0, 0.35);
+    font-size: 0.84rem;
+    line-height: 22px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    box-shadow: 0 -2px 4px rgba(90, 60, 0, 0.14);
 }
 .carpeta-tema-fondo {
     position: absolute;
     inset: 35px 0 0;
     border-radius: 0 7px 7px 7px;
-    background: #dcb363;
+    background: #e9c880;
     box-shadow: 0 -2px 5px rgba(90, 60, 0, 0.16);
 }
 .carpeta-tema-fondo span {
@@ -8040,7 +8067,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
     box-sizing: border-box;
     padding: 11px 16px;
     border-radius: 5px 5px 7px 7px;
-    background: linear-gradient(#f5dda3, #edca80);
+    background: url(iconos/cartulina.png), linear-gradient(#f5dda3, #edca80);
+    background-size: 64px, auto;
     box-shadow: 0 -1px 3px rgba(90, 60, 0, 0.22), 0 6px 14px rgba(90, 60, 0, 0.12);
     color: #5b420f;
     font-size: 0.84rem;
@@ -8065,11 +8093,38 @@ a.fila-ios { text-decoration: none; color: inherit; }
     padding-left: 14px;
     padding-right: 14px;
     border-radius: 0 9px 0 0;
-    background: #dcb363;
-    animation: abrir-carpeta 0.22s ease-out;
+    background: #e9c880;
 }
-@keyframes abrir-carpeta { from { transform: translateY(26px); opacity: 0.4; } }
-@media (prefers-reduced-motion: reduce) { #hojas-carpeta.esta-abierta { animation: none; } }
+/* Lo de dentro sale por turnos al caer la tapa. */
+.entrando > .carpeta-tema { animation: salir-de-carpeta 0.42s cubic-bezier(0.2, 0.8, 0.3, 1.08) calc(var(--orden, 0) * 55ms) backwards; }
+.entrando > .carpeta-hoja { animation: salir-de-carpeta 0.36s cubic-bezier(0.2, 0.8, 0.3, 1.05) calc(var(--orden, 0) * 35ms) backwards; }
+@keyframes salir-de-carpeta { from { transform: translateY(90px); opacity: 0; } }
+
+/* La copia que viaja al abrir y cerrar una carpeta */
+.carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }
+.vuelo-carpeta { position: absolute; perspective: 1700px; }
+.vuelo-carpeta > .carpeta-tema-pestana { position: absolute; left: 0; bottom: calc(100% - 1px); }
+.vuelo-fondo, .vuelo-papel, .vuelo-tapa { position: absolute; inset: 0; border-radius: inherit; }
+.vuelo-fondo { background: #e9c880; box-shadow: 0 10px 26px rgba(70, 45, 0, 0.3); }
+.vuelo-papel { inset: 4px 3% 12px; border-radius: 1px; background: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, 0.25); }
+.vuelo-tapa {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: 50% 100%;
+    background: url(iconos/cartulina.png), linear-gradient(#f5dda3, #edca80);
+    background-size: 64px, auto;
+    box-shadow: 0 -1px 4px rgba(90, 60, 0, 0.3);
+    will-change: transform;
+}
+.vuelo-tapa .carpeta-tema-frente { inset: 0 0 auto; background: none; box-shadow: none; }
+.es-inicio .vuelo-fondo, .es-inicio .carpeta-tema-pestana { background: #dcb363; }
+.es-inicio .carpeta-tema-pestana { width: 34%; height: 15px; }
+/* Girando la tapa ya se ve la carpeta de verdad debajo. */
+.carpeta-vuelo.sin-fondo .vuelo-fondo,
+.carpeta-vuelo.sin-fondo .vuelo-papel,
+.carpeta-vuelo.sin-fondo .carpeta-tema-pestana { visibility: hidden; }
+.carpeta-pila { position: absolute; box-sizing: border-box; overflow: hidden; padding: 4px 12px 0; }
 .carpeta-vacia { grid-column: 1 / -1; color: #6b4e14; }
 /* Una hoja carta en pequeño */
 .carpeta-hoja {
