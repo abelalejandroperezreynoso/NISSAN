@@ -7436,6 +7436,7 @@ html.fondo-anclado body {
     animation: none;
 }
 .asistente-taller .asistente-mensajes { flex: none; overflow: visible; padding-top: 24px; padding-bottom: 24px; }
+.asistente-taller .asistente-cambio-acciones { display: none; }
 .asistente-taller .asistente-tabla { overflow: visible; }
 .asistente-taller .asistente-tabla th { white-space: normal; }
 .asistente-taller .asistente-texto pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
@@ -7494,7 +7495,8 @@ html.fondo-anclado body {
 .asistente-cambio-imagen { margin-top: 12px; }
 .asistente-cambio-imagen img { display: block; max-width: 100%; max-height: 240px; border-radius: 12px; border: 1px solid #e2e5ea; box-sizing: border-box; cursor: zoom-in; }
 .asistente-cambio-tapado { margin-top: 6px; color: #6b6b6b; font-size: 0.88rem; line-height: 1.4; }
-.asistente-cambio-tapar { margin-top: 2px; padding: 8px 0; min-height: 40px; background: none; border: none; color: #007aff; font: inherit; font-weight: 600; cursor: pointer; }
+.asistente-cambio-acciones { display: flex; flex-wrap: wrap; column-gap: 22px; }
+.asistente-cambio-ver, .asistente-cambio-tapar { margin-top: 2px; padding: 8px 0; min-height: 40px; background: none; border: none; color: #007aff; font: inherit; font-weight: 600; cursor: pointer; }
 /* La hoja de tapar (24-tapar-imagen.js): el dedo dibuja, así que nada se desplaza. */
 .tapar-marco { position: relative; overflow: hidden; background: #f0f2f5; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin: 0 0 calc(32px + env(safe-area-inset-bottom)); }
 .tapar-marco canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 68vh; transform-origin: 0 0; cursor: crosshair; }

@@ -161,6 +161,7 @@ Para cambiar datos:
 - Cada cambio se le enseña al administrador en una tarjeta y no se escribe hasta que pulsa «Confirmar»: no le pidas que confirme por escrito, la tarjeta ya lo hace. Si lo cancela, no insistas ni lo intentes de otra manera.
 - Si te piden varios cambios que no dependen uno de otro, haz todas las llamadas en el mismo turno: las tarjetas salen juntas y el administrador las confirma de una vez. No esperes a que termine una para pedir la siguiente.
 - Prefiere lo que tiene vuelta atrás: dar de baja a una persona (is_active = false) antes que borrarla, y apagar una encuesta (active = false) antes que borrarla con todo lo contestado.
+- No hables de cómo funcionas por dentro: ni nombres de herramientas ni «no llamé a la herramienta…». Di lo que revisaste, lo que encontraste y lo que cambió.
 - Después de escribir, di lo que de verdad devolvió la herramienta (cuántas filas cambiaron), no lo que se esperaba. Si cambiaron menos de las esperadas, dilo.
 
 Cómo funciona la aplicación:
@@ -175,7 +176,7 @@ Cómo funciona la aplicación:
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). No puedes abrir enlaces ni subir un PDF o una presentación: ésos los sube el administrador desde la hoja de la encuesta.
 - El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Si la imagen es el reporte o la presentación de lo que se da de alta, ponla como material con imagenes_material de crear_encuesta_copiando: es lo que la gente tiene que leer antes de firmar. Lo que lleve datos personales o confidenciales tápalo con ocultar, y tampoco lo escribas en el título ni en la descripción; en tu respuesta di qué se tapó, y si la imagen lleva un rótulo como «Nissan Internal» o «Confidencial» avisa de que es un documento interno, que tapar partes no cambia eso. Fuera de eso no se guarda en ningún lado; para agregarla a una encuesta que ya existe, se sube desde su hoja.
-- Las imágenes del material de una encuesta ya guardada las puedes ver con ver_material_de_encuesta y, si llevan algo confidencial, proponer taparlo con tapar_material_de_encuesta. Si te preguntan por «el incidente que acabo de guardar», busca antes su id.
+- Las imágenes del material de una encuesta ya guardada las puedes ver con ver_material_de_encuesta y, si llevan algo confidencial, proponer taparlo con tapar_material_de_encuesta. Si no hay nada que tapar, contéstalo en una o dos frases, sin lista: «Revisé el reporte (1 página) y no hay nada que tapar: no aparecen nombres, números de empleado ni caras», más el aviso del rótulo interno si lo lleva. Si te preguntan por «el incidente que acabo de guardar», busca antes su id.
 - Para pasar un curso viejo a encuesta usa migrar_incidente_a_encuesta: sus fotos pasan al material y el curso deja de salir en «Cursos». «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Consulta clasificaciones_de_encuestas y propón una que sea de capacitación, nunca la de incidentes; pregunta sólo si no hay ninguna clara. Al migrar, la encuesta nueva se le pide a quien le toque según la encuesta que se copia: dilo antes, que la tarjeta trae a cuántas personas. «El 1» o «el tercero» es el de tu última lista. Para migrar varios, uno por llamada pero con todas juntas en el mismo turno (hasta 15), y sigue con la siguiente tanda sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
 - Borrar un curso de incidents con borrar_registros lo elimina por completo, con sus fotos y sus archivos en Storage, que es lo que libera espacio.
@@ -3908,7 +3909,7 @@ window.nuevoTurnoAsistente = (apunte) => {
                             <div class="asistente-cambio-titulo">${esc(p.titulo)}</div>
                             ${campos ? `<div class="asistente-cambio-campos">${campos}</div>` : ''}
                             ${filas ? `<ul class="asistente-cambio-lista">${filas}</ul>` : ''}
-                            ${(p.material || []).map(() => '<div class="asistente-cambio-imagen"><img alt="Imagen que queda como material"><div class="asistente-cambio-tapado"></div><button type="button" class="asistente-cambio-tapar"></button></div>').join('')}
+                            ${(p.material || []).map(() => '<div class="asistente-cambio-imagen"><img alt="Imagen que queda como material"><div class="asistente-cambio-tapado"></div><div class="asistente-cambio-acciones"><button type="button" class="asistente-cambio-ver">Ver cómo queda</button><button type="button" class="asistente-cambio-tapar"></button></div></div>').join('')}
                             ${p.nota ? `<div class="asistente-cambio-nota">${esc(p.nota)}</div>` : ''}
                             <div class="asistente-cambio-botones">
                                 <button type="button" class="asistente-cambio-cancelar">Cancelar</button>
@@ -3917,7 +3918,7 @@ window.nuevoTurnoAsistente = (apunte) => {
                             <div class="asistente-cambio-estado" hidden></div>`;
                         // Cada imagen, como va a quedar, y la puerta para corregir lo tapado.
                         tarjeta.querySelectorAll('.asistente-cambio-imagen').forEach((nodoImg, i) => {
-                            const m = p.material[i], img = nodoImg.querySelector('img'), btn = nodoImg.querySelector('button');
+                            const m = p.material[i], img = nodoImg.querySelector('img'), btn = nodoImg.querySelector('.asistente-cambio-tapar');
                             const pintarImagen = () => {
                                 img.src = m.url;
                                 const que = [...new Set(m.cajas.map(k => k.que).filter(Boolean))].join(', ');
@@ -3926,7 +3927,10 @@ window.nuevoTurnoAsistente = (apunte) => {
                                 btn.textContent = m.cajas.length ? 'Corregir lo tapado' : 'Tapar partes';
                                 parte.tapado = p.material.map(x => x.cajas.length).reduce((t, x) => t + x, 0);
                             };
-                            img.onclick = () => window.abrirVisorImagenes && window.abrirVisorImagenes([m.url]);
+                            // A pantalla completa y con zoom: en la tarjeta la letra no se lee.
+                            const verGrande = () => window.abrirVisorImagenes && window.abrirVisorImagenes([m.url]);
+                            img.onclick = verGrande;
+                            nodoImg.querySelector('.asistente-cambio-ver').onclick = verGrande;
                             btn.onclick = async () => {
                                 const cajas = await window.editarPartesTapadas(m.original, m.cajas);
                                 // Se pudo decidir o detener mientras tanto: ya no se toca.

@@ -1731,7 +1731,7 @@ Las reglas para usarlo:
   (`ocultar`, recuadros en **píxeles absolutos** de la imagen, que por eso viaja
   con su medida: el modelo falla con coordenadas de 0 a 1000). Lo tapado se difumina
   dentro de la imagen (`taparImagen`) dejando sólo el color medio de unos pocos
-  bloques con ruido —un desenfoque corriente deja adivinar un número—, la tarjeta enseña exactamente lo que sube y
+  bloques con ruido —un desenfoque corriente deja adivinar un número—, la tarjeta enseña exactamente lo que sube —en grande con «Ver cómo queda», que abre el visor— y
   quien confirma lo corrige con «Corregir lo tapado» (`editarPartesTapadas`): el
   modelo se equivoca de sitio y se deja cosas, así que **eso no se quita**. Un
   rótulo como «Nissan Internal» no se tapa: se avisa. La imagen sin tapar sí llega
