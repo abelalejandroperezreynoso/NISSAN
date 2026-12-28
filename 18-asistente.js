@@ -426,7 +426,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'ver_material_de_encuesta',
-        description: 'Te enseña las páginas del material de una encuesta ya guardada (su reporte, sus fotos, su presentación), como imágenes que puedes leer. Úsala cuando pregunten qué dice el material de una encuesta o pidan revisar si lleva algo confidencial. Hasta 6 páginas por llamada.',
+        description: 'Te enseña las páginas del material de una encuesta ya guardada (su reporte, sus fotos, su presentación), como imágenes que puedes leer. Úsala cuando pregunten qué dice el material de una encuesta o pidan revisar si lleva algo confidencial. Hasta 6 páginas por llamada. La pantalla se las enseña también al administrador, así que no le describas cómo se ven.',
         input_schema: {
             type: 'object',
             properties: {
@@ -1535,8 +1535,12 @@ const bajarPagina = async (m) => {
 const tipoPorContenido = (b64) => b64.startsWith('/9j/') ? 'image/jpeg' : b64.startsWith('iVBOR') ? 'image/png' : b64.startsWith('R0lG') ? 'image/gif' : 'image/webp';
 const MAX_PAGINAS_VISTAS = 6;
 
+// Las páginas que miró, por el id de su `tool_use`: la pantalla se las enseña
+// también a quien pregunta, que si no tendría que creerle sin ver nada.
+window.paginasVistasDelAsistente = {};
+
 window.EJECUTAR_HERRAMIENTA = {
-    async ver_material_de_encuesta(e) {
+    async ver_material_de_encuesta(e, ctx) {
         const { paginas, sueltos } = await paginasDelMaterial(e.encuesta_id);
         const desde = Math.max(1, Number(e.desde_pagina) || 1);
         const vistas = paginas.filter(m => m.n >= desde).slice(0, MAX_PAGINAS_VISTAS);
@@ -1544,8 +1548,9 @@ window.EJECUTAR_HERRAMIENTA = {
             const blob = await bajarPagina(m);
             const datos = await blobABase64Asistente(blob), tipo = tipoPorContenido(datos);
             const img = await window.cargarImagenParaTapar(`data:${tipo};base64,${datos}`);
-            return { rotulo: `Página ${m.n} (${img.naturalWidth} × ${img.naturalHeight} píxeles), de «${m.nombre}»:`, tipo, datos };
+            return { rotulo: `Página ${m.n} (${img.naturalWidth} × ${img.naturalHeight} píxeles), de «${m.nombre}»:`, tipo, datos, n: m.n, nombre: m.nombre, ancho: img.naturalWidth, alto: img.naturalHeight };
         }));
+        if (ctx && ctx.idUso && imagenes.length) window.paginasVistasDelAsistente[ctx.idUso] = imagenes;
         return {
             paginas: paginas.length, enseñadas: vistas.map(m => m.n),
             ...(paginas.length ? {} : { nota: 'Esta encuesta no tiene imágenes de material.' }),
@@ -3011,7 +3016,7 @@ window.preguntarAlAsistente = async (texto, imagenes = []) => {
                 window.pintarEstadoAsistente(true, 'Consultando datos…');
             }
             resultados.forEach((r, i) => chips[i].terminar(!r.is_error));
-            usos.forEach(u => { if (window.hojasDeReflexion[u.id]) turno.hoja(u.id); if (window.graficasDelAsistente[u.id]) turno.grafica(u.id); });
+            usos.forEach(u => { if (window.hojasDeReflexion[u.id]) turno.hoja(u.id); if (window.graficasDelAsistente[u.id]) turno.grafica(u.id); if (window.paginasVistasDelAsistente[u.id]) turno.paginas(u.id); });
             if (a.detenido) throw new Anthropic.APIUserAbortError();
             // Todos los resultados en un solo mensaje.
             a.mensajes.push({ role: 'user', content: resultados });
@@ -3419,6 +3424,7 @@ window.redibujarHistorialAsistente = () => {
                     turno.herramienta(window.rotuloDeHerramienta(u.name, u.input)).terminar(true);
                     if (window.hojasDeReflexion[u.id]) turno.hoja(u.id);
                     if (window.graficasDelAsistente[u.id]) turno.grafica(u.id);
+                    if (window.paginasVistasDelAsistente[u.id]) turno.paginas(u.id);
                 });
         }
     });
@@ -4018,6 +4024,24 @@ window.nuevoTurnoAsistente = (apunte) => {
         grafica(id) {
             apuntar({ tipo: 'nota', texto: window.graficasDelAsistente[id].titulo + ' (imagen)' });
             nodo.appendChild(window.tarjetaDeGraficaDelAsistente(id));
+            bajarAlFinal();
+        },
+        // Las páginas que miró: tocar una abre el visor, con todas y con zoom.
+        paginas(id) {
+            const l = window.paginasVistasDelAsistente[id], urls = l.map(p => `data:${p.tipo};base64,${p.datos}`);
+            apuntar({ tipo: 'nota', texto: `${l[0].nombre} (${l.length === 1 ? 'imagen' : l.length + ' imágenes'})` });
+            const n = document.createElement('div');
+            n.className = 'asistente-paginas' + (l.length > 1 ? ' son-varias' : '');
+            l.forEach((p, i) => {
+                const img = document.createElement('img');
+                img.src = urls[i];
+                img.width = p.ancho; img.height = p.alto;
+                img.alt = `Página ${p.n} de ${p.nombre}`;
+                // El visor entra por la primera: se le da desde la que se tocó.
+                img.onclick = () => window.abrirVisorImagenes && window.abrirVisorImagenes([...urls.slice(i), ...urls.slice(0, i)]);
+                n.appendChild(img);
+            });
+            nodo.appendChild(n);
             bajarAlFinal();
         },
         nota(texto, esError) {

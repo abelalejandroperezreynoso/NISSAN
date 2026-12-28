@@ -7424,6 +7424,10 @@ html.fondo-anclado body {
     margin: 0 0 10px;
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
 }
+/* Las páginas del material que miró el asistente. */
+.asistente-paginas { display: grid; gap: 8px; align-items: start; }
+.asistente-paginas.son-varias { grid-template-columns: 1fr 1fr; }
+.asistente-paginas img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid #e2e5ea; box-sizing: border-box; cursor: zoom-in; }
 .asistente-grafica { display: block; width: calc(100% + 16px); margin: -4px -8px 0; max-width: none; height: auto; border-radius: 10px; }
 /* La copia que se fotografía para «Copiar como imagen» (22-imagen-asistente.js):
    entera, sin animación —empezaría transparente— y sin nada que se desplace. */

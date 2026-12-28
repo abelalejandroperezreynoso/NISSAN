@@ -1737,7 +1737,8 @@ Las reglas para usarlo:
   rótulo como «Nissan Internal» no se tapa: se avisa. La imagen sin tapar sí llega
   a Anthropic, que es quien la lee. Lo que se sube desde la hoja no pasa por aquí,
   pero lo ya guardado se revisa y se tapa después: `ver_material_de_encuesta` le
-  manda las páginas (como imágenes dentro del `tool_result`) y
+  manda las páginas (como imágenes dentro del `tool_result`), que salen también en la conversación
+  (`turno.paginas(id)`, haya o no algo que tapar), y
   `tapar_material_de_encuesta` sube el documento **en otra carpeta**, cambia las
   fichas y borra la de antes; con el mismo nombre, el CDN seguiría sirviendo lo
   que se quería tapar.
