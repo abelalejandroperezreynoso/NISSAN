@@ -722,6 +722,10 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 id: `riesgo_${d.r.id}`, title: d.r.peligro, riesgo: d,
                 date: window.diaLocal(new Date()), tipo: 'Riesgo', grado: 'Pendiente', virtual_type: 'riesgo'
             }));
+            (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({
+                id: `observacion_${o.id}`, title: o.hoja.actividad, observacion: o,
+                date: window.diaLocal(new Date()), tipo: 'Observación', grado: 'Pendiente', virtual_type: 'observacion'
+            }));
 
             const misDirectosFull = window.todosLosEmpleadosData.filter(e => String(e.supId) === String(user.id));
             const equipoDirectoIds = misDirectosFull.map(e => String(e.id));
@@ -1331,6 +1335,7 @@ if (item.virtual_type === 'waiting_boss') {
             // encuesta con la gente que espera, que es la que el botón deja
             // programar —toda o unos cuantos, y el resto otro día—.
             if (item.virtual_type === 'riesgo') return window.tarjetaDeRiesgo(item.riesgo);
+            if (item.virtual_type === 'observacion') return window.tarjetaDeObservacion(item.observacion);
             if (item.virtual_type === 'despliegue') return window.tarjetaDeDespliegue(item);
             if (item.virtual_type === 'programar_curso') {
                 const grupo = (window.cursosPorProgramar || {})[String(item.real_eval_id)];

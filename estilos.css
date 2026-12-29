@@ -775,7 +775,7 @@ button.btn-login:disabled {
 #modal-visor {
     display: none;
     position: fixed;
-    z-index: 3000;
+    z-index: 1000010;   /* sobre cualquier hoja que lo abra */
     left: 0;
     top: 0;
     width: 100%;
@@ -8209,3 +8209,27 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 .hojas-carpeta.son-dobles::after { height: max(0px, 100cqh - 64.71cqw + 12px); }
 #modal-visor.en-carpeta.es-doble .visor-image-wrapper { --alto: 64.71cqw; }
 #modal-visor.en-carpeta.es-doble .visor-img-item { aspect-ratio: 17 / 11; }
+
+/* El formato de observación de la operación (29-observacion.js). */
+#modal-observacion [hidden] { display: none; }
+#modal-observacion select, #modal-observacion textarea, #modal-observacion input, #modal-observacion-ssv textarea { font-size: 16px; width: 100%; box-sizing: border-box; margin-top: 6px; }
+.observacion-llenar { display: block; width: 100%; box-sizing: border-box; padding: 14px; border: 0; border-radius: 10px; background: #2563eb; color: white; font-size: 1rem; }
+.observacion-llenar span { display: block; margin-top: 3px; font-size: 0.8rem; opacity: 0.85; }
+.observacion-o { margin: 12px 0 8px; text-align: center; font-size: 0.85rem; color: #64748b; }
+.observacion-eleccion { display: flex; gap: 8px; margin: 10px 0; }
+.observacion-eleccion button, .observacion-revisa button { flex: 1; min-height: 44px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; color: #475569; font-size: 0.9rem; }
+.observacion-eleccion .elegido, .observacion-revisa .elegido { border-color: #2563eb; background: #2563eb; color: white; font-weight: 700; }
+.observacion-eleccion [data-r="b"].elegido { border-color: #15803d; background: #15803d; }
+.observacion-eleccion [data-r="m"].elegido { border-color: #c2410c; background: #c2410c; }
+.observacion-revisa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
+.observacion-rotulo { font-size: 0.9rem; font-weight: 600; }
+.observacion-punto { padding: 14px 0; border-bottom: 1px solid #e2e8f0; }
+.observacion-punto:last-child { border-bottom: 0; }
+.observacion-punto.falta { margin: 0 -10px; padding: 14px 10px; border-radius: 10px; background: #fef2f2; }
+.observacion-punto-nombre { font-weight: 700; }
+.observacion-punto-detalle { margin-top: 3px; font-size: 0.82rem; line-height: 1.4; color: #64748b; }
+.observacion-ficha { display: inline-flex; align-items: center; margin: 6px 6px 0 0; padding-left: 12px; border-radius: 18px; background: #e0e7ff; color: #1e3a8a; font-size: 0.88rem; }
+.observacion-ficha button { min-width: 36px; min-height: 36px; border: 0; background: none; color: inherit; font-size: 0.95rem; }
+.observacion-nota { margin: 12px 4px 0; text-align: center; font-size: 0.82rem; line-height: 1.4; color: #64748b; }
+.observacion-miniatura { display: block; width: 100%; padding: 0; margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; overflow: hidden; }
+.observacion-miniatura img { display: block; width: 100%; }

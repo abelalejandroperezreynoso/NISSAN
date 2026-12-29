@@ -747,7 +747,9 @@
                 if (resp.error || preg.error) throw resp.error || preg.error;
                 preguntasDe[id] = preg.data || [];
                 const p1 = portadas[String(id)], reporte = p1 && { url: p1.url };
-                const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue, reporte });
+                // La observación llenada en la aplicación es su propia hoja.
+                const observacion = (resp.data.answers_json || {})[window.LLAVE_OBSERVACION];
+                const blobs = observacion ? [await window.hojaDeObservacion(observacion)] : await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue, reporte });
                 // Cerrada mientras se dibujaba: nadie las soltaría después.
                 if (mapa !== hechas) throw new Error('carpeta cerrada');
                 const suyas = blobs.map(b => URL.createObjectURL(b));
