@@ -197,7 +197,10 @@
             <span class="carpeta-tema-pestana">${nombre ? etiquetaDe(nombre) : ''}</span>
             <span class="vuelo-fondo"></span><span class="vuelo-papel"></span>
             <span class="vuelo-tapa"><span class="vuelo-cara">${frente}</span><span class="vuelo-cara vuelo-cara--dentro"></span></span></div>`;
-        document.body.appendChild(nodo);
+        // Va dentro de la hoja y no en `<body>`: abrirla ancla el fondo y mueve el
+        // desplazamiento, y Safari en iOS dejaba la copia corrida hacia arriba esa medida.
+        ['click', 'touchstart', 'mousedown'].forEach(x => nodo.addEventListener(x, e => e.stopPropagation(), { passive: true }));
+        el('modal-carpeta').appendChild(nodo);
         const v = { nodo, alCortar: [], q: (x) => nodo.querySelector(x) };
         enVuelo = v;
         return v;
@@ -319,9 +322,10 @@
         if (enVuelo !== v) return true;
         v.nodo.style.visibility = '';
         if (!await girarTapa(v, false)) return true;
-        v.alCortar.pop();
-        cerrarYa();
-        // La del inicio se vuelve a medir: cerrar la hoja suelta el fondo.
+        // La hoja se cierra al llegar: antes, soltar el fondo correría la copia.
+        const modal = el('modal-carpeta'), op = { duration: VIAJE, fill: 'forwards' }, claro = modal.animate([{}, { backdropFilter: 'blur(0px)', webkitBackdropFilter: 'blur(0px)' }], op);
+        v.alCortar.push(() => claro.cancel());
+        tapar(v, [document.querySelector('.carpeta-abierta')]);
         if (await viajar(v, de, (enInicio() || ini).punta)) cortarVuelo();
         return true;
     };

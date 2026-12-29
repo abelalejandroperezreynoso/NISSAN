@@ -23,7 +23,7 @@
     const ficha = (id) => (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(id));
     const usuario = () => { try { return JSON.parse(localStorage.getItem('usuarioLogueado')); } catch (e) { return null; } };
     const dia = (f) => String(f || '').split('-').reverse().join('/');
-    const MAX_TECNICOS = 4;
+    const MAX_TECNICOS = 10;
     const SOLITARIO = 'Trabajo en solitario', PRIMERA = 'Primera observación en la aplicación';
 
     window.pideFormatoDeObservacion = (q) => window.esPreguntaDeFoto(q) && /hoja de observacion/.test(plano(q.question_text));
@@ -56,25 +56,20 @@
     for (let r = 2; r <= 59; r++) Y[r + 1] = Y[r] + altoDe(r);
     const ANCHO = MARGEN * 2 + U * 38, ALTO = Y[60] + MARGEN;
     const columna = (l) => [...l].reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0);
-    const caja = (ref) => {
+    const cajaDe = (ref) => {
         const [a, b = a] = ref.split(':'), [, c1, r1] = a.match(/([A-Z]+)(\d+)/), [, c2, r2] = b.match(/([A-Z]+)(\d+)/);
         return { x: MARGEN + (columna(c1) - 2) * U, y: Y[r1], w: (columna(c2) - columna(c1) + 1) * U, h: Y[+r2 + 1] - Y[r1] };
     };
     const AZUL = '#DAE3F3';
-    let logo = null;
-    const cargarLogo = () => logo || (logo = new Promise(ok => {
-        const i = new Image();
-        i.onload = () => ok(i);
-        i.onerror = () => { logo = null; ok(null); };
-        i.src = `29-logo-observacion.png?v=${window.VERSION_APP}`;
-    }));
-
     window.lienzoDeObservacion = async (d, k = 1.5) => {
-        const marca = await cargarLogo(), l = document.createElement('canvas');
-        l.width = Math.round(ANCHO * k); l.height = Math.round(ALTO * k);
+        const l = document.createElement('canvas'), tecnicos = d.tecnicos || [], apretados = tecnicos.length > 4;
+        // Con más de cuatro técnicos el renglón de las firmas crece: van de dos en dos.
+        const extra = apretados ? Math.max(0, Math.ceil(tecnicos.length / 2) * 60 - cajaDe('R57:Y59').h) : 0;
+        const caja = (ref) => { const x = cajaDe(ref); return /59$/.test(ref) ? { ...x, h: x.h + extra } : x; };
+        l.width = Math.round(ANCHO * k); l.height = Math.round((ALTO + extra) * k);
         const c = l.getContext('2d');
         c.scale(k, k);
-        c.fillStyle = '#fff'; c.fillRect(0, 0, ANCHO, ALTO);
+        c.fillStyle = '#fff'; c.fillRect(0, 0, ANCHO, ALTO + extra);
         const letra = (px, negrita) => { c.font = `${negrita ? 'bold ' : ''}${px}px Arial, Helvetica, sans-serif`; };
         // El texto se parte en renglones y, si no cabe, encoge. `tramos` es
         // [[texto, negrita, proporción], …]: en los puntos el nombre va más grande.
@@ -134,9 +129,7 @@
         const f = d.firmas || {};
 
         // Encabezado
-        const m = celda('B2:I4', '');
-        if (marca) { const e = Math.min((m.w - 60) / marca.naturalWidth, (m.h - 14) / marca.naturalHeight), w = marca.naturalWidth * e, h = marca.naturalHeight * e; c.drawImage(marca, m.x + (m.w - w) / 2, m.y + (m.h - h) / 2, w, h); }
-        celda('J2:AG4', 'Formato Observación de Trabajo', { fondo: true, negrita: true, px: 26.7 });
+        celda('B2:AG4', 'Formato Observación de Trabajo', { fondo: true, negrita: true, px: 26.7 });
         cabeza('AH2:AJ2', 'SSV', 12); cabeza('AK2:AM2', 'SV');
         celda('AH3:AJ4', d.ssv ? corto(d.ssv) : '', { px: 13 });
         celda('AK3:AM4', f[d.observador.id] ? corto(d.observador) : '', { px: 13 });
@@ -154,7 +147,7 @@
         if (d.planeado === false) { paloma(px0 + 4, py - 13, 13); px0 += 22; }
         c.fillText(')', px0, py);
         cabeza('B6:E7', 'Observador:'); celda('F6:K7', d.observador.nombre);
-        cabeza('L6:O7', 'Grupo de Trabajo:'); celda('P6:V7', (d.tecnicos || []).map(t => t.nombre).join(', '));
+        cabeza('L6:O7', 'Grupo de Trabajo:'); celda('P6:V7', tecnicos.map(t => tecnicos.length > 2 ? corto(t) : t.nombre).join(', '));
         celda('AA6:AM7', d.actividad);
 
         // 1. Preparación
@@ -202,17 +195,23 @@
             if (!p || !v) return;
             const lado = solo ? b.h - 8 : Math.min(b.w - 4, b.h * 0.6);
             window.dibujarQrDeFirma(c, solo ? b.x + 4 : b.x + (b.w - lado) / 2, b.y + (solo ? 4 : 1), lado, p.id, v.codigo);
-            const texto = [[solo ? p.nombre : corto(p), true], [`\nNo. ${p.id}\n${cuando(v)}\n${v.codigo}`]];
+            const texto = [[solo && !(apretados && b.h < 70) ? p.nombre : corto(p), true], [`\nNo. ${p.id}\n${cuando(v)}\n${v.codigo}`]];
             escribir(texto, solo ? { x: b.x + lado + 2, y: b.y, w: b.w - lado - 4, h: b.h } : { x: b.x, y: b.y + lado, w: b.w, h: b.h - lado }, { px: solo ? 12.5 : 9, hor: solo ? 'left' : 'center' });
         };
-        firmar(d.observador, f[d.observador.id], celda('B57:I59', ''), true);
-        firmar(d.lider, d.lider && f[d.lider.id], celda('J57:Q59', d.solitario ? SOLITARIO : ''), true);
-        const t = celda('R57:Y59', ''), n = (d.tecnicos || []).length;
-        (d.tecnicos || []).forEach((p, i) => firmar(p, f[p.id], { ...t, x: t.x + i * t.w / n, w: t.w / n }, n === 1));
+        // Los otros sellos no crecen con el renglón.
+        const una = (x) => ({ ...x, h: x.h - extra });
+        firmar(d.observador, f[d.observador.id], una(celda('B57:I59', '')), true);
+        firmar(d.lider, d.lider && f[d.lider.id], una(celda('J57:Q59', d.solitario ? SOLITARIO : '')), true);
+        const t = celda('R57:Y59', ''), n = tecnicos.length;
+        tecnicos.forEach((p, i) => {
+            if (!apretados) { firmar(p, f[p.id], { ...t, x: t.x + i * t.w / n, w: t.w / n }, n === 1); return; }
+            const alto = t.h / Math.ceil(n / 2);
+            firmar(p, f[p.id], { x: t.x + (i % 2) * t.w / 2, y: t.y + Math.floor(i / 2) * alto, w: t.w / 2, h: alto }, true);
+        });
         const s = celda('Z57:AM59', '');
         if (d.ssv) {
-            firmar(d.ssv, d.ssv.firma, { ...s, w: 230 }, true);
-            escribir([[d.ssv.comentario]], { ...s, x: s.x + 230, w: s.w - 230 }, { px: 13.3, hor: 'left' });
+            firmar(d.ssv, d.ssv.firma, { ...una(s), w: 230 }, true);
+            escribir([[d.ssv.comentario]], { ...una(s), x: s.x + 230, w: s.w - 230 }, { px: 13.3, hor: 'left' });
         }
         const todo = caja('B2:AM59');
         c.strokeStyle = '#000'; c.lineWidth = 2.4; c.strokeRect(todo.x, todo.y, todo.w, todo.h);

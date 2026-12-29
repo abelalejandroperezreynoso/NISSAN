@@ -7989,7 +7989,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
 .tope-tema { display: block; height: 0; scroll-snap-align: start; scroll-margin-top: calc(6px + min(var(--n, 0), 8) * 3px); }
 .carpeta-hoja-pie span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* La copia que viaja al abrir y cerrar una carpeta */
-.carpeta-vuelo { position: fixed; inset: 0; z-index: 1850; overflow: hidden; }
+.carpeta-vuelo { position: absolute; inset: 0; z-index: 1850; overflow: hidden; }
 .vuelo-carpeta { position: absolute; perspective: 1500px; perspective-origin: 50% 45%; }
 .vuelo-fondo, .vuelo-papel, .vuelo-tapa { position: absolute; inset: 0; border-radius: inherit; }
 .vuelo-fondo { background: #e9c880; box-shadow: 0 10px 26px rgba(70, 45, 0, 0.3); }

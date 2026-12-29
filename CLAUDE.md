@@ -1671,6 +1671,8 @@ Las reglas para usarlo:
     su comentario. «N/A» (`r: 'n'`) pide el motivo y no crea riesgo. En un **trabajo en
     solitario** (`solitario`) eso se elige en «Líder de trabajo» y se escribe en su celda,
     en su comentario y en su firma; va un solo técnico.
+  - **Hasta diez técnicos** (`MAX_TECNICOS`): con más de cuatro, el renglón de las firmas
+    crece y van de dos en dos. Sin logo, a petición del usuario.
   - Luego el jefe inmediato comenta y firma: `observacionesPorFirmar`, la misma cuenta
     para el badge y el panel. Al firmar se cambian los datos y la imagen; la de antes
     queda sin dueño y sale en «Consumo». Las que se mandaron en foto no piden esa firma.
@@ -8512,8 +8514,10 @@ Las reglas para usarlo:
 
   - **La carpeta que se toca se abre a la vista** (`viajar`, `girarTapa`): cerrada,
     crece hasta donde va a quedar, y ahí la tapa gira sobre el lomo, como un
-    libro, y se va de la pantalla por la izquierda. Es una copia suelta en
-    `<body>`; lo de dentro es la pantalla de verdad, que no se mueve. Cerrar es lo
+    libro, y se va de la pantalla por la izquierda. Es una copia
+    dentro de `#modal-carpeta`, no en `<body>`: abrir la hoja ancla el fondo y Safari la
+    dejaba corrida lo que el panel estuviera desplazado; por eso, al cerrar, la hoja no se
+    esconde hasta que llega; lo de dentro es la pantalla de verdad, que no se mueve. Cerrar es lo
     mismo al revés. Un toque a medio camino la corta (`cortarVuelo`) y no falta
     nada; con «Reducir movimiento» no hay viaje. Por eso esta hoja no lleva la
     entrada de las demás (`animation: none`). A la tapa no se le pone `opacity`:
