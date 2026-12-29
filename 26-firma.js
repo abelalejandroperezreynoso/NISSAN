@@ -6,14 +6,13 @@
 // cuándo —con la hora de la base— y un código que la base apunta en su propio
 // registro (`acceso_firmar`, en `sql/firma-electronica.sql`).
 //
-// Lo que se ve en su lugar es un **sello**: un patrón de líneas como el de los
-// billetes. Las curvas salen del número de empleado, así que es siempre el mismo
-// para la misma persona; el aro de fuera sale del código, así que cada firma
-// lleva el suyo. No es un secreto ni prueba nada por sí solo: es una cara
-// reconocible para la firma. Lo que la respalda es el código.
+// Lo que se ve en su lugar es un **sello con un QR**. Es un QR de verdad, el más
+// chico que lee la cámara de un teléfono (21 × 21), y dice el código de la firma y
+// el número de empleado. No lleva a ninguna página ni prueba nada por sí solo: lo
+// que respalda la firma es ese código en el registro de la base.
 //
 //     window.datosDeFirma(valor, respuesta)   // { nombre, numero, cuando, codigo, conPin } o null
-//     window.dibujarPatronDeFirma(c, x, y, lado, persona, codigo)
+//     window.dibujarQrDeFirma(c, x, y, lado, persona, codigo)
 //     window.selloDeFirmaHtml(datos)          // el sello para una pantalla
 //     await window.pedirFirma({ id, nombre, evaluacion })   // el valor a guardar, o null
 //
@@ -41,68 +40,123 @@
         };
     };
 
-    // Números repetibles a partir de un texto: lo mismo entra, lo mismo sale.
-    const azarDe = (texto) => {
-        let h = 2166136261;
-        for (const ch of String(texto)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-        return () => {
-            h = (h + 0x6D2B79F5) | 0;
-            let t = Math.imul(h ^ (h >>> 15), 1 | h);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
+    // ----- El QR ----------------------------------------------------------------
+    // Versión 1, corrección M, alfanumérico: hasta 20 caracteres. Se hace aquí y no
+    // con una librería porque es sólo este caso y la hoja se dibuja sin red.
+    const ALFA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    const LADO_QR = 21, DATOS = 16, CORRECCION = 10;
+    const EXP = [], LOG = [];
+    for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+    const por = (a, b) => a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0;
+    let generador = [1];
+    for (let i = 0; i < CORRECCION; i++) {
+        const g = new Array(generador.length + 1).fill(0);
+        generador.forEach((v, k) => { g[k] ^= v; g[k + 1] ^= por(v, EXP[i]); });
+        generador = g;
+    }
+
+    const bytesDeQr = (texto) => {
+        let bits = '0010' + texto.length.toString(2).padStart(9, '0');
+        for (let i = 0; i < texto.length; i += 2) {
+            const a = ALFA.indexOf(texto[i]), b = i + 1 < texto.length ? ALFA.indexOf(texto[i + 1]) : -1;
+            bits += b < 0 ? a.toString(2).padStart(6, '0') : (a * 45 + b).toString(2).padStart(11, '0');
+        }
+        bits += '0'.repeat(Math.min(4, DATOS * 8 - bits.length));
+        bits += '0'.repeat((8 - bits.length % 8) % 8);
+        const d = bits.match(/.{8}/g).map(b => parseInt(b, 2));
+        for (let k = 0; d.length < DATOS; k++) d.push(k % 2 ? 0x11 : 0xEC);
+        const resto = [...d, ...new Array(CORRECCION).fill(0)];
+        for (let i = 0; i < DATOS; i++) {
+            const m = resto[i];
+            generador.forEach((g, k) => { resto[i + k] ^= por(g, m); });
+        }
+        return [...d, ...resto.slice(DATOS)];
     };
 
-    const TINTAS = ['#1e3a8a', '#1d4ed8', '#0f766e', '#4c1d95', '#0c4a6e', '#334155'];
+    const MASCARAS = [
+        (f, c) => (f + c) % 2, (f) => f % 2, (f, c) => c % 3, (f, c) => (f + c) % 3,
+        (f, c) => (Math.floor(f / 2) + Math.floor(c / 3)) % 2, (f, c) => (f * c) % 2 + (f * c) % 3,
+        (f, c) => ((f * c) % 2 + (f * c) % 3) % 2, (f, c) => ((f + c) % 2 + (f * c) % 3) % 2
+    ];
 
-    window.dibujarPatronDeFirma = (c, x, y, lado, persona, codigo) => {
-        const azar = azarDe(`persona:${persona}`);
-        const entre = (a, b) => a + Math.floor(azar() * (b - a + 1));
-        const R = lado / 2, cx = x + R, cy = y + R;
-        c.save();
-        c.lineJoin = 'round';
-        c.strokeStyle = c.fillStyle = TINTAS[entre(0, TINTAS.length - 1)];
-        // Tres coronas de ondas entrelazadas, de fuera adentro. Cada una son varias
-        // copias de la misma onda, corridas un poco: es lo que teje la malla.
-        const puntas = entre(5, 11), giro = azar() * Math.PI;
-        [[0.60, 0.20, puntas, 9], [0.36, 0.15 + azar() * 0.06, entre(3, 8), 7], [0.14, 0.09 + azar() * 0.04, entre(3, 6), 5]].forEach(([medio, onda, n, copias], capa) => {
-            const rizo = entre(2, 4), peso = 0.15 + azar() * 0.3;
-            c.lineWidth = lado * (capa ? 0.0050 : 0.0042);
-            for (let k = 0; k < copias; k++) {
-                const fase = giro + (k / copias) * (Math.PI * 2);
-                c.beginPath();
-                for (let i = 0; i <= 360; i++) {
-                    const a = (i / 360) * Math.PI * 2;
-                    const r = R * (medio + onda * ((1 - peso) * Math.sin(n * a + fase) + peso * Math.sin(n * rizo * a - fase)));
-                    const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
-                    i ? c.lineTo(px, py) : c.moveTo(px, py);
-                }
-                c.stroke();
+    const armarQr = (bytes, mascara) => {
+        const N = LADO_QR, m = Array.from({ length: N }, () => new Array(N).fill(null));
+        // Las tres esquinas, con su margen, y las dos líneas de compás.
+        [[0, 0], [0, N - 7], [N - 7, 0]].forEach(([f0, c0]) => {
+            for (let f = -1; f < 8; f++) for (let c = -1; c < 8; c++) {
+                if (!m[f0 + f] || m[f0 + f][c0 + c] === undefined) continue;
+                const d = Math.max(Math.abs(f - 3), Math.abs(c - 3));
+                m[f0 + f][c0 + c] = d === 3 || d <= 1 ? 1 : 0;
             }
         });
-        // El aro del código: 48 rayas, largas o cortas.
-        const deLaFirma = azarDe(`firma:${codigo}`);
-        c.lineWidth = lado * 0.011;
-        for (let i = 0; i < 48; i++) {
-            const a = (i / 48) * Math.PI * 2 - Math.PI / 2, dentro = R * (deLaFirma() < 0.5 ? 0.86 : 0.92);
-            c.beginPath();
-            c.moveTo(cx + dentro * Math.cos(a), cy + dentro * Math.sin(a));
-            c.lineTo(cx + R * 0.985 * Math.cos(a), cy + R * 0.985 * Math.sin(a));
-            c.stroke();
+        for (let i = 8; i < N - 8; i++) m[6][i] = m[i][6] = i % 2 ? 0 : 1;
+        // El formato: la corrección M es 00, y detrás la máscara.
+        let resto = mascara << 10;
+        for (let i = 14; i >= 10; i--) if (resto >> i & 1) resto ^= 0x537 << (i - 10);
+        const formato = ((mascara << 10) | resto) ^ 0x5412, bit = (i) => formato >> i & 1;
+        for (let i = 0; i < 15; i++) {
+            m[i < 6 ? i : i < 8 ? i + 1 : N - 15 + i][8] = bit(i);
+            m[8][i < 8 ? N - 1 - i : i < 9 ? 7 : 14 - i] = bit(i);
         }
+        m[N - 8][8] = 1;
+        let n = 0;
+        for (let c = N - 1, sube = true; c > 0; c -= 2, sube = !sube) {
+            if (c === 6) c--;
+            for (let k = 0; k < N; k++) {
+                const f = sube ? N - 1 - k : k;
+                [c, c - 1].forEach(cc => {
+                    if (m[f][cc] !== null) return;
+                    m[f][cc] = (bytes[n >> 3] >> (7 - n % 8) & 1) ^ (MASCARAS[mascara](f, cc) === 0 ? 1 : 0);
+                    n++;
+                });
+            }
+        }
+        return m;
+    };
+
+    // La máscara más pareja: sin manchas de 2 × 2 ni rachas largas del mismo color.
+    const castigo = (m) => {
+        let p = 0;
+        const N = LADO_QR;
+        for (let f = 0; f < N; f++) for (let c = 0; c < N; c++) {
+            const v = m[f][c];
+            if (f && c && v === m[f - 1][c] && v === m[f][c - 1] && v === m[f - 1][c - 1]) p += 3;
+            if (c > 3 && [1, 2, 3, 4].every(k => m[f][c - k] === v)) p += 2;
+            if (f > 3 && [1, 2, 3, 4].every(k => m[f - k][c] === v)) p += 2;
+        }
+        return p;
+    };
+
+    window.textoDelQrDeFirma = (persona, codigo) => {
+        const limpio = (t) => String(t ?? '').toUpperCase().split('').filter(l => ALFA.includes(l)).join('');
+        const entero = `${limpio(codigo)} ${limpio(persona)}`.trim();
+        return entero.length <= 20 ? entero : limpio(codigo).slice(0, 20);
+    };
+
+    window.dibujarQrDeFirma = (c, x, y, lado, persona, codigo) => {
+        const bytes = bytesDeQr(window.textoDelQrDeFirma(persona, codigo));
+        const m = MASCARAS.map((_, k) => armarQr(bytes, k)).reduce((a, b) => castigo(b) < castigo(a) ? b : a);
+        // Dos módulos de blanco alrededor; la hoja, que es blanca, pone el resto.
+        const u = lado / (LADO_QR + 4);
+        c.save();
+        c.fillStyle = '#fff'; c.fillRect(x, y, lado, lado);
+        c.fillStyle = '#111';
+        c.beginPath();
+        m.forEach((fila, f) => fila.forEach((v, k) => { if (v) c.rect(x + (k + 2) * u, y + (f + 2) * u, u, u); }));
+        c.fill();
         c.restore();
     };
 
-    window.imagenDePatronDeFirma = (persona, codigo, lado = 240) => {
+    window.imagenDeQrDeFirma = (persona, codigo) => {
         const l = document.createElement('canvas');
-        l.width = l.height = lado;
-        window.dibujarPatronDeFirma(l.getContext('2d'), 0, 0, lado, persona, codigo);
+        l.width = l.height = (LADO_QR + 4) * 10;
+        window.dibujarQrDeFirma(l.getContext('2d'), 0, 0, l.width, persona, codigo);
         return l.toDataURL('image/png');
     };
 
     window.selloDeFirmaHtml = (d) => `
         <div class="sello-firma">
-            <img src="${window.imagenDePatronDeFirma(d.numero, d.codigo)}" alt="" class="sello-firma-patron">
+            <img src="${window.imagenDeQrDeFirma(d.numero, d.codigo)}" alt="Código QR de la firma" class="sello-firma-qr">
             <div class="sello-firma-texto">
                 <span class="sello-firma-titulo">${esc(d.titulo)}</span>
                 <span class="sello-firma-nombre">${esc(d.nombre)}</span>
@@ -113,14 +167,13 @@
         </div>`;
 
     // ----- La pregunta, al contestarla -----------------------------------------
-    window.firmaDePreguntaHtml = (q, quien) => `
+    window.firmaDePreguntaHtml = (q) => `
         <label for="chk-firma-${q.id}" class="asistencia-registro firma-electronica">
             <input type="checkbox" id="chk-firma-${q.id}" class="resp-firma" data-id="${q.id}" onchange="window.pintarAsistencia(this)">
             <span class="asistencia-texto">
                 <span class="asistencia-titulo">Firmar</span>
                 <span class="asistencia-ayuda">Confirmas con tu PIN al enviar.</span>
             </span>
-            ${quien ? `<img src="${window.imagenDePatronDeFirma(quien, '')}" alt="" class="firma-electronica-patron">` : ''}
         </label>`;
 
     // ----- Pedir el PIN ---------------------------------------------------------
@@ -141,7 +194,6 @@
                     </div>
                     <button type="button" onclick="window.cerrarFirma()" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
                 </div>
-                <img id="firma-patron" class="firma-hoja-patron" alt="">
                 <p id="firma-explica" class="firma-hoja-texto"></p>
                 <div id="firma-correo-campo" class="form-group" hidden>
                     <label for="inp-firma-correo">Correo de la empresa (si tienes)</label>
@@ -195,7 +247,6 @@
         creando = r.motivo === 'sin_pin';
         datos = { id: String(id), nombre, evaluacion: Number(evaluacion) || null };
         pintar();
-        $('firma-patron').src = window.imagenDePatronDeFirma(datos.id, '');
         $('inp-firma-pin').value = '';
         $('inp-firma-correo').value = '';
         error('');

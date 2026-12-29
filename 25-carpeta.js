@@ -547,10 +547,10 @@
                 const f = window.datosDeFirma(valor, r);
                 if (!f) parrafo('Sin firma', { x: X, color: GRIS });
                 else {
-                    const LADO = 112, xt = X + LADO + 18;
-                    if (!enSeco) window.dibujarPatronDeFirma(c, X, y + 4, LADO, f.numero, f.codigo);
+                    const LADO = 100, xt = X + LADO + 14;
+                    if (!enSeco) window.dibujarQrDeFirma(c, X, y + 4, LADO, f.numero, f.codigo);
                     const abajo = y + LADO + 12;
-                    y += 14;
+                    y += 9;
                     parrafo(f.titulo.toUpperCase(), { x: xt, ancho: ANCHO - M - xt, talla: 10, estilo: 'bold', color: GRIS });
                     parrafo(f.nombre || (usuario() || {}).name || '', { x: xt, ancho: ANCHO - M - xt, talla: 15, estilo: 'bold' });
                     parrafo(`No. ${f.numero}`, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });

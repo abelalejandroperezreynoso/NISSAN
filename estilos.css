@@ -6164,17 +6164,6 @@ html.fondo-anclado body {
    LA FIRMA ELECTRÓNICA
    =========================================
    Se marca en la pregunta, se firma con el PIN y se enseña como un sello. */
-.firma-electronica-patron {
-    flex-shrink: 0;
-    width: 56px;
-    height: 56px;
-    margin-left: auto;
-    opacity: 0.3;
-    transition: opacity 0.25s;
-}
-
-.firma-electronica.esta-marcado .firma-electronica-patron { opacity: 1; }
-
 .sello-firma {
     display: flex;
     align-items: center;
@@ -6185,7 +6174,7 @@ html.fondo-anclado body {
     border-radius: 10px;
 }
 
-.sello-firma-patron { flex-shrink: 0; width: 96px; height: 96px; }
+.sello-firma-qr { flex-shrink: 0; width: 96px; height: 96px; }
 
 .sello-firma-texto {
     display: flex;
@@ -6200,8 +6189,7 @@ html.fondo-anclado body {
 .sello-firma-nombre { font-size: 0.95rem; font-weight: 700; color: #1c1c1e; }
 .sello-firma-codigo { font-variant-numeric: tabular-nums; }
 
-.firma-hoja-patron { display: block; width: 120px; height: 120px; margin: 4px auto 10px; }
-.firma-hoja-texto { margin: 0 0 16px; text-align: center; font-size: 0.9rem; line-height: 1.4; color: #6b7280; }
+.firma-hoja-texto { margin: 14px 0 16px; text-align: center; font-size: 0.9rem; line-height: 1.4; color: #6b7280; }
 .firma-hoja-error { min-height: 1.3em; margin: 10px 0; text-align: center; font-size: 0.85rem; font-weight: 500; color: #ff3b30; }
 
 .firma-hoja-boton {

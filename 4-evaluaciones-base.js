@@ -1783,7 +1783,7 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
         }
         else if (window.esPreguntaDeFirma(q)) {
             // Se marca aquí y se firma con el PIN al enviar (`26-firma.js`).
-            inputHtml = window.firmaDePreguntaHtml(q, window.quienFirma());
+            inputHtml = window.firmaDePreguntaHtml(q);
         }
         else if (window.esPreguntaDeAsistencia(q)) {
             // No hay nada que contestar: el enunciado dice a qué se asistió y

@@ -1873,7 +1873,7 @@ Las reglas para usarlo:
 
   ```js
   window.datosDeFirma(valor, respuesta)   // { nombre, numero, cuando, codigo, conPin } o null
-  window.dibujarPatronDeFirma(c, x, y, lado, persona, codigo)
+  window.dibujarQrDeFirma(c, x, y, lado, persona, codigo)
   window.selloDeFirmaHtml(datos)
   await window.pedirFirma({ id, nombre, evaluacion })   // el valor a guardar, o null
   ```
@@ -1886,8 +1886,10 @@ Las reglas para usarlo:
   - En `answers_json` va `{ firma: 'pin', codigo, en, por, nombre }`. La hora y el
     código los pone la base (`acceso_firmar`), que los apunta en
     `firmas_electronicas`, una tabla que la aplicación no puede leer ni escribir.
-  - **El sello**: las curvas salen del número de empleado —siempre las mismas para
-    esa persona— y el aro, del código. No prueba nada por sí solo.
+  - **El sello lleva un QR de verdad** (21 × 21, el más chico que lee la cámara de un
+    iPhone; un Micro QR no lo lee) con el código y el número de empleado, 20
+    caracteres como mucho. Es texto: no abre ninguna página. Hubo antes un patrón
+    de curvas y el usuario prefirió el QR.
   - **Las firmas de antes son la dirección de una imagen** y se enseñan también con
     su sello, como «Firma registrada»: nunca «electrónica», que no llevaron PIN. Sus
     imágenes siguen en `signatures` y `fotos-evaluaciones`; borrarlas está pendiente
