@@ -29,6 +29,7 @@
     const gente = () => window.todosLosEmpleadosData || [];
     const ficha = (id) => gente().find(e => String(e.id) === String(id));
     const nombre = (id) => (ficha(id) || {}).name || (id ? `ID ${id}` : '');
+    const corto = (id) => nombre(id) && window.nombreDeAgenda ? window.nombreDeAgenda(nombre(id)) : nombre(id);
     const suGente = (id) => gente().filter(e => String(e.supId) === String(id) && window.empleadoActivo(e));
     const supervisoresDe = (id) => suGente(id).filter(e => window.haceDespliegue(e.id));
     const asegurarPlantilla = async () => { if (!gente().length && window.cargarDatosEmpleados) await window.cargarDatosEmpleados(); };
@@ -451,68 +452,88 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 60000);
         } catch (e) { alert('No se pudo descargar: ' + (e.message || e)); } finally { b.disabled = false; window.ponerIndicadorDeActividad(b, false); }
     };
+    // Es el formato de planta, celda por celda: su plantilla vacía —anchos, combinadas,
+    // colores y fórmulas— está en `28-formato-riesgos.json` y aquí sólo se llena.
+    const firmas = (supervisor) => {
+        const ssv = (ficha(supervisor) || {}).supId, manager = (ficha(ssv) || {}).supId;
+        return [['Manager', manager], ['SSV', ssv], ['SV', supervisor]].map(([t, id]) => [t, nombre(id)]);
+    };
+    const COLOR_FUENTE = ['70AD47', '4472C4', 'FFC000', 'A5A5A5', 'ED7D31', '5B9BD5', 'FBE5D6', 'FFF2CC'];
+    const COLOR_NIVEL = ['', '00B050', 'FFC000', 'C55A11', 'FF0000'];
+    const deBlanco = (hex) => ['4472C4', 'C55A11', '00B050', 'FF0000', '70AD47', 'ED7D31', '5B9BD5', 'A5A5A5'].includes(hex);
     window.libroDeRiesgos = async (riesgos, supervisor, mes) => {
-        const libro = new window.ExcelJS.Workbook();
-        const h = libro.addWorksheet(nombreDelMes(mes), { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', paperSize: 1, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-        const f = (x) => { const d = aFecha(x); return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : ''; };
-        // [encabezado, ancho, valor]. Las de la evaluación llevan abajo sus puntos.
-        const cols = [
-            ['Item', 6, (r, i) => i + 1], ['Fecha de hallazgo', 12, r => f(r.fecha)], ['Quién detectó', 18, r => nombre(r.detectado_por)], ['Periodo de implementación', 13, () => ''],
-            ['Identificación de riesgos', 13, r => r.fuente], ['Equipo / Trabajo', 26, r => r.equipo], ['Identificación del peligro. Factores de riesgo', 34, r => r.peligro],
-            ['Tipo de accidente', 10, r => r.tipo_accidente], ['Parte del cuerpo afectada', 14, r => r.parte_cuerpo],
-            ['Posibilidad de lesión', 11, 'posibilidad'], ['Grado de lesión', 9, 'grado'], ['Frecuencia o riesgo', 11, 'frecuencia'], ['Evaluación del riesgo', 11, 'suma'], ['Nivel del riesgo', 10, 'nivel'],
-            ['Contramedidas para la reducción del riesgo (definitiva)', 34, r => r.contramedida], ['Contramedidas temporales', 26, r => r.temporal || 'No aplica'],
-            ['Depart. responsable', 13, () => (ficha(supervisor) || {}).dept || ''], ['Planeado', 10, r => r.cerrada_en ? '' : 'X'], ['Implementado', 13, r => r.cerrada_en ? 'X' : ''],
-            ['Mejora al estándar: requiere', 12, r => r.mejora_estandar ? 'X' : ''], ['Mejora al estándar: no requiere', 12, r => r.mejora_estandar ? '' : 'X'],
-            ['SV encargado', 18, () => nombre(supervisor)], ['Fecha programada', 12, r => f(r.fecha_programada)], ['Revisado por', 18, r => r.revisado_en ? nombre(r.revisado_por) : ''], ['Fecha de revisión', 12, r => f(r.revisado_en)],
-            ['Kaizen: aplica', 9, r => r.kaizen ? 'SI' : ''], ['Kaizen: no aplica', 9, r => r.kaizen ? '' : 'NO'], ['Fecha de conclusión', 12, r => f(r.cerrada_en)],
-            ['Posibilidad de lesión (después)', 12, 'posibilidad2'], ['Grado de lesión (después)', 12, 'grado2'], ['Frecuencia (después)', 12, 'frecuencia2'], ['Evaluación (después)', 12, 'suma2'], ['Nivel (después)', 10, 'nivel2'],
-            ['Estandarización', 14, r => r.mejora_estandar ? '' : 'N/A']
-        ];
-        const letra = (i) => h.getColumn(i + 1).letter, en = (v) => letra(cols.findIndex(c => c[2] === v));
-        cols.forEach((c, i) => { h.getColumn(i + 1).width = c[1]; });
-        const borde = { style: 'thin', color: { argb: 'FF999999' } }, marco = { top: borde, left: borde, bottom: borde, right: borde };
-        const relleno = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-        h.getCell('A1').value = 'Evaluación de riesgos'; h.getCell('A1').font = { bold: true, size: 16 };
-        const s = window.resumenDeRiesgos(riesgos, supervisor, mes);
-        h.getCell('A2').value = `${nombre(supervisor)} · ${(ficha(supervisor) || {}).dept || ''} · ${nombreDelMes(mes)} · ${s.cuantos} riesgos, ${pct(s.tasa)} por persona`;
-        h.getCell('A3').value = 'El registro de nivel 3 o superior debe almacenarse durante 3 años.'; h.getCell('A3').font = { italic: true, size: 9 };
-        cols.forEach((c, i) => {
-            const x = h.getCell(4, i + 1), nota = i > 27 && i < 33 ? 'FFD9EAD3' : i > 8 && i < 14 ? 'FFFFF2CC' : 'FFD9E2F3';
-            x.value = c[0]; x.font = { bold: true, size: 9 }; x.border = marco; x.fill = relleno(nota);
-            x.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
+        const res = await fetch(`28-formato-riesgos.json?v=${window.VERSION_APP}`);
+        if (!res.ok) throw new Error('no se encontró la plantilla.');
+        const P = await res.json(), libro = new window.ExcelJS.Workbook();
+        const h = libro.addWorksheet(nombreDelMes(mes), { views: [{ state: 'frozen', ySplit: 26, showGridLines: false, zoomScale: 70 }], pageSetup: { orientation: 'landscape', paperSize: 8, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+        const LINEAS = { t: 'thin', m: 'medium', h: 'hair', d: 'dotted' };
+        const vestir = (x, [fondo, negrita, talla, color, hor, ver, parte, bordes]) => {
+            x.font = { name: 'Arial', size: talla || 11, bold: !!negrita, ...(color ? { color: { argb: 'FF' + color } } : {}) };
+            x.alignment = { horizontal: hor || undefined, vertical: ver === 'top' ? 'top' : 'middle', wrapText: !!parte };
+            if (fondo) x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + fondo } };
+            x.border = Object.fromEntries(['top', 'left', 'bottom', 'right'].map((k, i) => [k, LINEAS[bordes[i]] && { style: LINEAS[bordes[i]] }]).filter(b => b[1]));
+        };
+        Object.entries(P.anchos).forEach(([l, a]) => { if (a) h.getColumn(l).width = a; else h.getColumn(l).hidden = true; });
+        Object.entries(P.altos).forEach(([n, a]) => { if (a) h.getRow(+n).height = a; });
+        const RENGLONES = Math.max(20, riesgos.length), deDatos = [];
+        Object.entries(P.celdas).forEach(([dir, [e, v]]) => {
+            const [, l, n] = dir.match(/([A-Z]+)(\d+)/);
+            if (+n > 26) { deDatos.push([l, +n - 27, P.estilos[e]]); return; }
+            const x = h.getCell(dir);
+            vestir(x, P.estilos[e]);
+            if (v !== undefined) x.value = v;
         });
-        h.getRow(4).height = 62;
-        const NIVEL = { 1: 'FFC6EFCE', 2: 'FFFFEB9C', 3: 'FFF8CBAD', 4: 'FFFF9999' };
-        riesgos.forEach((r, i) => {
-            const y = 5 + i * 2;
-            cols.forEach(([, , v], n) => {
-                const x = h.getCell(y, n + 1), abajo = h.getCell(y + 1, n + 1);
-                const s2 = typeof v === 'string' && v.endsWith('2') ? '2' : '', base = typeof v === 'string' ? v.replace('2', '') : '';
-                if (['posibilidad', 'grado', 'frecuencia'].includes(base)) {
-                    x.value = r[v] || '';
-                    const l = F[base], cel = `${letra(n)}${y}`;
-                    abajo.value = { formula: l.reduceRight((resto, o, k) => `IF(${cel}=${k + 1},${o[2]},${resto})`, '""'), result: r[v] ? l[r[v] - 1][2] : '' };
-                } else {
-                    h.mergeCells(y, n + 1, y + 1, n + 1);
-                    if (base === 'suma') x.value = { formula: `SUM(${en('posibilidad' + s2)}${y + 1}:${en('frecuencia' + s2)}${y + 1})`, result: window.puntosDeRiesgo(r, s2) || 0 };
-                    else if (base === 'nivel') {
-                        const c = `${en('suma' + s2)}${y}`, nv = window.nivelDeRiesgo(r, s2);
-                        x.value = { formula: `IF(${c}=0,"",IF(${c}<6,"Nivel 1",IF(${c}<9,"Nivel 2",IF(${c}<15,"Nivel 3","Nivel 4"))))`, result: nv ? `Nivel ${nv}` : '' };
-                        if (NIVEL[nv]) x.fill = relleno(NIVEL[nv]);
-                    } else { const val = v(r, i); x.value = val; if (val instanceof Date) x.numFmt = 'dd/mm/yyyy'; }
-                }
-                [x, abajo].forEach(k => { k.border = marco; k.font = { size: 10 }; k.alignment = { wrapText: true, vertical: 'middle', horizontal: [5, 6, 14, 15].includes(n) ? 'left' : 'center' }; });
+        P.combinadas.forEach(m => {
+            const n = +m.match(/\d+/)[0];
+            if (n < 27) h.mergeCells(m);
+            else for (let i = 0; i < RENGLONES; i++) h.mergeCells(m.replace(/\d+/g, d => +d + i * 2));
+        });
+        // En el original son cuadros sueltos encima de la hoja: aquí, celdas.
+        const cuadro = (rango, texto, talla, negrita) => { h.mergeCells(rango); const x = h.getCell(rango.split(':')[0]); x.value = texto; vestir(x, [null, negrita, talla, null, 'center', 'middle', 1, 'tttt']); };
+        cuadro('B3:P6', 'Reporte de evaluación de riesgos', 26, 1);
+        firmas(supervisor).forEach(([t, quien], i) => { const [a, b] = [['AW', 'AX'], ['AY', 'AZ'], ['BA', 'BB']][i]; cuadro(`${a}2:${b}3`, t, 11, 1); cuadro(`${a}4:${b}7`, quien, 10); });
+        h.getCell('R2').value = `【Fecha】\n\n${nombreDelMes(mes)}`;
+        const f = (x) => { const d = aFecha(x); return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : null; };
+        const puntos = (l, cel) => l.reduceRight((resto, o, k) => `IF(${cel}=${k + 1},${o[2]},${resto})`, '""');
+        const nivel = (c) => `IF(${c}=0,"",IF(${c}<6,"Nivel 1",IF(${c}<9,"Nivel 2",IF(${c}<15,"Nivel 3","Nivel 4"))))`;
+        for (let i = 0; i < RENGLONES; i++) {
+            const y = 27 + i * 2, r = riesgos[i];
+            const largo = r ? Math.max(...[[r.equipo, 48], [r.peligro, 38], [r.contramedida, 38], [r.temporal, 46]].map(([x, w]) => Math.ceil(String(x || '').length / w))) : 1;
+            h.getRow(y).height = h.getRow(y + 1).height = Math.max(20, largo * 8);
+            deDatos.forEach(([l, n, e]) => {
+                const x = h.getCell(l + (y + n));
+                vestir(x, e);
+                x.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                // Entre la opción y sus puntos, la raya punteada.
+                if (['U', 'V', 'W', 'AV', 'AW', 'AX'].includes(l)) x.border = { ...x.border, [n ? 'top' : 'bottom']: { style: 'dashed' }, left: { style: 'thin' }, right: { style: 'thin' }, [n ? 'bottom' : 'top']: { style: 'thin' } };
             });
-            const largo = Math.max(...[r.peligro, r.contramedida].map(t => String(t || '').length / 32), ...[r.equipo, r.temporal].map(t => String(t || '').length / 24), 2);
-            h.getRow(y).height = h.getRow(y + 1).height = Math.max(18, Math.ceil(largo) * 7.5);
-        });
-        const c = libro.addWorksheet('Criterios');
-        c.getColumn(1).width = 6; c.getColumn(2).width = 34; c.getColumn(3).width = 52; c.getColumn(4).width = 9;
-        const bloque = (t, l) => { const x = c.addRow([t]); x.font = { bold: true }; l.forEach((o, k) => c.addRow(Array.isArray(o) ? [k + 1, o[0], o[1], o[2]] : [k + 1, o])); c.addRow([]); };
-        bloque('a. Posibilidad de lesión (puntos)', F.posibilidad); bloque('b. Grado de lesión (puntos)', F.grado); bloque('c. Frecuencia del riesgo (puntos)', F.frecuencia);
-        bloque('Nivel de riesgo = a + b + c', [['Nivel 1', 'hasta 5 puntos', ''], ['Nivel 2', '6 a 8 puntos', ''], ['Nivel 3', '9 a 14 puntos', ''], ['Nivel 4', '15 puntos o más', '']]);
-        bloque('Identificación de riesgos', F.fuentes); bloque('Tipo de accidente', F.tipos);
+            const poner = (l, v, fondo) => {
+                const x = h.getCell(l + y);
+                if (v !== null && v !== undefined && v !== '') x.value = v;
+                if (v instanceof Date) x.numFmt = 'd-mmm-yy';
+                if (fondo) { x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + fondo } }; x.font = { ...x.font, color: { argb: deBlanco(fondo) ? 'FFFFFFFF' : 'FF000000' } }; }
+            };
+            poner('B', i + 1);
+            [['U', 'V', 'W', 'X', 'Y', ''], ['AV', 'AW', 'AX', 'AY', 'AZ', '2']].forEach(([a, b, c, suma, niv, s]) => {
+                [a, b, c].forEach((l, k) => {
+                    const llave = ['posibilidad', 'grado', 'frecuencia'][k], v = r && r[llave + s];
+                    poner(l, v);
+                    h.getCell(l + (y + 1)).value = { formula: puntos(F[llave], l + y), result: v ? F[llave][v - 1][2] : '' };
+                });
+                const p = r ? window.puntosDeRiesgo(r, s) || 0 : 0, n = r ? window.nivelDeRiesgo(r, s) || 0 : 0;
+                poner(suma, { formula: `SUM(${a}${y + 1}:${c}${y + 1})`, result: p });
+                poner(niv, { formula: nivel(suma + y), result: n ? `Nivel ${n}` : '' }, COLOR_NIVEL[n]);
+            });
+            poner('AU', { formula: `X${y}`, result: r ? window.puntosDeRiesgo(r) || 0 : 0 });
+            if (!r) continue;
+            Object.entries({
+                C: f(r.fecha), D: corto(r.detectado_por), G: r.equipo, N: r.peligro, S: r.tipo_accidente, T: r.parte_cuerpo, Z: r.contramedida, AD: r.temporal || 'No aplica',
+                AI: String((ficha(supervisor) || {}).dept || '').split(' ')[0], [r.cerrada_en ? 'AK' : 'AJ']: 'X', [r.mejora_estandar ? 'AL' : 'AM']: 'X', AN: corto(supervisor), AO: f(r.fecha_programada),
+                AP: r.revisado_en && corto(r.revisado_por), AQ: f(r.revisado_en), AT: f(r.cerrada_en), BA: r.mejora_estandar ? '' : 'N/A', BB: f(r.cerrada_en)
+            }).forEach(([l, v]) => poner(l, v));
+            poner('F', r.fuente, COLOR_FUENTE[r.fuente - 1]);
+            if (r.kaizen) poner('AR', 'SI', 'FFC000'); else poner('AS', 'NO');
+        }
         return new Blob([await libro.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     };
 
@@ -535,12 +556,38 @@
             });
         } catch (e) { console.error('Riesgos:', e); return []; }
     };
+    // El formato de planta, con sus colores y en su orden. A lo ancho son 54 columnas
+    // que en un teléfono no se leen, así que la tabla va cortada en tres franjas.
     const hojasDeRiesgos = async (riesgos, todos, supervisor, mes, imagen) => {
-        const fotos = await Promise.all(riesgos.map(r => r.foto ? imagen(r.foto) : null));
-        const E = 2.7, ANCHO = 620, ALTO = 802, M = 40, UTIL = ANCHO - M * 2, FONDO = ALTO - 62, COL = 352;
-        const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
+        const fotos = new Map(await Promise.all(riesgos.map(async r => [r, r.foto ? await imagen(r.foto) : null])));
+        const E = 3.4, ANCHO = 620, ALTO = 802, M = 22, UTIL = ANCHO - M * 2, FONDO = ALTO - 40;
+        const C = { azul: '#B4C6E7', naranja: '#F4B084', verde: '#C6E0B4', rosa: '#FF66CC', amarillo: '#FFFF00', menta: '#00FF99', fuerte: '#FF6600', nivel: '#FFCCCC', gris: '#D9D9D9' };
         const lienzos = [];
         let c, y;
+        const partir = (texto, ancho) => String(texto ?? '').split('\n').flatMap(p => {
+            const out = []; let linea = '';
+            p.split(/\s+/).filter(Boolean).forEach(x => {
+                const junta = linea ? `${linea} ${x}` : x;
+                if (linea && c.measureText(junta).width > ancho) { out.push(linea); linea = x; } else linea = junta;
+            });
+            return out.concat(linea || []);
+        });
+        const letra = (talla, negrita) => { c.font = `${negrita ? 'bold ' : ''}${talla}px Helvetica, Arial, sans-serif`; };
+        // El texto se encoge hasta caber: una palabra larga o una frase de más no se corta.
+        const celda = (x, z, w, h, texto, { fondo, color = '#000', b, t = 7.5, a = 'center', sin } = {}) => {
+            if (fondo) { c.fillStyle = fondo; c.fillRect(x, z, w, h); }
+            if (!sin) { c.strokeStyle = '#000'; c.lineWidth = 0.6; c.strokeRect(x, z, w, h); }
+            if (texto === null || texto === undefined || texto === '') return;
+            let lineas;
+            for (;; t -= 0.3) {
+                letra(t, b); lineas = partir(texto, w - 4);
+                if (t <= 4 || (lineas.length * t * 1.16 <= h - 2 && lineas.every(l => c.measureText(l).width <= w - 3))) break;
+            }
+            c.fillStyle = color; c.textAlign = a;
+            const alto = t * 1.16, x0 = a === 'center' ? x + w / 2 : x + 3;
+            lineas.forEach((l, i) => c.fillText(l, x0, z + h / 2 - lineas.length * alto / 2 + alto * (i + 0.8)));
+            c.textAlign = 'left';
+        };
         const nueva = () => {
             const l = document.createElement('canvas');
             l.width = Math.round(ANCHO * E); l.height = Math.round(ALTO * E);
@@ -548,67 +595,105 @@
             c.fillStyle = '#fff'; c.fillRect(0, 0, ANCHO, ALTO);
             lienzos.push(l); y = M;
         };
-        const letra = (talla, estilo = '', color = NEGRO) => { c.font = `${estilo} ${talla}px Helvetica, Arial, sans-serif`; c.fillStyle = color; };
-        const partir = (texto, ancho) => {
-            const out = []; let linea = '';
-            String(texto ?? '').split(/\s+/).filter(Boolean).forEach(p => {
-                const junta = linea ? `${linea} ${p}` : p;
-                if (linea && c.measureText(junta).width > ancho) { out.push(linea); linea = p; } else linea = junta;
-            });
-            return out.concat(linea || []);
-        };
-        const raya = (z, color = LINEA, g = 1) => { c.strokeStyle = color; c.lineWidth = g; c.beginPath(); c.moveTo(M, z); c.lineTo(ANCHO - M, z); c.stroke(); };
         const sup = ficha(supervisor) || {}, s = window.resumenDeRiesgos(todos, supervisor, mes);
-        nueva();
-        letra(11, 'bold', GRIS); c.fillText('EVALUACIÓN DE RIESGOS', M, y + 2);
-        letra(23, 'bold'); c.fillText(nombreDelMes(mes), M, y + 32); y += 42; raya(y, NEGRO, 1.5);
-        letra(15, 'bold'); c.fillText(sup.name || '', M, y + 20);
-        letra(12, '', GRIS); c.fillText(`No. ${supervisor} · ${[sup.puesto, sup.dept].filter(Boolean).join(', ')}`, M, y + 37); y += 48;
-        [['Riesgos del mes', String(s.cuantos)], [`Por persona (mínimo ${window.RIESGOS_POR_PERSONA})`, pct(s.tasa)], ['Nivel 3 y 4 con contramedida', `${s.altosCerrados} de ${s.altos}`]].forEach(([t, v], n) => {
-            letra(10, '', GRIS); c.fillText(t, M + n * UTIL / 3, y + 9); letra(16, 'bold'); c.fillText(v, M + n * UTIL / 3, y + 28);
-        });
-        y += 38; raya(y); y += 4;
-
-        riesgos.forEach((r, i) => {
-            const paso = pasoDe(r);
-            // Se mide antes de dibujar: un riesgo no se parte entre dos hojas.
-            const textos = [
-                [`${i + 1}.  ${dia(r.fecha)} · ${F.fuentes[r.fuente - 1]} · Detectó: ${nombre(r.detectado_por)}`, 10, '', GRIS],
-                [r.peligro, 14, 'bold'], [`${r.equipo}${r.tipo_accidente ? ` · ${F.tipos[r.tipo_accidente - 1]}` : ''}${r.parte_cuerpo ? ` · ${r.parte_cuerpo}` : ''}`, 11.5, '', GRIS],
-                [`Contramedida: ${r.contramedida || 'sin definir'}`, 12.5], ...(r.temporal ? [[`Temporal: ${r.temporal}`, 11.5, '', GRIS]] : []),
-                [r.cerrada_en ? `Realizada el ${dia(r.cerrada_en, true)}` : `Pendiente${r.fecha_programada ? `, para el ${dia(r.fecha_programada, true)}` : ''}`, 11.5, 'bold', r.cerrada_en ? '#15803d' : '#b45309'],
-                [paso === 'revisado' ? `Revisó: ${nombre(r.revisado_por)}, ${dia(r.revisado_en)}` : paso === 'revisar' ? 'Pendiente de revisión' : '', 11, '', GRIS]
-            ].filter(x => x[0]).map(([t, talla, estilo, color]) => { letra(talla, estilo); return { lineas: partir(t, COL), talla, estilo, color }; });
-            const alto = textos.reduce((a, t) => a + t.lineas.length * t.talla * 1.3 + 2, 0);
-            const g = fotos[i], k = g ? Math.min(168 / g.naturalWidth, 96 / g.naturalHeight, 1.6) : 0, hf = g ? g.naturalHeight * k + 8 : 0;
-            const caja = Math.max(alto, 50 + hf) + 18;
-            if (y + caja > FONDO) nueva();
-            let z = y + 8;
-            textos.forEach(t => { letra(t.talla, t.estilo, t.color); t.lineas.forEach(l => { z += t.talla * 1.3; c.fillText(l, M, z - t.talla * 0.3); }); z += 2; });
-            const x0 = ANCHO - M - 168;
-            [['Antes', ''], ['Después', '2']].forEach(([t, suf], n) => {
-                const nv = window.nivelDeRiesgo(r, suf), p = window.puntosDeRiesgo(r, suf), x = x0 + n * 86;
-                c.fillStyle = nv === null ? '#e5e7eb' : COLOR[nv]; c.fillRect(x, y + 11, 82, 40);
-                c.textAlign = 'center';
-                letra(9, '', nv === null ? GRIS : '#fff'); c.fillText(t, x + 41, y + 21);
-                letra(13, 'bold', nv === null ? GRIS : '#fff'); c.fillText(nv === null ? '—' : textoNivel(nv), x + 41, y + 35);
-                if (p) { letra(8.5, '', '#fff'); c.fillText(`${partes(r, suf).join(' + ')} = ${p}`, x + 41, y + 46); }
-                c.textAlign = 'left';
+        const cabeza = () => {
+            celda(M, y, 250, 42, 'Reporte de evaluación de riesgos', { b: 1, t: 15 });
+            celda(M + 254, y, 92, 42, `Fecha\n${nombreDelMes(mes)}\n${sup.dept || ''}`, { t: 8 });
+            firmas(supervisor).forEach(([t, q], i) => { const w = (UTIL - 350) / 3, x = M + 350 + i * w; celda(x, y, w, 13, t, { b: 1 }); celda(x, y + 13, w, 29, q, { t: 7.5 }); });
+            y += 46;
+        };
+        const criterios = () => {
+            c.fillStyle = '#000'; letra(6.5); c.textAlign = 'center'; c.fillText('(El registro de nivel 3 o superior debe almacenarse durante 3 años)', ANCHO / 2, y + 5); c.textAlign = 'left'; y += 9;
+            celda(M, y, 80, 22, 'Tipo de accidente:', { fondo: C.amarillo, b: 1 });
+            celda(M + 80, y, UTIL - 80, 22, F.tipos.map((t, i) => `${i + 1}. ${t}`).join('  |  '), { t: 7.3, a: 'left' }); y += 26;
+            const tabla = (x, w, titulo, nota, fondo, filas, anchoN) => {
+                celda(x, y, w, 21, `${titulo}\n${nota}`, { fondo, b: 1, t: 7.5 });
+                filas.forEach((o, i) => {
+                    const z = y + 21 + i * 11;
+                    celda(x, z, anchoN, 11, `${i + 1}. ${o[0]}`, { a: 'left', t: 7 }); celda(x + anchoN, z, w - anchoN - 30, 11, o[1].replace(/^./, k => k.toUpperCase()), { a: 'left', t: 7 }); celda(x + w - 30, z, 30, 11, `${o[2]} pts.`, { t: 7 });
+                });
+            };
+            const w = (UTIL - 6) / 2;
+            tabla(M, w, 'a. Posibilidad de lesión', '(posible riesgo / peligro de lesión)', C.azul, F.posibilidad, 88);
+            tabla(M + w + 6, w, 'b. Grado de lesión', '(grado de lesión del posible riesgo)', C.naranja, F.grado, 56);
+            c.fillStyle = '#c00'; letra(6.2, 1); c.fillText('* Si no hay posibilidad de lesión, no se evaluará el grado / frecuencia de la lesión.', M + w + 8, y + 73);
+            y += 80;
+            tabla(M, 210, 'c. Frecuencia de riesgo', '(frecuencia con la que se produce)', C.verde, F.frecuencia, 62);
+            celda(M + 216, y, 104, 21, 'Evaluación del riesgo\n(a + b + c)', { fondo: C.nivel, b: 1 });
+            [['Nivel 4', '15 pts. o más'], ['Nivel 3', '9 ~ 14 pts.'], ['Nivel 2', '6 ~ 8 pts.'], ['Nivel 1', 'Hasta 5 pts.']].forEach(([a, b], i) => { celda(M + 216, y + 21 + i * 11, 42, 11, a, { t: 7 }); celda(M + 258, y + 21 + i * 11, 62, 11, b, { t: 7 }); });
+            celda(M + 326, y, UTIL - 326, 21, 'Identificación de riesgos', { fondo: C.rosa, b: 1 });
+            F.fuentes.forEach((t, i) => celda(M + 326 + (i > 3 ? 125 : 0), y + 21 + (i % 4) * 11, 125, 11, `${i + 1}. ${t}`, { a: 'left', t: 7 }));
+            y += 72;
+        };
+        // [encabezado, ancho, fondo, valor(r), color del texto]. Un valor en arreglo son la
+        // opción y, debajo de la raya punteada, sus puntos.
+        const opcion = (k, suf) => (r) => r[k + suf] ? [r[k + suf], F[k][r[k + suf] - 1][2]] : null;
+        const deNivel = (suf) => (r) => { const n = window.nivelDeRiesgo(r, suf); return n === null ? null : { t: textoNivel(n), fondo: n ? '#' + COLOR_NIVEL[n] : '', color: n === 2 || !n ? '#000' : '#fff' }; };
+        const corta = (x) => dia(x), pts = (suf) => (r) => window.puntosDeRiesgo(r, suf);
+        const FRANJAS = [
+            [['Fecha de hallazgo', 42, '', r => corta(r.fecha)], ['Quién detectó', 60, '', r => nombre(r.detectado_por)],
+                ['Identificación de riesgos', 46, C.rosa, r => ({ t: r.fuente, fondo: '#' + COLOR_FUENTE[r.fuente - 1], color: deBlanco(COLOR_FUENTE[r.fuente - 1]) ? '#fff' : '#000' })],
+                ['Equipo / Trabajo', 82, '', r => r.equipo], ['Identificación del peligro. Factores de riesgo', 116, C.menta, r => r.peligro], ['Tipo de accidente', 38, C.amarillo, r => r.tipo_accidente], ['Parte del cuerpo afectada', 46, C.menta, r => r.parte_cuerpo],
+                ['Posibilidad de lesión', 42, C.azul, opcion('posibilidad', '')], ['Grado de lesión', 34, C.naranja, opcion('grado', '')], ['Frecuencia o riesgo', 42, C.verde, opcion('frecuencia', '')], ['Evaluación del riesgo', 42, '', pts('')], ['Nivel del riesgo', 40, C.nivel, deNivel('')]],
+            [['Contramedidas para la reducción del riesgo (definitiva)', 150, C.fuerte, r => r.contramedida, '#fff'], ['Contramedidas (temporales en caso de no haber cerrado el hallazgo)', 116, C.fuerte, r => r.temporal || 'No aplica', '#fff'],
+                ['Depart. responsable', 54, '', () => sup.dept], ['Planeado', 36, '', r => r.cerrada_en ? '' : 'X'], ['Implementado', 48, '', r => r.cerrada_en ? 'X' : ''], ['Mejora al estándar: requiere', 42, '', r => r.mejora_estandar ? 'X' : ''], ['Mejora al estándar: no requiere', 42, '', r => r.mejora_estandar ? '' : 'X'],
+                ['SV encargado', 64, '', () => sup.name], ['Fecha programada', 46, '', r => corta(r.fecha_programada)], ['Revisado por', 64, C.gris, r => r.revisado_en ? nombre(r.revisado_por) : ''], ['Fecha de revisión', 42, C.gris, r => corta(r.revisado_en)]],
+            [['Kaizen: aplica', 38, '', r => r.kaizen ? { t: 'SI', fondo: '#FFC000' } : ''], ['Kaizen: no aplica', 38, '', r => r.kaizen ? '' : 'NO'], ['Fecha de conclusión', 46, '', r => corta(r.cerrada_en)],
+                ['Evaluación de riesgo', 42, '', pts(''), '#c00'], ['Posibilidad de lesión', 42, C.azul, opcion('posibilidad', '2')], ['Grado de lesión', 36, C.naranja, opcion('grado', '2')], ['Frecuencia riesgo', 42, C.verde, opcion('frecuencia', '2')], ['Evaluación del riesgo', 42, '', pts('2')], ['Nivel del riesgo', 44, C.nivel, deNivel('2')],
+                ['Estandarización', 54, '', r => r.mejora_estandar ? '' : 'N/A', '#c00'], ['Fecha conclusión', 46, '', r => corta(r.cerrada_en), '#c00'], ['Foto de la contramedida', 80, C.gris, r => ({ foto: fotos.get(r) })]]
+        ];
+        const ALTO_FILA = [35, 35, 44], ALTO_TITULO = 30, SOBRE = [0, 11, 11];
+        const franja = (n, items) => {
+            const k = (UTIL - 18) / FRANJAS[n].reduce((a, q) => a + q[1], 0);
+            if (n === 1) celda(M, y, UTIL, 11, 'Contramedida  ·  Mejora al estándar  ·  Comprobar después de corrección', { b: 1, t: 7 });
+            if (n === 2) celda(M, y, UTIL, 11, 'Reducción de evaluación de riesgos  ·  Aplica kaizen  ·  Reducción de riesgo después de la contramedida', { b: 1, t: 7 });
+            y += SOBRE[n];
+            celda(M, y, 18, ALTO_TITULO, 'Item', { t: 6.5 });
+            let x = M + 18;
+            FRANJAS[n].forEach(([t, w, fondo, , color]) => { celda(x, y, w * k, ALTO_TITULO, t, { fondo, color, t: 7 }); x += w * k; });
+            y += ALTO_TITULO;
+            items.forEach(({ r, num }) => {
+                const alto = r ? ALTO_FILA[n] : 17;
+                celda(M, y, 18, alto, num); x = M + 18;
+                FRANJAS[n].forEach(([, w, , valor]) => {
+                    const an = w * k, v = r ? valor(r) : '';
+                    if (Array.isArray(v)) {
+                        celda(x, y, an, alto, '');
+                        c.setLineDash([1.5, 1.5]); c.beginPath(); c.moveTo(x, y + alto / 2); c.lineTo(x + an, y + alto / 2); c.stroke(); c.setLineDash([]);
+                        celda(x, y, an, alto / 2, v[0], { sin: 1 }); celda(x, y + alto / 2, an, alto / 2, v[1], { sin: 1 });
+                    } else if (v && v.foto) {
+                        celda(x, y, an, alto, '');
+                        const g = v.foto, e = Math.min((an - 4) / g.naturalWidth, (alto - 4) / g.naturalHeight), a = g.naturalWidth * e, b = g.naturalHeight * e;
+                        c.drawImage(g, x + (an - a) / 2, y + (alto - b) / 2, a, b);
+                    } else if (v && typeof v === 'object') celda(x, y, an, alto, v.t, { fondo: v.fondo, color: v.color, b: 1 });
+                    else celda(x, y, an, alto, v);
+                    x += an;
+                });
+                y += alto;
             });
-            if (g) c.drawImage(g, ANCHO - M - g.naturalWidth * k, y + 59, g.naturalWidth * k, g.naturalHeight * k);
-            y += caja; raya(y, '#ccc');
-        });
-        if (s.sinReportar.length) {
-            letra(11);
-            const l = partir(`Sin reportar este mes: ${s.sinReportar.map(e => e.name).join('; ')}`, UTIL);
-            if (y + l.length * 14 + 12 > FONDO) nueva();
-            letra(11, '', GRIS); y += 8; l.forEach(t => { y += 14; c.fillText(t, M, y); });
-        }
+            y += 7;
+        };
+        const PIE = 24, FIJO = ALTO_TITULO * 3 + 22 + 21, POR_RIESGO = ALTO_FILA[0] + ALTO_FILA[1] + ALTO_FILA[2];
+        let hechos = 0;
+        do {
+            nueva();
+            cabeza();
+            if (!hechos) criterios();
+            const libre = FONDO - PIE - y - FIJO, caben = Math.max(1, Math.floor(libre / POR_RIESGO));
+            const items = riesgos.slice(hechos, hechos + caben).map((r, i) => ({ r, num: hechos + i + 1 }));
+            hechos += items.length;
+            // Los renglones vacíos del formato, hasta llenar la hoja.
+            const vacios = Math.max(0, Math.floor((libre - items.length * POR_RIESGO) / 51));
+            for (let i = 0; i < vacios; i++) items.push({ r: null, num: items[items.length - 1].num + 1 });
+            FRANJAS.forEach((_, n) => franja(n, items));
+        } while (hechos < riesgos.length);
         return Promise.all(lienzos.map((l, n) => {
-            y = ALTO - 50; c = l.getContext('2d'); raya(y);
-            letra(11, '', GRIS); c.fillText(`Panel de Mantenimiento · consultado el ${dia(new Date().toISOString(), true)}`, M, ALTO - 34);
-            c.textAlign = 'right'; c.fillText(`Hoja ${n + 1} de ${lienzos.length}${n + 1 < lienzos.length ? ` · continúa en la ${n + 2}` : ''}`, ANCHO - M, ALTO - 34);
-            return new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9));
+            c = l.getContext('2d');
+            const pie = `Por persona: ${pct(s.tasa)} (mínimo ${window.RIESGOS_POR_PERSONA})  ·  Nivel 3 y 4 con contramedida: ${s.altosCerrados} de ${s.altos}${s.sinReportar.length ? `  ·  Sin reportar este mes: ${s.sinReportar.map(e => e.name).join('; ')}` : ''}`;
+            celda(M, FONDO - PIE + 4, UTIL, PIE - 6, pie, { a: 'left', t: 7.5, sin: 1, color: '#333' });
+            letra(8); c.fillStyle = '#555'; c.fillText(`Panel de Mantenimiento · consultado el ${dia(new Date().toISOString(), true)}`, M, ALTO - 24);
+            c.textAlign = 'right'; c.fillText(`Hoja ${n + 1} de ${lienzos.length}${n + 1 < lienzos.length ? ` · continúa en la ${n + 2}` : ''}`, ANCHO - M, ALTO - 24);
+            return new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.92));
         }));
     };
 })();
