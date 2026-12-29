@@ -413,7 +413,7 @@
             ...(fotoArea ? [(async () => ['area', await imagen(fotoArea)])()] : [])
         ]));
 
-        const fotoReporte = despliegue && reporte ? (await imagen(reporte.miniatura || reporte.url)) || (await imagen(reporte.url)) : null;
+        const fotoReporte = despliegue && reporte ? await imagen(reporte.url) : null;
         const fotoContramedida = despliegue && despliegue.fila && despliegue.fila.foto ? await imagen(despliegue.fila.foto) : null;
 
         const lienzos = [];
@@ -523,12 +523,19 @@
         y += 16 + Math.max(...textos.map(t => t.length)) * 15;
         raya(M, ANCHO - M, y);
         y += 8;
-        if (ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
-        if (fotoReporte) foto(fotoReporte, M, UTIL, Math.min(altoFoto, 240), true);
+        // Con el reporte a la vista, lo que pasó ya se lee en él.
+        if (!fotoReporte && ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
+        if (fotoReporte) {
+            const w = foto(fotoReporte, M, UTIL, altoFoto, true);
+            // Si se lee aquí, no hace falta repetirlo en una página detrás.
+            reporte.seLee = w * t * ESCALA >= 850;
+        }
         if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, UTIL, Math.min(altoFoto, 340) * 0.85, true); }
 
         suyas.forEach((q, i) => {
             const valor = respuestas[q.id];
+            // La suya va con las de su grupo.
+            if (despliegue && window.esPreguntaDeFirma(q)) return;
             const X = M + 28;
             const suya = fotos.get(String(q.id));
             const p = window.puntuacionDePregunta(q, notas[q.id], valor);
@@ -547,7 +554,7 @@
             // siguiente. Sólo una que se lleve más de media hoja se deja partir.
             const comun = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
             const entera = comun + (dicho ? mide(dicho, UTIL - 28) : 0);
-            cabe(window.esPreguntaDeFirma(q) ? comun + (despliegue ? 88 : 126) : !suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12);
+            cabe(window.esPreguntaDeFirma(q) ? comun + 126 : !suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12);
             fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
             parrafo(enunciado, { x: X, ancho: anchoEnunciado, estilo: 'bold' });
@@ -559,13 +566,13 @@
                 const f = window.datosDeFirma(valor, r);
                 if (!f) parrafo('Sin firma', { x: X, color: GRIS });
                 else {
-                    const LADO = despliegue ? 62 : 100, xt = X + LADO + 14;
+                    const LADO = 100, xt = X + LADO + 14;
                     if (!enSeco) window.dibujarQrDeFirma(c, X, y + 4, LADO, f.numero, f.codigo);
                     const abajo = y + LADO + 12;
-                    y += despliegue ? 1 : 9;
+                    y += 9;
                     parrafo(f.titulo.toUpperCase(), { x: xt, ancho: ANCHO - M - xt, talla: 10, estilo: 'bold', color: GRIS });
                     parrafo(f.nombre || (usuario() || {}).name || '', { x: xt, ancho: ANCHO - M - xt, talla: 15, estilo: 'bold' });
-                    if (!despliegue) parrafo(`No. ${f.numero}`, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
+                    parrafo(`No. ${f.numero}`, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
                     parrafo(f.cuando, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
                     parrafo(f.codigo, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
                     y = Math.max(y, abajo);
@@ -582,12 +589,14 @@
         });
         if (despliegue) {
             const { firmaron, faltan, fila: f } = despliegue;
-            const seccion = (titulo) => { cabe(80); y += 12; parrafo(titulo, { estilo: 'bold' }); y += 3; raya(M, ANCHO - M, y); y += 4; };
-            seccion(`Difusión en su grupo: firmaron ${firmaron.length} de ${firmaron.length + faltan.length}`);
-            // El sello de cada quien, con su QR como el de arriba; quien falta deja su
-            // lugar vacío. De más de doce van tres por renglón.
-            const todos = firmaron.concat(faltan), columnas = todos.length > 12 ? 3 : 2;
-            const lado = columnas === 3 ? 50 : 62, paso = UTIL / columnas, ancho = paso - lado - 14;
+            const seccion = (titulo) => { cabe(80); y += 8; parrafo(titulo, { estilo: 'bold' }); y += 3; raya(M, ANCHO - M, y); y += 4; };
+            seccion(`Firmas de enterado · su grupo: ${firmaron.length} de ${firmaron.length + faltan.length}`);
+            // El sello de cada quien con su QR, el del supervisor primero; quien falta
+            // deja su lugar vacío.
+            const deFirma = suyas.find(q => window.esPreguntaDeFirma(q));
+            const mia = deFirma ? window.datosDeFirma(respuestas[deFirma.id], r) : null;
+            const todos = [{ ...emp, id: r.employee_id, name: emp.name || (usuario() || {}).name || '', firmo: mia && r.submitted_at, firma: mia }, ...firmaron, ...faltan];
+            const columnas = 3, lado = 54, paso = UTIL / columnas, ancho = paso - lado - 12;
             todos.forEach((e, n) => {
                 const col = n % columnas;
                 if (col === 0) { cabe(72); y += 68; }
@@ -597,7 +606,7 @@
                     c.strokeRect(x + 4, arriba + 4, lado - 8, lado - 8); c.setLineDash([]);
                 } else if (e.firma && !enSeco) window.dibujarQrDeFirma(c, x, arriba, lado, e.id, e.firma.codigo);
                 const xt = x + lado + 7;
-                let yt = arriba + (columnas === 3 ? 10 : 14);
+                let yt = arriba + 10;
                 const renglon = (texto, talla, estilo, color) => { fuente(talla, estilo); c.fillStyle = color; c.fillText(texto, xt, yt); yt += talla * 1.22; };
                 fuente(11.5, 'bold');
                 partir(e.name, ancho).slice(0, 2).forEach(l => renglon(l, 11.5, 'bold', NEGRO));
@@ -616,7 +625,7 @@
                 // La foto va a la derecha del texto.
                 let lado = 0, h = 0;
                 if (fotoContramedida) {
-                    const e = Math.min(210 / fotoContramedida.naturalWidth, Math.min(altoFoto, 170) / fotoContramedida.naturalHeight, 1.6);
+                    const e = Math.min(210 / fotoContramedida.naturalWidth, Math.min(altoFoto, 125) / fotoContramedida.naturalHeight, 1.6);
                     lado = fotoContramedida.naturalWidth * e; h = fotoContramedida.naturalHeight * e;
                     cabe(h + 8);
                     c.drawImage(fotoContramedida, ANCHO - M - lado, y + 4, lado, h);
@@ -669,14 +678,13 @@
                 ]);
                 if (resp.error || preg.error) throw resp.error || preg.error;
                 preguntasDe[id] = preg.data || [];
-                const p1 = portadas[String(id)];
-                const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue,
-                    reporte: p1 && { url: p1.url, miniatura: p1.miniatura } });
+                const p1 = portadas[String(id)], reporte = p1 && { url: p1.url };
+                const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue, reporte });
                 // Cerrada mientras se dibujaba: nadie las soltaría después.
                 if (mapa !== hechas) throw new Error('carpeta cerrada');
                 const suyas = blobs.map(b => URL.createObjectURL(b));
                 urls.push(...suyas);
-                return { suyas, material: ((portadas[String(id)] || {}).paginas || []).map(url => ({ url, papel: true })) };
+                return { suyas, material: ((p1 || {}).paginas || []).slice(reporte && reporte.seLee ? 1 : 0).map(url => ({ url, papel: true })) };
             })();
             hechas.set(i, p);
             p.catch(() => mapa.delete(i));   // sin red la primera vez, la segunda puede salir

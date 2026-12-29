@@ -1624,7 +1624,8 @@ Las reglas para usarlo:
     los de antes se llenan desde su hoja. Vuelve si vence la fecha sin foto.
   - Badge y panel cuentan con la misma función (`desplieguesPendientes`).
   - En la carpeta va **en la misma hoja de su firma** (`despliegue` de
-    `hojasDeRegistro`): el reporte, el sello con QR de cada quien del grupo y qué se hizo. Detrás no se
+    `hojasDeRegistro`): el reporte, el sello con QR de cada quien del grupo y qué se hizo. Un
+    solo documento: si el reporte se lee ahí (`reporte.seLee`), no se repite detrás. Detrás no se
     veía, y es lo que pide el auditor. El montón dice «2 de 3 firmaron · …».
   - Sus fotos van al bucket de evidencias: `fotosUsadasEnRespuestas` las cuenta, o
     «Consumo» las ofrecería como archivos sin dueño.
