@@ -15,7 +15,7 @@
 //   - En la carpeta va en la misma hoja de su firma: la dibuja `25-carpeta.js`.
 //   - Sin la tabla no se pide ni se enseña nada.
 (() => {
-    window.INICIO_DESPLIEGUE = new Date('2026-12-29T18:00:00Z');
+    window.INICIO_DESPLIEGUE = new Date('2026-12-28T06:00:00Z');
     // ¿Se le pide a este incidente? A los de antes, ni en la hoja ni en la carpeta.
     window.pideDespliegue = (ev) => {
         const d = window.inicioDeEncuesta(ev);
