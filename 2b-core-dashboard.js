@@ -4103,7 +4103,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             let countEvals = 0, countDespliegues = 0;
             const countRiesgos = (await window.riesgosPendientes(empStrId)).length;
             const countMejoras = (await window.mejoras5SPendientes(empStrId)).length;
-            const countEstandares = (await window.estandares5SPorFirmar(empStrId)).length;
+            const countEstandares = (await window.estandares5SPendientes(empStrId, activeEvals)).length;
             const countObservaciones = (await window.observacionesPorFirmar(empStrId)).length;
             if (activeEvals && activeEvals.length > 0) {
                 const evalsQueLeTocan = activeEvals.filter(ev => {

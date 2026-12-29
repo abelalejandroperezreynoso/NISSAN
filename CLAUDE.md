@@ -1699,7 +1699,10 @@ Las reglas para usarlo:
   - **El estándar de cada zona** (`31-estandar-5s.js`, `estandares_5s` y
     `estandares_5s_personas`) es el Anexo 6 del PAI-038 (la hoja no lo dice, a petición del usuario), con sello de QR en vez de
     firma. Va una fila por persona porque firman en turnos distintos; al que falta le sale
-    como pendiente. Cambiar la zona, la foto o los puntos borra las firmas.
+    como pendiente. Cambiar la zona, la foto o los puntos borra las firmas. Se hace **una vez
+    por zona**, no por periodo: es pendiente de quien contesta la evaluación mientras no
+    tenga uno —propio, o de otro donde va como supervisor— y, al año sin tocarse, se le pide
+    confirmar que sigue igual (`revisado_en`). Badge y panel: `estandares5SPendientes`.
   - El puesto **RT ya no existe**: pasó a Staff ese mismo día.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**

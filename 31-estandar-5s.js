@@ -2,10 +2,15 @@
 // zona, la foto de la condición ideal, sus puntos clave y quién responde por ella en
 // cada grupo. Con las mejoras (`30-mejoras-5s.js`) es el punto 12 de la auditoría.
 //
-//   - Uno por zona, los que hagan falta. Lo hace quien contesta la evaluación de 5S.
+//   - Uno por zona, los que hagan falta. Lo hace quien contesta la evaluación de 5S, y
+//     le sale como pendiente mientras no tenga: propio, o de otro donde ya va como
+//     supervisor de su grupo, que la zona es la misma.
+//   - No es periódico. Se actualiza cuando algo cambia, y **al año sin tocarse** se pide
+//     confirmar que sigue igual (`revisado_en`). Lo actualiza quien lo hizo o cualquiera
+//     de sus supervisores: el que lo hizo puede cambiar de área.
 //   - **Cada quien firma con su PIN**, en el teléfono de quien lo hizo o en el suyo:
 //     los otros grupos están en otro turno, así que les sale como pendiente
-//     (`estandares5SPorFirmar`, la misma cuenta para el badge y el panel).
+//     (`estandares5SPendientes`, la misma cuenta para el badge y el panel).
 //   - **Cambiar la zona, la foto o los puntos borra las firmas**: se firmó otra cosa.
 //   - La hoja se dibuja al verla; en la carpeta sale a quien la hizo y a quien firma.
 (() => {
@@ -23,29 +28,53 @@
         if (!data) throw new Error('ese estándar ya no existe.');
         return data;
     };
-    const mios = async (empId) => {
+    // Los que hizo y aquellos donde va como responsable.
+    const suyosDe = async (empId) => {
         const { data, error } = await sb.from('estandares_5s').select(CAMPOS).eq('employee_id', String(empId)).order('zona');
         if (error) throw error;
-        return data;
+        const donde = await sb.from('estandares_5s_personas').select('estandar_id').eq('employee_id', String(empId));
+        if (donde.error) throw donde.error;
+        const faltan = [...new Set(donde.data.map(x => x.estandar_id))].filter(id => !data.some(d => d.id === id));
+        if (!faltan.length) return data;
+        const otros = await sb.from('estandares_5s').select(CAMPOS).in('id', faltan).order('zona');
+        if (otros.error) throw otros.error;
+        return data.concat(otros.data);
     };
+    const esSupervisorDe = (d, empId) => d.personas.some(p => p.rol === 'supervisor' && String(p.employee_id) === String(empId));
+    const loLleva = (d, empId) => String(d.employee_id) === String(empId) || esSupervisorDe(d, empId);
+    const tocaRevisar = (d) => { const u = [d.elaborado_en, d.revisado_en || ''].sort().pop(); return `${Number(u.slice(0, 4)) + 1}${u.slice(4)}` <= hoy(); };
 
-    window.estandares5SPorFirmar = async (empId) => {
-        const { data, error } = await sb.from('estandares_5s_personas').select('estandar_id, estandar:estandares_5s(zona, employee_id)').eq('employee_id', String(empId)).is('firma', null);
-        if (error) { console.warn('Estándar de 5S:', error.message); return []; }
-        // Quien va en dos grupos lo firma de una vez.
-        return [...new Map(data.filter(x => x.estandar).map(x => [x.estandar_id, x])).values()];
+    // Lo que le falta: hacerlo, firmarlo o, al año, revisarlo. `evals` son las activas.
+    window.estandares5SPendientes = async (empId, evals) => {
+        try {
+            const yo = ficha(empId), l = await suyosDe(empId), salida = [];
+            const leToca = yo && (evals || []).some(ev => window.esEvaluacionDe5S(ev) && window.leTocaEstaEncuesta(ev, yo, window.tieneEquipoDirecto(empId)));
+            if (leToca && !l.some(d => loLleva(d, empId))) salida.push({ paso: 'hacer' });
+            l.forEach(d => {
+                if (d.personas.some(p => String(p.employee_id) === String(empId) && !p.firma)) { salida.push({ paso: 'firmar', d }); return; }
+                // Si quien lo hizo ya no está, lo revisan sus supervisores.
+                const f = ficha(d.employee_id), leQueda = String(d.employee_id) === String(empId) || (!(f && window.empleadoActivo(f)) && esSupervisorDe(d, empId));
+                if (leQueda && tocaRevisar(d)) salida.push({ paso: 'revisar', d });
+            });
+            return salida;
+        } catch (e) { console.warn('Estándar de 5S:', e.message || e); return []; }
     };
-    window.tarjetaDeEstandar5S = (x) => `
+    window.tarjetaDeEstandar5S = ({ paso, d }) => {
+        const [titulo, chapa, detalle, boton, accion] = paso === 'hacer' ? ['Haz tu estándar de 5S', 'Estándar de 5S', 'La foto de cómo debe verse tu área, sus puntos clave y sus responsables. Se hace una vez por zona.', 'Hacer', 'window.editarEstandar5S()']
+            : paso === 'revisar' ? [d.zona, 'Revisar estándar de 5S', 'Ya pasó un año. Confirma que tu área sigue igual o actualízalo.', 'Revisar', `window.abrirEstandar5S(${Number(d.id)})`]
+            : [d.zona, 'Estándar de 5S por firmar', `Lo hizo ${(ficha(d.employee_id) || {}).name || 'tu compañero'}`, 'Ver y firmar', `window.abrirEstandar5S(${Number(d.id)})`];
+        return `
         <div class="incident-card" style="border-left: 5px solid #0f766e;">
             <div class="card-header" style="align-items: flex-start;">
-                <div class="card-info" onclick="window.abrirEstandar5S(${Number(x.estandar_id)})" style="cursor:pointer; flex:1;">
-                    <h3 class="card-title" style="margin-bottom:6px; font-size:1.05rem;">${esc(x.estandar.zona)}</h3>
-                    <div class="card-meta" style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px;"><span class="badge-type" style="background-color:#0f766e">Estándar de 5S por firmar</span></div>
-                    <div style="font-size:0.85rem; color:#475569; line-height:1.4;">Lo hizo ${esc((ficha(x.estandar.employee_id) || {}).name || 'tu compañero')}</div>
+                <div class="card-info" onclick="${accion}" style="cursor:pointer; flex:1;">
+                    <h3 class="card-title" style="margin-bottom:6px; font-size:1.05rem;">${esc(titulo)}</h3>
+                    <div class="card-meta" style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px;"><span class="badge-type" style="background-color:#0f766e">${chapa}</span></div>
+                    <div style="font-size:0.85rem; color:#475569; line-height:1.4;">${esc(detalle)}</div>
                 </div>
-                <div class="card-actions" style="align-self: center;"><button class="btn-firmar" onclick="window.abrirEstandar5S(${Number(x.estandar_id)})" style="color:white; background:#0f766e; border:none;">Ver y firmar</button></div>
+                <div class="card-actions" style="align-self: center;"><button class="btn-firmar" onclick="${accion}" style="color:white; background:#0f766e; border:none;">${boton}</button></div>
             </div>
         </div>`;
+    };
 
     // ---------- La hoja, igual que el Anexo 6 ----------
     const imagen = (url) => new Promise(ok => { if (!url) { ok(null); return; } const i = new Image(); if (!url.startsWith('blob:')) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
@@ -73,8 +102,8 @@
         c.fillStyle = '#2f5fa8'; c.fillRect(X, y, W, 36);
         texto('Estándar de Referencia de 5S', X, y, W, 36, { px: 19, b: 1, a: 'center', color: '#fff' });
         y += 36;
-        const fecha = window.fechaDeRegistro(d.elaborado_en), mes = fecha.toLocaleDateString('es-MX', { month: 'long' });
-        [['Estación / Zona / Área', d.zona, 26, 14], ['Fecha de elaboración', `${String(fecha.getDate()).padStart(2, '0')}-${mes[0].toUpperCase()}${mes.slice(1)}-${fecha.getFullYear()}`, 24, 13]].forEach(([t, v, h, px]) => {
+        const enLetra = (t) => { const f = window.fechaDeRegistro(t), mes = f.toLocaleDateString('es-MX', { month: 'long' }); return `${String(f.getDate()).padStart(2, '0')}-${mes[0].toUpperCase()}${mes.slice(1)}-${f.getFullYear()}`; };
+        [['Estación / Zona / Área', d.zona, 26, 14], ['Fecha de elaboración', `${enLetra(d.elaborado_en)}${d.revisado_en ? `   ·   Revisado: ${enLetra(d.revisado_en)}` : ''}`, 24, 13]].forEach(([t, v, h, px]) => {
             celda(X, y, MEDIO, h, t, { b: 1, a: 'center', px }); celda(X + MEDIO, y, W - MEDIO, h, v);
             y += h;
         });
@@ -125,7 +154,7 @@
         }
     };
     const pintarMios = async () => {
-        const l = await mios(usuario().id);
+        const l = await suyosDe(usuario().id);
         el('sub-modal-estandares-5s').innerText = l.length === 1 ? '1 zona' : `${l.length} zonas`;
         el('cuerpo-modal-estandares-5s').innerHTML = l.length ? `<div class="lista-ios">${l.map(d => `<button type="button" class="fila-ios" onclick="window.abrirEstandar5S(${Number(d.id)})">
             <img class="estandar-mini" src="${esc(d.foto)}" alt="">
@@ -144,18 +173,20 @@
             if (viendo) URL.revokeObjectURL(viendo.url);
             viendo = { d, url, ocupado: false };
             montar('modal-estandar-5s', 1000002, '<span id="titulo-estandar-5s"></span>', `
-                <button id="btn-borrar-estandar" type="button" onclick="window.borrarEstandar5S()" class="ios-boton-icono" style="color:#dc2626;" title="Eliminar" aria-label="Eliminar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button>
-                <button id="btn-editar-estandar" type="button" onclick="window.editarEstandar5S(true)" class="ios-boton-icono" title="Editar" aria-label="Editar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"></path></svg></button>`, 'window.cerrarEstandar5S()');
-            const dueño = mio(d), yo = String(usuario().id);
-            el('btn-borrar-estandar').hidden = el('btn-editar-estandar').hidden = !dueño;
+                <button id="btn-borrar-estandar" type="button" onclick="window.borrarEstandar5S()" class="ios-boton-icono" style="color:#dc2626;" title="Eliminar" aria-label="Eliminar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button>`, 'window.cerrarEstandar5S()');
+            const lleva = loLleva(d, usuario().id), yo = String(usuario().id);
+            el('btn-borrar-estandar').hidden = !mio(d);
             el('titulo-estandar-5s').innerText = d.zona;
             el('sub-modal-estandar-5s').innerText = firmadas(d);
             el('cuerpo-modal-estandar-5s').innerHTML = `
                 <button type="button" class="observacion-miniatura" onclick="window.abrirVisorImagenes([this.firstElementChild.src])" aria-label="Ver la hoja en grande"><img src="${url}" alt="Estándar de referencia de 5S"></button>
                 <div class="lista-ios">${ROLES.flatMap(([rol, t]) => GRUPOS.map(g => quien(d, rol, g)).filter(Boolean).map(p => `
                     <div class="fila-ios"><span class="fila-ios-texto"><span class="fila-ios-titulo mejora-punto">${esc(p.nombre)}</span><span class="fila-ios-detalle">${t.split(' ')[0]} · Grupo ${p.grupo}</span></span>
-                    ${p.firma ? '<span class="estandar-firmado">Firmado</span>' : dueño || String(p.employee_id) === yo ? `<button type="button" class="estandar-firmar" onclick="window.firmarEstandar5S('${rol}', '${p.grupo}')">Firmar</button>` : '<span class="fila-ios-detalle">Sin firmar</span>'}</div>`)).join('')}</div>
-                <div class="observacion-nota">Cada quien firma con su PIN: aquí mismo, o desde sus pendientes.</div>`;
+                    ${p.firma ? '<span class="estandar-firmado">Firmado</span>' : lleva || String(p.employee_id) === yo ? `<button type="button" class="estandar-firmar" onclick="window.firmarEstandar5S('${rol}', '${p.grupo}')">Firmar</button>` : '<span class="fila-ios-detalle">Sin firmar</span>'}</div>`)).join('')}</div>
+                <div class="observacion-nota">Cada quien firma con su PIN: aquí mismo, o desde sus pendientes.</div>
+                ${lleva ? `${tocaRevisar(d) ? '<div class="riesgo-aviso">Ya pasó un año. Si tu área sigue igual, confírmalo; si cambió, actualízalo.</div><button type="button" id="btn-sigue-igual" class="eval-accion-secundaria" onclick="window.confirmarEstandar5S()">Sigue igual</button>' : ''}
+                <button type="button" class="eval-accion-secundaria" onclick="window.editarEstandar5S(true)">Actualizar estándar</button>
+                <div class="observacion-nota">Cuando cambie el acomodo del área, los puntos clave o un responsable.</div>` : ''}`;
             el('modal-estandar-5s').style.display = 'flex';
         } catch (e) { alert('No se pudo abrir: ' + (e.message || e)); }
     };
@@ -185,6 +216,17 @@
             contar(await sb.from('estandares_5s_personas').update({ firma }).eq('estandar_id', a.d.id).eq('employee_id', p.employee_id).is('firma', null).select('grupo'));
             bien = true;
         } catch (e) { alert('No se pudo firmar: ' + (e.message || e)); } finally { a.ocupado = false; if (!bien) el('sub-modal-estandar-5s').innerText = firmadas(a.d); }
+        if (!bien) return;
+        window.abrirEstandar5S(a.d.id);
+        refrescar();
+    };
+    window.confirmarEstandar5S = async () => {
+        const a = viendo;
+        if (!a || a.ocupado) return;
+        a.ocupado = true;
+        el('btn-sigue-igual').disabled = true;
+        let bien = false;
+        try { contar(await sb.from('estandares_5s').update({ revisado_en: hoy() }).eq('id', a.d.id).eq('actualizado_en', a.d.actualizado_en).select('id')); bien = true; } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); } finally { a.ocupado = false; el('btn-sigue-igual').disabled = false; }
         if (!bien) return;
         window.abrirEstandar5S(a.d.id);
         refrescar();
@@ -258,7 +300,7 @@
         try {
             const foto = a.foto ? await window.subirFotoEvaluacion(a.foto, `estandar-${d.employee_id}`) : d.foto;
             const otro = !d.id || zona !== d.zona || puntos !== d.puntos || foto !== d.foto;
-            const fila = { zona, puntos, foto, actualizado_en: new Date().toISOString(), ...(otro ? { elaborado_en: hoy() } : {}) };
+            const fila = { zona, puntos, foto, actualizado_en: new Date().toISOString(), ...(otro ? { elaborado_en: hoy(), ...(d.revisado_en ? { revisado_en: null } : {}) } : {}) };
             const guardado = contar(await (d.id ? sb.from('estandares_5s').update(fila).eq('id', d.id) : sb.from('estandares_5s').insert({ ...fila, employee_id: d.employee_id })).select('id'))[0].id;
             const igual = (p) => { const x = d.id && !otro && quien(d, p.rol, p.grupo); return x && String(x.employee_id) === String(p.employee_id); };
             const nuevas = personas.filter(p => !igual(p)).map(p => ({ ...p, estandar_id: guardado, firma: null }));
@@ -288,15 +330,15 @@
         if (!u || !window.esEvaluacionDe5S(ev)) return '';
         try {
             await asegurarPlantilla();
-            const { data, error } = await sb.from('estandares_5s').select('employee_id, zona').order('zona').limit(1000);
+            const { data, error } = await sb.from('estandares_5s').select('employee_id, zona, personas:estandares_5s_personas(employee_id, rol)').order('zona').limit(1000);
             if (error) throw error;
-            const padron = window.padronDeLaEncuesta(ev), suyos = data.filter(d => String(d.employee_id) === String(u.id));
+            const padron = window.padronDeLaEncuesta(ev), suyos = data.filter(d => loLleva(d, u.id));
             let html = '';
             if (suyos.length || padron.some(e => String(e.id) === String(u.id))) html += `<div class="pase-tarjeta"><div class="pase-rotulo">Tu estándar de 5S</div>
                 <div class="pase-nota">${suyos.length ? esc(suyos.map(d => d.zona).join(' · ')) : 'Todavía no tienes. Es la foto de cómo debe verse tu área y quién la cuida.'}</div>
                 <button type="button" class="eval-accion-secundaria" onclick="${suyos.length ? 'window.abrirEstandares5S()' : 'window.editarEstandar5S()'}">${suyos.length ? 'Ver mi estándar' : 'Hacer mi estándar'}</button></div>`;
             if (imparte && padron.length) {
-                const con = (e) => data.filter(d => String(d.employee_id) === String(e.id));
+                const con = (e) => data.filter(d => loLleva(d, e.id));
                 const si = padron.filter(e => con(e).length).map(e => ({ ...e, puesto: con(e).map(d => d.zona).join(' · ') })), no = padron.filter(e => !con(e).length);
                 html += `<div class="pase-tarjeta"><div class="pase-rotulo">Estándar de 5S por persona</div><div class="pase-cifra"><span class="pase-cifra-numero">${si.length}</span><span class="pase-cifra-total">de ${padron.length} lo tienen</span></div>
                     ${window.listaDePaseDeLista('Lo tienen', si, 'asistio')}${window.listaDePaseDeLista('Falta', no, 'falto')}</div>`;
@@ -306,14 +348,7 @@
     };
     window.documentosDeEstandares5S = async (empId) => {
         try {
-            const { data: donde, error } = await sb.from('estandares_5s_personas').select('estandar_id').eq('employee_id', String(empId));
-            if (error) throw error;
-            const suyos = await mios(empId), faltan = donde.map(x => x.estandar_id).filter(id => !suyos.some(d => d.id === id));
-            if (faltan.length) {
-                const otros = await sb.from('estandares_5s').select(CAMPOS).in('id', [...new Set(faltan)]).order('zona');
-                if (otros.error) throw otros.error;
-                suyos.push(...otros.data);
-            }
+            const suyos = await suyosDe(empId);
             return suyos.map(d => {
                 const id = `estandar-5s-${d.id}`;
                 return { r: { id, evaluation_id: id, submitted_at: `${d.elaborado_en}T12:00:00` }, ev: { id, title: `Estándar de 5S: ${d.zona}`, category: 'Diagnosis de 5s' }, pie: firmadas(d),
