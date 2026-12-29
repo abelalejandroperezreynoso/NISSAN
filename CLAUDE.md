@@ -1651,8 +1651,8 @@ Las reglas para usarlo:
   - En la carpeta es un documento por mes, sin respuesta detrás (`dibujar`, `pie`).
   - **Imita el formato de planta.** El Excel es su réplica: la plantilla vacía está en
     `28-formato-riesgos.json` y se llena desde el renglón 27. La hoja de la carpeta es
-    una doble carta acostada (`doble`), sin los criterios de llenado; se abre a pantalla
-    completa y no dentro de la carpeta, que ahí no se lee.
+    una doble carta acostada (`doble`), sin los criterios de llenado; se abre
+    dentro de la carpeta como los demás, a petición del usuario, y se amplía para leerla.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la
@@ -8522,6 +8522,8 @@ Las reglas para usarlo:
     grande de los que dan menos hojas. La letra se encoge ensanchando la hoja, así
     que los márgenes y el pie no cambian. Las evidencias van centradas y tan grandes
     como deje la hoja (hasta 560 de alto).
+  - **El documento abierto sobresale por arriba de su carpeta** (`SOBRESALE`), como
+    sacado a medias.
   - **El documento se ve dentro de la carpeta**, no a pantalla completa: es el
     mismo `#modal-visor`, que `abrirHoja` mete en `.carpeta-abierta` con la clase
     `en-carpeta` y `guardarYa` devuelve a su sitio —sin eso, el visor de las demás

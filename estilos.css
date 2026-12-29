@@ -8159,7 +8159,7 @@ a.fila-ios { text-decoration: none; color: inherit; }
     max-height: none;
     aspect-ratio: 8.5 / 11;
     border-radius: 2px;
-    box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(70, 45, 0, 0.25);
+    box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.35), 0 11px 18px -4px rgba(70, 45, 0, 0.45);
 }
 #modal-visor.en-carpeta .visor-papel--acostado { aspect-ratio: 11 / 8.5; }
 /* La página ampliada pasa por encima de las otras. */
@@ -8202,14 +8202,9 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 .riesgo-ayuda { display: block; margin-top: 6px; font-size: 0.8rem; font-weight: 400; color: #64748b; }
 .riesgo-ayuda:empty { display: none; }
 
-/* Una hoja doble carta acostada (la evaluación de riesgos) en la carpeta y en el visor. */
+/* Una hoja doble carta acostada (la evaluación de riesgos) en la carpeta. */
 .hojas-carpeta.son-dobles .carpeta-hoja { aspect-ratio: 17 / 11; margin-bottom: calc(82px - 100% * 0.6471); }
 .hojas-carpeta.son-dobles > :last-child { margin-bottom: 0; }
 .hojas-carpeta.son-dobles::after { height: max(0px, 100cqh - 64.71cqw + 12px); }
-@media (orientation: portrait) {
-    #modal-visor.es-doble:not(.esta-ampliado)::after {
-        content: 'Gira el teléfono para verla más grande';
-        position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom));
-        text-align: center; font-size: 0.85rem; color: #64748b; pointer-events: none;
-    }
-}
+#modal-visor.en-carpeta.es-doble .visor-image-wrapper { --alto: 64.71cqw; }
+#modal-visor.en-carpeta.es-doble .visor-img-item { aspect-ratio: 17 / 11; }

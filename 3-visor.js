@@ -62,7 +62,7 @@ window.subirFotosComoMaterial = async (evaluationId, nombre, traer, subidos, avi
 };
 
 // Una lista de imágenes, una debajo de otra, como se lee un documento.
-window.abrirVisorImagenes = (urls, { doble } = {}) => {
+window.abrirVisorImagenes = (urls) => {
     const modal = document.getElementById('modal-visor');
     const content = document.getElementById('visor-content');
     const lista = (Array.isArray(urls) ? urls : [urls]).filter(Boolean);
@@ -70,7 +70,6 @@ window.abrirVisorImagenes = (urls, { doble } = {}) => {
 
     if (window.reiniciarZoomVisor) window.reiniciarZoomVisor();
     modal.style.display = 'block';
-    modal.classList.toggle('es-doble', !!doble);
     // Una página puede venir como `{ url, papel: true }`: se enseña impresa sobre
     // una hoja carta, acostada si la imagen lo es (el anexo de «Mi carpeta»).
     content.innerHTML = lista.map(u => u.papel

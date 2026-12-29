@@ -764,6 +764,7 @@
     // —su zoom y sus páginas— metido en ella en vez de a pantalla completa.
     const visor = el('modal-visor'), casaDelVisor = visor.parentNode, trasElVisor = visor.nextSibling;
     const SACAR = 300;
+    const SOBRESALE = 70;      // lo que el documento abierto se asoma por arriba, en px
     let fuera = null;          // el botón del documento que está fuera del montón
     let abriendo = false;
     const deBotonAPagina = (boton, marco) => {
@@ -799,7 +800,7 @@
         rotular(false);
         window.reiniciarZoomVisor();
         visor.style.display = 'none';
-        visor.classList.remove('en-carpeta');
+        visor.classList.remove('en-carpeta', 'es-doble');
         visor.style.inset = '';
         el('visor-content').innerHTML = '';
         casaDelVisor.insertBefore(visor, trasElVisor);
@@ -827,18 +828,17 @@
             const { suyas, material, zona } = await paginasDe(Number(boton.dataset.hoja));
             suyas.forEach((u, n) => zonas.set(u, { i: Number(boton.dataset.hoja), zona: zona && zona.hoja === n ? zona : null }));
             if (mia !== vuelta || !boton.isConnected) return;
-            // Una doble carta no se lee en el ancho de la carpeta: va a pantalla
-            // completa, y con el teléfono de lado se ve entera.
-            if (docs[Number(boton.dataset.hoja)].doble) { window.abrirVisorImagenes(suyas, { doble: true }); return; }
             fuera = boton;
             visor.classList.add('en-carpeta');
+            visor.classList.toggle('es-doble', !!docs[Number(boton.dataset.hoja)].doble);
             // Ocupa la pantalla entera, con la página puesta sobre la carpeta: así la
             // que se quita sale por abajo sin cortarse, y ampliada se lee en todo el
             // ancho.
             const hueco = document.querySelector('.carpeta-abierta'), c = hueco.getBoundingClientRect();
             const derecha = document.documentElement.clientWidth - c.right;
             visor.style.inset = `${-c.top}px ${-derecha}px ${c.bottom - window.innerHeight}px ${-c.left}px`;
-            visor.style.setProperty('--arriba', `${c.top + 6}px`);
+            // Sobresale por arriba, como sacada a medias de la carpeta.
+            visor.style.setProperty('--arriba', `${Math.max(12, c.top - SOBRESALE)}px`);
             visor.style.setProperty('--izquierda', `${c.left + 8}px`);
             visor.style.setProperty('--derecha', `${derecha + 8}px`);
             hueco.appendChild(visor);
