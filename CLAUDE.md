@@ -1625,8 +1625,8 @@ Las reglas para usarlo:
     qué, o equipo, contramedida, fecha y, al ponerla, su foto (obligatoria).
   - Lo hace quien tiene puesto **Supervisor** y gente directa (`haceDespliegue`). El
     pendiente sale **al firmar** y sólo de los incidentes desde `INICIO_DESPLIEGUE`
-    (`pideDespliegue`); a los de antes no se les pide en ningún lado. Vuelve si vence
-    la fecha sin foto. **Se responde también tocando la hoja en la carpeta**: es una
+    (`pideDespliegue`); a los de antes no se les pide en ningún lado. Vuelve el día de
+    la fecha («Vence hoy») y después, mientras no haya foto. **Se responde también tocando la hoja en la carpeta**: es una
     imagen, así que el botón se reconoce por su sitio (`zonas`, `tocaResponder`).
   - Badge y panel cuentan con la misma función (`desplieguesPendientes`).
   - En la carpeta va **en la misma hoja de su firma** (`despliegue` de
@@ -1649,7 +1649,7 @@ Las reglas para usarlo:
     tablas: **quien escriba una escribe la otra**.
   - Puntos y nivel con las fórmulas del Excel (`puntosDeRiesgo`, `nivelDeRiesgo`).
     Lo de después de la contramedida no se propone: se copiaba igual siempre.
-  - Badge y panel cuentan con `riesgosPendientes`. La fecha vencida de uno que salió
+  - Badge y panel cuentan con `riesgosPendientes`. La fecha cumplida de uno que salió
     de un incidente la pide su despliegue, no se pide dos veces.
   - En la carpeta es un documento por mes, sin respuesta detrás (`dibujar`, `pie`).
   - **Imita el formato de planta.** El Excel es su réplica: la plantilla vacía está en

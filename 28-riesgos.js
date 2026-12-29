@@ -84,16 +84,17 @@
             const paso = pasoDe(r);
             if (String(r.supervisor_id) !== String(empId)) return paso === 'revisar' ? { r, paso } : null;
             if (paso === 'evaluar' || paso === 'reevaluar') return { r, paso };
-            // Si salió de un incidente, la fecha vencida ya la pide su despliegue.
-            return paso === 'abierto' && !r.evaluation_id && r.fecha_programada && r.fecha_programada < hoy() ? { r, paso: 'cerrar' } : null;
+            // Si salió de un incidente, la fecha ya la pide su despliegue.
+            return paso === 'abierto' && !r.evaluation_id && r.fecha_programada && r.fecha_programada <= hoy() ? { r, paso: 'cerrar' } : null;
         }).filter(Boolean);
     };
     const PIDE = { evaluar: ['Evalúa el riesgo', '#0f766e', 'Evaluar'], reevaluar: ['Evalúa cómo quedó', '#0f766e', 'Evaluar'], cerrar: ['Contramedida vencida', '#b91c1c', 'Actualizar'], revisar: ['Riesgo por revisar', '#7c3aed', 'Revisar'] };
     window.tarjetaDeRiesgo = ({ r, paso }) => {
-        const [texto, color, boton] = PIDE[paso];
+        const venceHoy = paso === 'cerrar' && r.fecha_programada === hoy();
+        const [texto, color, boton] = venceHoy ? ['Vence hoy', '#c2410c', 'Actualizar'] : PIDE[paso];
         const detalle = r.comentario_revision && paso === 'reevaluar' ? `Te lo devolvieron: ${r.comentario_revision}`
             : paso === 'revisar' ? `${nombre(r.supervisor_id)} · ${textoNivel(window.nivelDeRiesgo(r))} → ${textoNivel(window.nivelDeRiesgo(r, '2'))}`
-            : paso === 'cerrar' ? `${r.contramedida || ''} · era para el ${dia(r.fecha_programada)}` : r.equipo;
+            : paso === 'cerrar' ? `${r.contramedida || ''} · ${venceHoy ? 'es para hoy' : `era para el ${dia(r.fecha_programada)}`}` : r.equipo;
         return `
             <div class="incident-card" style="border-left: 5px solid ${color};">
                 <div class="card-header" style="align-items: flex-start;">

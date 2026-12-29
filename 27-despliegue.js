@@ -47,8 +47,8 @@
         return Object.fromEntries((data || []).map(f => [String(f.evaluation_id), f]));
     };
 
-    // [{ ev, paso }]: `decidir` si no ha dicho si aplica, `cerrar` si se le pasó la
-    // fecha de la contramedida.
+    // [{ ev, paso }]: `decidir` si no ha dicho si aplica, `cerrar` desde el día
+    // de la fecha de la contramedida.
     window.desplieguesPendientes = (empId, encuestas, respuestas, filas) => {
         if (!filas || !window.haceDespliegue(empId)) return [];
         const hoy = window.diaLocal(new Date());
@@ -57,7 +57,7 @@
             if (!window.esClasificacionDeIncidentes(ev.category) || !firmadas.has(String(ev.id))) return null;
             const f = filas[String(ev.id)];
             if (!f) return window.pideDespliegue(ev) ? { ev, paso: 'decidir' } : null;
-            return f.aplica && !f.cerrada_en && f.fecha_compromiso && f.fecha_compromiso < hoy ? { ev, paso: 'cerrar', fila: f } : null;
+            return f.aplica && !f.cerrada_en && f.fecha_compromiso && f.fecha_compromiso <= hoy ? { ev, paso: 'cerrar', fila: f } : null;
         }).filter(Boolean);
     };
     // Lo mismo, trayéndose las filas: para el badge y el panel.
@@ -68,17 +68,17 @@
     };
 
     window.tarjetaDeDespliegue = (item) => {
-        const cerrar = item.paso === 'cerrar';
+        const cerrar = item.paso === 'cerrar', venceHoy = cerrar && item.fila.fecha_compromiso === window.diaLocal(new Date());
         return `
             <div class="incident-card" style="border-left: 5px solid #0f766e;">
                 <div class="card-header" style="align-items: flex-start;">
                     <div class="card-info" onclick="window.abrirDespliegue('${esc(item.real_eval_id)}')" style="cursor:pointer; flex:1;">
                         <h3 class="card-title" style="margin-bottom:6px; font-size:1.05rem;">${esc(item.title)}</h3>
                         <div class="card-meta" style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px;">
-                            <span class="badge-type" style="background-color:${cerrar ? '#b91c1c' : '#0f766e'}">${cerrar ? 'Contramedida vencida' : '¿Aplica en tu área?'}</span>
+                            <span class="badge-type" style="background-color:${venceHoy ? '#c2410c' : cerrar ? '#b91c1c' : '#0f766e'}">${venceHoy ? 'Vence hoy' : cerrar ? 'Contramedida vencida' : '¿Aplica en tu área?'}</span>
                         </div>
                         <div style="font-size:0.85rem; color:#475569; line-height:1.4;">${cerrar
-                            ? `${esc(item.fila.contramedida)} · era para el ${dia(item.fila.fecha_compromiso)}`
+                            ? `${esc(item.fila.contramedida)} · ${venceHoy ? 'es para hoy' : `era para el ${dia(item.fila.fecha_compromiso)}`}`
                             : 'Di si puede pasar con tu grupo y qué contramedida pones.'}</div>
                     </div>
                     <div class="card-actions" style="align-self: center;">
