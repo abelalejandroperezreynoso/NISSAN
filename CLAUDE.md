@@ -8683,9 +8683,11 @@ Las reglas para usarlo:
   - **`Content-Length`** sí se lee entre orígenes —CORS la deja ver sin
     permiso— y con la respuesta comprimida trae los bytes comprimidos: 1.405
     contra 1.705, a un 18% en vez de a veintisiete veces.
-  - **El cuerpo descomprimido** es el último recurso: se cuenta para no perder
-    la respuesta, sabiendo que es un techo. `window.calidadDeLaMedida()` dice
-    cuántas fueron así.
+  - **Y sin ninguna de las dos, que es como llegan las respuestas de la base, se
+    comprime una muestra** de 64 KB del cuerpo y se le aplica la proporción
+    (`pesoComprimido`). Hasta el 28 de diciembre de 2026 se contaba el cuerpo
+    descomprimido, de 6 a 9 veces más: lo anterior a `CONSUMO_BIEN_MEDIDO_DESDE` se
+    divide entre `COMPRESION_DE_DATOS` **al leerlo**, sin tocar la tabla.
 
   **Y el fetch lo cuenta una sola función.** El observador miraba también
   `initiatorType === 'fetch'`, o sea lo mismo que ya contaba el interceptor: con
@@ -8784,17 +8786,9 @@ Las reglas para usarlo:
     que uno el 31 se saltaría febrero. De ahí sale además que **el eje lleve el
     mes donde cambia**: un ciclo del 13 al 13 cruza a otro mes por la mitad, y
     con el día a secas decía «22 27 2 7», que se lee como si volviera atrás.
-  - **La cifra es un suelo, y por eso lleva el «Al menos» de archivos.** Esta
-    aplicación no tiene servidor —ni Realtime, ni Edge Functions, ni pooler—,
-    así que todo su tráfico nace en un navegador; lo que se escapa son las
-    cabeceras de cada respuesta, las imágenes que no dejan medirse (justo
-    debajo) y **lo que baje un teléfono con una versión anterior**, que no
-    reporta nada y puede tardar semanas en ponerse al día. Las tres tiran hacia
-    abajo. La duda va pegada a la cifra y no en el pie, que fue la lección del
-    bucket de firmas, y aquí además evita que se compare de tú a tú con la
-    página de uso de Supabase y parezca que una de las dos miente. Lo que no se
-    resiente es para lo que está: la **pendiente** es la misma aunque falte una
-    parte constante.
+  - **La cifra lleva «Aproximado»**: faltan las imágenes que pinta el navegador, que
+    no se dejan medir (unos 15 MB al día), y un teléfono con la versión anterior
+    sigue reportando de más. La exacta es la página de uso de Supabase.
 
   La gráfica **se dibuja a mano en SVG**, como la de una clasificación y por lo
   mismo: Chart mide el lienzo al dibujarlo y aquí la hoja está en `display:none`

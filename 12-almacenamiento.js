@@ -417,9 +417,12 @@ window.medirEgreso = (forzar) => {
             window.consumoDelCiclo = {
                 ciclo: ciclo,
                 egreso: Array.isArray(porDia)
-                    ? porDia.map(f => ({ dia: String(f.dia).split('T')[0],
-                                         bytes: Number(f.bytes) || 0,
-                                         dispositivos: Number(f.dispositivos) || 0 }))
+                    ? porDia.map(f => {
+                        const dia = String(f.dia).split('T')[0];
+                        const viejo = dia < window.CONSUMO_BIEN_MEDIDO_DESDE;
+                        return { dia, bytes: (Number(f.bytes) || 0) / (viejo ? window.COMPRESION_DE_DATOS : 1),
+                                 dispositivos: Number(f.dispositivos) || 0 };
+                    })
                     : null
             };
             return window.consumoDelCiclo;
@@ -900,6 +903,7 @@ window.tarjetaDeEgreso = () => {
                 </div>`;
     }
 
+    const desdeViejo = window.diaLocal(ciclo.inicio) < window.CONSUMO_BIEN_MEDIDO_DESDE;
     const proyeccion = window.proyeccionDeConsumo(total, ciclo);
     const aparatos = Math.max(0, ...(c.egreso.map(f => f.dispositivos) || [0]));
 
@@ -915,7 +919,7 @@ window.tarjetaDeEgreso = () => {
     return `
         <div class="consumo-tarjeta">
             <div class="consumo-rotulo">Datos descargados</div>
-            <div class="consumo-incierto">Al menos</div>
+            <div class="consumo-incierto">Aproximado</div>
             <div class="consumo-cifra">
                 <span class="consumo-cifra-numero">${window.pesoLegible(total) || '0 KB'}</span>
                 <span class="consumo-cifra-pct">${window.pctTexto(total, window.CUOTA_EGRESO)}% de ${window.pesoLegible(window.CUOTA_EGRESO)}</span>
@@ -924,9 +928,8 @@ window.tarjetaDeEgreso = () => {
             ${window.graficaDeConsumo(puntos, ciclo, window.CUOTA_EGRESO)}
             <div class="consumo-pie">Del ${desde} al ${hasta}, día ${ciclo.transcurridos} de ${ciclo.dias}${
                 aparatos > 0 ? ` · ${aparatos} aparato${aparatos === 1 ? '' : 's'}` : ''}. ${cierre}
-                Es lo que reportan los teléfonos que ya tienen esta versión, y se queda corto: las cabeceras de
-                cada respuesta no se pueden medir desde el navegador, y las fotos tampoco si el almacén no lo
-                permite. La página de uso de Supabase es la que factura.</div>
+                Es lo que reportan los teléfonos, sin contar las imágenes que se ven en pantalla, que el navegador
+                no deja medir.${desdeViejo ? ' Lo anterior al 29 de diciembre está estimado.' : ''} El dato exacto es la página de uso de Supabase.</div>
         </div>`;
 };
 

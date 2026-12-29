@@ -30,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-29-6';
+window.VERSION_APP = '2026-12-29-7';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -2171,6 +2171,11 @@ window.CUOTA_EGRESO = 5 * 1024 * 1024 * 1024;
 // cambia aquí si algún día cambia. Se acota a 28 porque un corte el 31 se
 // saltaría febrero.
 window.DIA_CORTE_CONSUMO = 13;
+
+// Cuánto encogen los datos de la base al viajar comprimidos (medido: de 6 a 9
+// veces). Lo apuntado antes de esta fecha iba sin comprimir y se corrige al leerlo.
+window.COMPRESION_DE_DATOS = 8;
+window.CONSUMO_BIEN_MEDIDO_DESDE = '2026-12-29';
 
 // El ciclo en el que cae una fecha: de su día de corte al siguiente, con el fin
 // **exclusivo**. `transcurridos` es el día del ciclo que se está viviendo —el
@@ -4899,10 +4904,22 @@ console.log("✅ Configuración cargada. Esperando sincronización global...");
     // respuesta comprimida trae los bytes comprimidos: 1.405 contra 1.705
     // reales, o sea a un 18% del cable en vez de a veintisiete veces.
     //
-    // De mejor a peor: el cable, el cuerpo comprimido, y sólo si no hay nada
-    // más el cuerpo descomprimido, que se cuenta porque quedarse sin contar una
-    // respuesta es peor, pero **sabiendo que es un techo y no una medida**.
-    let respuestasEstimadas = 0;   // contadas por el cuerpo descomprimido
+    // Las respuestas de la base llegan sin ninguna de las dos, así que se comprime
+    // aquí una muestra del cuerpo y se le aplica la proporción. Hasta el 28 de
+    // diciembre de 2026 se contaba el cuerpo descomprimido, entre 6 y 9 veces más.
+    let respuestasEstimadas = 0;   // contadas por la muestra
+    const MUESTRA_CONSUMO = 64 * 1024;
+    const pesoComprimido = async (blob) => {
+        // Una foto ya viene comprimida.
+        if (!/json|text|javascript/.test(blob.type)) return blob.size;
+        const muestra = blob.slice(0, MUESTRA_CONSUMO);
+        try {
+            const z = await new Response(muestra.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+            return Math.round(blob.size * Math.min(1, z.size / muestra.size));
+        } catch (e) {
+            return Math.round(blob.size / window.COMPRESION_DE_DATOS);   // Safari viejo
+        }
+    };
     let recursosSinMedir = 0;      // imágenes que no dejaron medirse
 
     window.calidadDeLaMedida = () => ({
@@ -4924,11 +4941,9 @@ console.log("✅ Configuración cargada. Esperando sincronización global...");
         const largo = Number(response.headers.get('content-length'));
         if (isFinite(largo) && largo > 0) { anotar(largo); return response; }
 
-        // Sin `Content-Length` no queda más que el cuerpo, y llega
-        // descomprimido: se cuenta para no perder la respuesta, y se apunta que
-        // esa cifra va por encima de lo que se cobró.
-        response.clone().blob().then(blob => {
-            if (blob.size > 0) { respuestasEstimadas++; anotar(blob.size); }
+        // Sin `Content-Length` no queda más que el cuerpo, que llega descomprimido.
+        response.clone().blob().then(async blob => {
+            if (blob.size > 0) { respuestasEstimadas++; anotar(await pesoComprimido(blob)); }
         }).catch(() => {});
         return response;
     };
