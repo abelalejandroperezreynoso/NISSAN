@@ -584,11 +584,29 @@
             const { firmaron, faltan, fila: f } = despliegue;
             const seccion = (titulo) => { cabe(80); y += 12; parrafo(titulo, { estilo: 'bold' }); y += 3; raya(M, ANCHO - M, y); y += 4; };
             seccion(`Difusión en su grupo: firmaron ${firmaron.length} de ${firmaron.length + faltan.length}`);
-            firmaron.map(e => [e, dia(e.firmo)]).concat(faltan.map(e => [e, ''])).forEach(([e, cuando]) => {
-                cabe(18); y += 17;
-                fuente(13); c.fillStyle = NEGRO; c.fillText(partir(e.name, UTIL - 185)[0], M, y);
-                c.textAlign = 'right'; c.fillStyle = GRIS; c.fillText(`No. ${e.id}`, ANCHO - M - 95, y);
-                c.fillStyle = cuando ? NEGRO : '#b91c1c'; c.fillText(cuando || 'Falta', ANCHO - M, y); c.textAlign = 'left';
+            // El sello de cada quien, con su QR como el de arriba; quien falta deja su
+            // lugar vacío. De más de doce van tres por renglón.
+            const todos = firmaron.concat(faltan), columnas = todos.length > 12 ? 3 : 2;
+            const lado = columnas === 3 ? 50 : 62, paso = UTIL / columnas, ancho = paso - lado - 14;
+            todos.forEach((e, n) => {
+                const col = n % columnas;
+                if (col === 0) { cabe(72); y += 68; }
+                const x = M + col * paso, arriba = y - 62;
+                if (!e.firmo) {
+                    c.strokeStyle = LINEA; c.lineWidth = 1; c.setLineDash([3, 3]);
+                    c.strokeRect(x + 4, arriba + 4, lado - 8, lado - 8); c.setLineDash([]);
+                } else if (e.firma && !enSeco) window.dibujarQrDeFirma(c, x, arriba, lado, e.id, e.firma.codigo);
+                const xt = x + lado + 7;
+                let yt = arriba + (columnas === 3 ? 10 : 14);
+                const renglon = (texto, talla, estilo, color) => { fuente(talla, estilo); c.fillStyle = color; c.fillText(texto, xt, yt); yt += talla * 1.22; };
+                fuente(11.5, 'bold');
+                partir(e.name, ancho).slice(0, 2).forEach(l => renglon(l, 11.5, 'bold', NEGRO));
+                renglon(`No. ${e.id}`, 10, '', GRIS);
+                if (!e.firmo) renglon('Falta su firma', 10.5, 'bold', '#b91c1c');
+                else {
+                    renglon(dia(e.firmo), 10, '', GRIS);
+                    if (e.firma) renglon(e.firma.codigo, 10, '', GRIS);
+                }
             });
             y += 4;
             seccion('En su área');

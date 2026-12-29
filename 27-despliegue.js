@@ -87,17 +87,21 @@
     // Con sus respuestas ya traídas, de la más vieja a la más nueva: cuenta la primera.
     const armarGrupo = (ev, suyos, respuestas) => {
         const cuando = new Map();
-        respuestas.forEach(r => { if (String(r.evaluation_id) === String(ev.id) && !cuando.has(String(r.employee_id))) cuando.set(String(r.employee_id), r.submitted_at); });
+        respuestas.forEach(r => { if (String(r.evaluation_id) === String(ev.id) && !cuando.has(String(r.employee_id))) cuando.set(String(r.employee_id), r); });
         const orden = (a, b) => String(a.name).localeCompare(String(b.name), 'es');
         return {
-            firmaron: suyos.filter(e => cuando.has(String(e.id))).sort(orden).map(e => ({ ...e, firmo: cuando.get(String(e.id)) })),
+            firmaron: suyos.filter(e => cuando.has(String(e.id))).sort(orden).map(e => {
+                const r = cuando.get(String(e.id));
+                const valor = Object.values(r.answers_json || {}).find(v => v && v.codigo);
+                return { ...e, firmo: r.submitted_at, firma: valor ? window.datosDeFirma(valor, r) : null };
+            }),
             faltan: suyos.filter(e => !cuando.has(String(e.id)) && window.leTocaEstaEncuesta(ev, e, window.tieneEquipoDirecto(e.id))).sort(orden)
         };
     };
     const respuestasDelGrupo = async (suyos, idsEncuestas) => {
         const todas = [];
         for (let desde = 0; suyos.length && idsEncuestas.length; desde += 1000) {
-            const { data, error } = await sb.from('evaluation_responses').select('evaluation_id, employee_id, submitted_at')
+            const { data, error } = await sb.from('evaluation_responses').select('id, evaluation_id, employee_id, submitted_at, answers_json')
                 .in('evaluation_id', idsEncuestas).neq('review_status', 'Falsa').in('employee_id', suyos.map(e => String(e.id)))
                 .order('submitted_at', { ascending: true }).order('id').range(desde, desde + 999);
             if (error) throw error;
