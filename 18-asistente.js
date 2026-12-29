@@ -359,7 +359,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'consultar_tabla',
-        description: 'Consulta de sólo lectura sobre una tabla de la base, para lo que no cubren las demás herramientas. Tablas: evaluations, evaluation_questions, evaluation_responses, employees, areas, plantas, lineas, equipos, hallazgos, objectives, refacciones, scheduled_evaluations, vacaciones, cursos_previos, despliegue_horizontal (qué contramedida puso cada supervisor ante un incidente), riesgos (la evaluación de riesgos de cada supervisor), mejoras_5s (el plan de mejora de cada quien con lo que salió mal en su evaluación de 5S), evaluaciones_aplica, clasificaciones_revisores, clasificaciones_objetivo, certificaciones_clasificacion. Con contar=true devuelve sólo cuántas filas cumplen los filtros.',
+        description: 'Consulta de sólo lectura sobre una tabla de la base, para lo que no cubren las demás herramientas. Tablas: evaluations, evaluation_questions, evaluation_responses, employees, areas, plantas, lineas, equipos, hallazgos, objectives, refacciones, scheduled_evaluations, vacaciones, cursos_previos, despliegue_horizontal (qué contramedida puso cada supervisor ante un incidente), riesgos (la evaluación de riesgos de cada supervisor), mejoras_5s (el plan de mejora de cada quien con lo que salió mal en su evaluación de 5S), estandares_5s (el estándar de referencia de 5S de cada zona), evaluaciones_aplica, clasificaciones_revisores, clasificaciones_objetivo, certificaciones_clasificacion. Con contar=true devuelve sólo cuántas filas cumplen los filtros.',
         input_schema: {
             type: 'object',
             properties: {
@@ -592,7 +592,7 @@ window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe',
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
     'areas', 'plantas', 'lineas', 'equipos', 'hallazgos', 'objectives',
-    'refacciones', 'scheduled_evaluations', 'vacaciones', 'cursos_previos', 'despliegue_horizontal', 'riesgos', 'mejoras_5s', 'evaluaciones_aplica',
+    'refacciones', 'scheduled_evaluations', 'vacaciones', 'cursos_previos', 'despliegue_horizontal', 'riesgos', 'mejoras_5s', 'estandares_5s', 'evaluaciones_aplica',
     'clasificaciones_revisores', 'clasificaciones_objetivo', 'certificaciones_clasificacion'];
 
 // Cómo se llama cada tabla en la pantalla: quien lee la conversación no sabe
@@ -603,7 +603,7 @@ window.NOMBRE_DE_TABLA_ASISTENTE = {
     equipos: 'los equipos',
     hallazgos: 'los hallazgos', objectives: 'los objetivos', refacciones: 'las refacciones',
     scheduled_evaluations: 'el calendario de encuestas', vacaciones: 'las vacaciones',
-    cursos_previos: 'los cursos previos', despliegue_horizontal: 'el despliegue de incidentes', riesgos: 'la evaluación de riesgos', mejoras_5s: 'las mejoras de 5S', evaluaciones_aplica: 'quién dijo si le aplica',
+    cursos_previos: 'los cursos previos', despliegue_horizontal: 'el despliegue de incidentes', riesgos: 'la evaluación de riesgos', mejoras_5s: 'las mejoras de 5S', estandares_5s: 'los estándares de 5S', evaluaciones_aplica: 'quién dijo si le aplica',
     clasificaciones_revisores: 'los revisores por clasificación', clasificaciones_objetivo: 'los objetivos por clasificación',
     certificaciones_clasificacion: 'las actas de certificación'
 };

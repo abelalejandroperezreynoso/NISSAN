@@ -726,6 +726,10 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 id: `mejoras5s_${d.paso}`, title: 'Mejoras de 5S', mejoras: d,
                 date: window.diaLocal(new Date()), tipo: 'Mejora', grado: 'Pendiente', virtual_type: 'mejoras_5s'
             }));
+            (await window.estandares5SPorFirmar(user.id)).forEach(d => items.push({
+                id: `estandar5s_${d.estandar_id}`, title: d.estandar.zona, estandar: d,
+                date: window.diaLocal(new Date()), tipo: 'Estándar', grado: 'Pendiente', virtual_type: 'estandar_5s'
+            }));
             (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({
                 id: `observacion_${o.id}`, title: o.hoja.actividad, observacion: o,
                 date: window.diaLocal(new Date()), tipo: 'Observación', grado: 'Pendiente', virtual_type: 'observacion'
@@ -1340,6 +1344,7 @@ if (item.virtual_type === 'waiting_boss') {
             // programar —toda o unos cuantos, y el resto otro día—.
             if (item.virtual_type === 'riesgo') return window.tarjetaDeRiesgo(item.riesgo);
             if (item.virtual_type === 'mejoras_5s') return window.tarjetaDeMejoras5S(item.mejoras);
+            if (item.virtual_type === 'estandar_5s') return window.tarjetaDeEstandar5S(item.estandar);
             if (item.virtual_type === 'observacion') return window.tarjetaDeObservacion(item.observacion);
             if (item.virtual_type === 'despliegue') return window.tarjetaDeDespliegue(item);
             if (item.virtual_type === 'programar_curso') {

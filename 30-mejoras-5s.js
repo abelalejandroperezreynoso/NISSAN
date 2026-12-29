@@ -119,15 +119,15 @@
 
     // ---------- Una mejora ----------
     let abierta = null;   // { m, foto: Blob, ocupada }
-    const opcionesDeGente = (m) => {
-        const yo = ficha(m.employee_id) || {}, activo = (e) => window.empleadoActivo(e) && String(e.id) !== String(m.employee_id);
-        const suyos = gente().filter(e => activo(e) && String(e.supId) === String(m.employee_id));
+    const opcionesDeGente = (dueño, elegido, vacia) => {
+        dueño = String(dueño); elegido = String(elegido || '');
+        const yo = ficha(dueño) || {}, activo = (e) => window.empleadoActivo(e) && String(e.id) !== dueño;
+        const suyos = gente().filter(e => activo(e) && String(e.supId) === dueño);
         const otros = gente().filter(e => activo(e) && !suyos.includes(e) && e.dept && e.dept === yo.dept);
-        const elegido = String(m.responsable_id || '');
         const op = (id, t) => `<option value="${esc(id)}" ${String(id) === elegido ? 'selected' : ''}>${esc(t)}</option>`;
         const lista = (t, l) => l.length ? `<optgroup label="${t}">${l.sort((a, b) => String(a.name).localeCompare(String(b.name), 'es')).map(e => op(e.id, e.name)).join('')}</optgroup>` : '';
-        const esta = !elegido || elegido === String(m.employee_id) || suyos.concat(otros).some(e => String(e.id) === elegido);
-        return `<option value="">Elige…</option>${op(m.employee_id, 'Yo')}${esta ? '' : op(elegido, nombre(elegido))}${lista('Tu grupo', suyos)}${lista('Tu departamento', otros)}`;
+        const esta = !elegido || elegido === dueño || suyos.concat(otros).some(e => String(e.id) === elegido);
+        return `<option value="">${vacia}</option>${op(dueño, 'Yo')}${esta ? '' : op(elegido, nombre(elegido))}${lista('Tu grupo', suyos)}${lista('Tu departamento', otros)}`;
     };
     window.abrirMejora5S = async (id) => {
         const u = usuario();
@@ -152,7 +152,7 @@
                 ${!editable ? `<div class="hoja-grupo"><div class="mejora-titulo">${esc(m.accion || 'Sin plan todavía')}</div><div class="mejora-dato">${m.accion ? `${esc(nombre(m.responsable_id))} · ` : ''}${esc(estadoDe(m)[0])}</div></div>` : `
                 <div class="hoja-grupo">
                     <div class="form-group"><label>Qué se va a hacer<textarea id="mejora-accion" rows="3" maxlength="300" placeholder="Ej. poner etiqueta de máximo y mínimo a cada contenedor">${esc(m.accion)}</textarea></label></div>
-                    <div class="form-group"><label>Responsable<select id="mejora-responsable">${opcionesDeGente(m)}</select></label></div>
+                    <div class="form-group"><label>Responsable<select id="mejora-responsable">${opcionesDeGente(m.employee_id, m.responsable_id, 'Elige…')}</select></label></div>
                     <div class="form-group"><label>Fecha compromiso<input type="date" id="mejora-fecha" class="curso-fecha-campo" value="${esc(m.fecha_compromiso)}"></label></div>
                     <label class="eval-opcion"><input type="checkbox" id="mejora-hecha" onchange="window.pintarMejora5S()"><span class="eval-opcion-texto"><span class="eval-opcion-titulo">Ya quedó</span><span class="eval-opcion-ayuda">Márcala cuando esté hecha y toma la foto de cómo quedó.</span></span></label>
                     <div id="mejora-foto-caja">
@@ -219,6 +219,9 @@
         if (window.invalidarCacheDashboard) window.invalidarCacheDashboard();
         window.calcularPendientesBatch([usuario().id]);
     };
+
+    // Lo que comparte con el estándar (`31-estandar-5s.js`).
+    window.piezas5S = { esc, el, usuario, ficha, asegurarPlantilla, hoy, montar, visible, PALOMITA, opcionesDeGente };
 
     // El recuadro de la hoja de la encuesta: a quien la contesta, las suyas; a
     // quien la imparte, además, cómo va cada quien.

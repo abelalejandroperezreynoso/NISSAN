@@ -677,7 +677,7 @@ window.abrirHistorialEvaluacion = async (evalId, title, maintainScroll = false) 
     const enlacesHtml = window.bloqueDeEnlaces(window.enlacesDeEncuesta(evalData));
 
     // Un incidente: quién firmó del grupo y qué se hizo en el área.
-    const despliegueHtml = await window.bloqueDeDespliegue(evalData, imparte) + await window.bloqueDeMejoras5S(evalData, imparte);
+    const despliegueHtml = await window.bloqueDeDespliegue(evalData, imparte) + await window.bloqueDeEstandar5S(evalData, imparte) + await window.bloqueDeMejoras5S(evalData, imparte);
 
     window.paseDeLista = {
         ev: evalData,

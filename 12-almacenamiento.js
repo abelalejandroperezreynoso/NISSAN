@@ -187,6 +187,9 @@ window.fotosUsadasEnRespuestas = async () => {
     const { data: mejoras, error: errMejoras } = await sb.from('mejoras_5s').select('foto_antes, foto_despues').limit(1000);
     if (errMejoras || mejoras.length === 1000) { console.error(errMejoras); return null; }
     mejoras.forEach(d => window.rutasDeFotosEnRespuesta(d, bucket, usados));
+    const { data: estandares, error: errEstandares } = await sb.from('estandares_5s').select('foto').limit(1000);
+    if (errEstandares || estandares.length === 1000) { console.error(errEstandares); return null; }
+    estandares.forEach(d => window.rutasDeFotosEnRespuesta(d, bucket, usados));
     if (ids.length === 0) return usados;   // no hay ninguna que pueda nombrar nada
 
     for (let pagina = 0; pagina < window.MAX_PAGINAS_COMPROBACION; pagina++) {

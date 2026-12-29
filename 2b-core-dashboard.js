@@ -4103,6 +4103,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             let countEvals = 0, countDespliegues = 0;
             const countRiesgos = (await window.riesgosPendientes(empStrId)).length;
             const countMejoras = (await window.mejoras5SPendientes(empStrId)).length;
+            const countEstandares = (await window.estandares5SPorFirmar(empStrId)).length;
             const countObservaciones = (await window.observacionesPorFirmar(empStrId)).length;
             if (activeEvals && activeEvals.length > 0) {
                 const evalsQueLeTocan = activeEvals.filter(ev => {
@@ -4352,7 +4353,8 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                 riesgos: countRiesgos,
                 observaciones: countObservaciones,
                 mejoras: countMejoras,
-                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos + countObservaciones + countMejoras
+                estandares: countEstandares,
+                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos + countObservaciones + countMejoras + countEstandares
             };
 
             window.statsPendientes[empId] = stats;
@@ -4574,7 +4576,8 @@ window.listaDePendientesDePersona = (stats) => {
         ['Incidentes por desplegar', stats.despliegues, '#0f766e'],
         ['Evaluación de riesgos', stats.riesgos, '#0f766e'],
         ['Observaciones por firmar', stats.observaciones, '#7c3aed'],
-        ['Mejoras de 5S', stats.mejoras, '#0f766e']
+        ['Mejoras de 5S', stats.mejoras, '#0f766e'],
+        ['Estándares de 5S por firmar', stats.estandares, '#0f766e']
     ].filter(([, n]) => n > 0);
 
     if (filas.length === 0) {
@@ -4911,7 +4914,7 @@ const colorDePuntaje = (p) => (p !== null && p !== undefined && typeof window.ge
 // Lo que le falta al equipo: la suma de las cuentas de cada quien, las mismas
 // del globo de su foto. Sin las de quien está de baja, que no cuentan.
 window.pendientesDelEquipo = (miembros) => {
-    const suma = { total: 0, evaluaciones: 0, porCalificar: 0, despliegues: 0, riesgos: 0, observaciones: 0, mejoras: 0 };
+    const suma = { total: 0, evaluaciones: 0, porCalificar: 0, despliegues: 0, riesgos: 0, observaciones: 0, mejoras: 0, estandares: 0 };
     // Con la cuenta de unos cuantos todavía se está calculando: la suma a medias
     // diría menos de lo que hay.
     const cuentas = miembros.map(emp => (window.statsPendientes || {})[emp.id]);

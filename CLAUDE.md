@@ -55,6 +55,7 @@ Los mensajes de commit van en español.
 | `28-riesgos.js` | La evaluación de riesgos de cada supervisor: la captura, la revisión de su jefe, el Excel y su hoja en la carpeta |
 | `29-observacion.js` | La observación de la operación: llenar el formato de planta, que ya no se manda en foto, y la firma del SSV |
 | `30-mejoras-5s.js` | El plan de mejora de 5S: una mejora por cada punto que sale mal en la evaluación |
+| `31-estandar-5s.js` | El Estándar de Referencia de 5S (Anexo 6 del PAI-038) de cada zona, con sus firmas |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1695,6 +1696,10 @@ Las reglas para usarlo:
   - Badge y panel cuentan con `mejoras5SPendientes`: una tarjeta por lo que falta planear y
     otra por lo vencido, no una por mejora.
   - En la carpeta es un documento sin respuesta detrás, al frente de su clasificación.
+  - **El estándar de cada zona** (`31-estandar-5s.js`, `estandares_5s` y
+    `estandares_5s_personas`) es el Anexo 6 del PAI-038 tal cual, con sello de QR en vez de
+    firma. Va una fila por persona porque firman en turnos distintos; al que falta le sale
+    como pendiente. Cambiar la zona, la foto o los puntos borra las firmas.
   - El puesto **RT ya no existe**: pasó a Staff ese mismo día.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**

@@ -8250,3 +8250,8 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 .mejora-foto { flex: 1; min-width: 0; margin: 12px 0 0; }
 .mejora-foto img { display: block; width: 100%; height: 170px; object-fit: contain; border-radius: 10px; background: #f1f5f9; }
 .mejora-foto figcaption { margin-top: 4px; text-align: center; font-size: 0.8rem; color: #64748b; }
+.estandar-mini { flex-shrink: 0; width: 52px; height: 40px; object-fit: cover; border-radius: 7px; background: #f1f5f9; }
+.estandar-firmado { flex-shrink: 0; color: #15803d; font-size: 0.85rem; font-weight: 600; }
+.estandar-firmar { flex-shrink: 0; min-height: 38px; padding: 0 16px; border: 0; border-radius: 19px; background: #0f766e; color: white; font-size: 0.9rem; font-weight: 700; }
+#modal-hacer-estandar input[type="text"], #modal-hacer-estandar textarea, #modal-hacer-estandar select { font-size: 16px; width: 100%; box-sizing: border-box; margin-top: 6px; }
+#modal-hacer-estandar [hidden], #modal-estandar-5s [hidden] { display: none; }
