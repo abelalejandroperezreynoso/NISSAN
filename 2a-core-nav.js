@@ -52,6 +52,7 @@ document.getElementById('btn-ver-evaluaciones').onclick = () => {
 const btnStatsEncuestas = document.getElementById('btn-ver-stats-encuestas');
 if(btnStatsEncuestas) {
     btnStatsEncuestas.onclick = () => {
+        if (!window.checkAdmin()) return;
         document.getElementById('modal-stats-encuestas').style.display = 'flex';
         if(window.cargarStatsEncuestasGlobales) window.cargarStatsEncuestasGlobales();
     };
@@ -87,8 +88,14 @@ document.getElementById('btn-ver-pendientes-init').onclick = () => {
 window.pintarBotonAdmin = () => {
     const btn = document.getElementById('btn-admin-encabezado');
     if (btn) btn.hidden = !window.modoAdminActivo;
-    // Al apagar el modo, la conversación no se queda a la vista.
-    if (!window.modoAdminActivo && window.cerrarAsistente) window.cerrarAsistente();
+    // Las estadísticas de encuestas son sólo del administrador.
+    const stats = document.getElementById('btn-ver-stats-encuestas');
+    if (stats) stats.hidden = !window.modoAdminActivo;
+    if (window.modoAdminActivo) return;
+    // Al apagar el modo, ni la conversación ni las estadísticas se quedan a la vista.
+    if (window.cerrarAsistente) window.cerrarAsistente();
+    const hoja = document.getElementById('modal-stats-encuestas');
+    if (hoja) hoja.style.display = 'none';
 };
 
 window.abrirPanelAdmin = () => {

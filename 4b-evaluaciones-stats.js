@@ -412,6 +412,7 @@ window.recargarStats = async () => {
 };
 
 window.cargarStatsEncuestasGlobales = async (forzar) => {
+    if (!window.modoAdminActivo) return;   // sólo del administrador
     const container = document.getElementById('contenedor-modal-stats-encuestas');
     // Lo descargado se reusa mientras dure la pantalla (ver `descargaDeStats`),
     // y sólo entonces se ahorra el spinner: sin nada guardado, o forzando, se

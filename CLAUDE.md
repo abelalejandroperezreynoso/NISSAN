@@ -6412,6 +6412,10 @@ Las reglas para usarlo:
   - **Las notas llegan sin `question` ni el texto de los elementos.** Un campo
     nuevo de `grades_json` que entre en una cuenta viaja solo.
 
+- **Las estadísticas de encuestas son sólo del administrador**, a petición del
+  usuario. Su cuadro lo enseña y lo esconde `pintarBotonAdmin`, que además cierra la
+  hoja al apagar el modo, y `cargarStatsEncuestasGlobales` se niega sin él.
+
 - **Las estadísticas se descargan una vez por pantalla.** La hoja se traía
   cada vez que se abría **todas las respuestas de la historia** —siete páginas,
   casi un mega por el cable en modo administrador— aunque se acabara de cerrar.

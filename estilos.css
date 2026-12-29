@@ -1572,6 +1572,8 @@ textarea:focus {
     -webkit-tap-highlight-color: transparent;
 }
 
+.ios-app-btn[hidden] { display: none; }
+
 .ios-app-btn:active {
     transform: scale(0.9); /* Efecto de toque nativo */
 }
