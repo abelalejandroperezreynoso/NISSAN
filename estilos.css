@@ -8237,3 +8237,16 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 .observacion-nota { margin: 12px 4px 0; text-align: center; font-size: 0.82rem; line-height: 1.4; color: #64748b; }
 .observacion-miniatura { display: block; width: 100%; padding: 0; margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; overflow: hidden; }
 .observacion-miniatura img { display: block; width: 100%; }
+
+/* El plan de mejora de 5S (30-mejoras-5s.js). */
+#modal-mejora-5s select, #modal-mejora-5s textarea, #modal-mejora-5s input[type="date"] { font-size: 16px; width: 100%; box-sizing: border-box; margin-top: 6px; }
+#modal-mejora-5s [hidden] { display: none; }
+#mejora-foto-caja { margin-top: 12px; }
+.fila-ios-titulo.mejora-punto { white-space: normal; }
+.mejora-titulo { font-weight: 700; line-height: 1.35; }
+.mejora-hallazgo { margin-top: 6px; line-height: 1.4; }
+.mejora-dato { margin-top: 6px; font-size: 0.85rem; line-height: 1.4; color: #64748b; }
+.mejora-fotos { display: flex; gap: 10px; }
+.mejora-foto { flex: 1; min-width: 0; margin: 12px 0 0; }
+.mejora-foto img { display: block; width: 100%; height: 170px; object-fit: contain; border-radius: 10px; background: #f1f5f9; }
+.mejora-foto figcaption { margin-top: 4px; text-align: center; font-size: 0.8rem; color: #64748b; }

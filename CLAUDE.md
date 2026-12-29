@@ -54,6 +54,7 @@ Los mensajes de commit van en español.
 | `27-despliegue.js` | El despliegue horizontal de un incidente: qué hizo cada supervisor en su área |
 | `28-riesgos.js` | La evaluación de riesgos de cada supervisor: la captura, la revisión de su jefe, el Excel y su hoja en la carpeta |
 | `29-observacion.js` | La observación de la operación: llenar el formato de planta, que ya no se manda en foto, y la firma del SSV |
+| `30-mejoras-5s.js` | El plan de mejora de 5S: una mejora por cada punto que sale mal en la evaluación |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1679,6 +1680,22 @@ Las reglas para usarlo:
   - **Cada «Requiere mejorar» crea su riesgo** (fuente ②) con un disparador de la base
     (`sql/riesgos-de-observacion.sql`), para que entren juntos. Ahí se evalúa, se cierra
     con foto y lo revisa el SSV; el que no sea un riesgo, el supervisor lo elimina.
+
+- **Cada punto que sale mal en la evaluación de 5S abre una mejora** (`30-mejoras-5s.js`,
+  tabla `mejoras_5s`, `sql/mejoras-5s.sql`). Es el punto 12 de la auditoría.
+
+  - **La abre un disparador de la base** al guardar la respuesta de una clasificación con
+    «5S» en el nombre. Si el punto vuelve a salir mal con la suya abierta no se abre otra:
+    `veces` cuenta los meses. Anular o borrar la evaluación quita las que no tengan plan.
+  - Contramedida, responsable y fecha; se cierra con la foto del después y ya no se edita.
+    El antes es la foto de la evaluación.
+  - **Sustituye al mínimo de 80% con repetición** de esa encuesta, que se apagó el 29 de
+    diciembre de 2026: 24 de las 50 veces que alguien pasó de 80 al repetirla fue en menos
+    de diez minutos, cambiando la respuesta y no el área.
+  - Badge y panel cuentan con `mejoras5SPendientes`: una tarjeta por lo que falta planear y
+    otra por lo vencido, no una por mejora.
+  - En la carpeta es un documento sin respuesta detrás, al frente de su clasificación.
+  - El puesto **RT ya no existe**: pasó a Staff ese mismo día.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la

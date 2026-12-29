@@ -2660,7 +2660,8 @@ window.enviarRespuestasEval = async () => {
             successMsg = "✅ Autoevaluación completada y registrada automáticamente en tu desempeño.";
         }
 
-        successMsg += window.avisoDeHallazgos(answersMap[window.LLAVE_OBSERVACION]);
+        successMsg += window.avisoDeHallazgos(answersMap[window.LLAVE_OBSERVACION])
+            + window.avisoDeMejoras5S(window.encuestaEnCache(window.evalIdRespondiendo), finalGrades);
         alert(successMsg);
                 
                 window.evalCache = null;

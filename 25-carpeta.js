@@ -42,11 +42,12 @@
     };
 
     const cargar = async (id) => {
-        const [resp, riesgos] = await Promise.all([
+        const [resp, riesgos, mejoras] = await Promise.all([
             sb.from('evaluation_responses').select('id, evaluation_id, submitted_at, review_status, grades_json')
                 .eq('employee_id', String(id)).neq('review_status', 'Falsa')
                 .order('submitted_at', { ascending: false }).order('id', { ascending: false }),
             window.documentosDeRiesgos(id),
+            window.documentosDeMejoras5S(id),
             window.cargarEncuestasQuePuntuan()
         ]);
         if (resp.error) throw resp.error;
@@ -58,8 +59,9 @@
         if (evs.error) throw evs.error;
         const porId = new Map((evs.data || []).map(e => [String(e.id), e]));
         const despliegues = await window.desplieguesDeLaCarpeta(evs.data || [], id);
-        return resp.data.filter(r => porId.has(String(r.evaluation_id)))
-            .map(r => ({ r, ev: porId.get(String(r.evaluation_id)), despliegue: despliegues[String(r.evaluation_id)] || null })).concat(riesgos);
+        // El plan de mejora va al frente de su montón.
+        return mejoras.concat(resp.data.filter(r => porId.has(String(r.evaluation_id)))
+            .map(r => ({ r, ev: porId.get(String(r.evaluation_id)), despliegue: despliegues[String(r.evaluation_id)] || null })), riesgos);
     };
 
     // ---------- La carpeta abierta ----------

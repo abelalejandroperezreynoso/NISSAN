@@ -532,9 +532,9 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
             if (activeEvals && activeEvals.length > 0) {
                             // Obtenemos el puesto y departamento del usuario actual
                 // Preparamos los datos del usuario actual
-                                const myPuestoEval = user.puesto ? user.puesto.trim().toUpperCase() : "SIN PUESTO";
+                                const myPuestoEval = ((miFicha || user).puesto || "SIN PUESTO").trim().toUpperCase();   // la ficha: la sesión dura 30 días
                                 // Buscamos con ambos nombres
-                                const myDeptoEval = (user.department || user.dept || "GENERAL").trim().toUpperCase();
+                                const myDeptoEval = ((miFicha || user).department || (miFicha || user).dept || "GENERAL").trim().toUpperCase();
 
                 activeEvals.forEach(ev => {
                                                 // Obligatoria, o bien opcional y esta persona dijo que
@@ -721,6 +721,10 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
             (await window.riesgosPendientes(user.id)).forEach(d => items.push({
                 id: `riesgo_${d.r.id}`, title: d.r.peligro, riesgo: d,
                 date: window.diaLocal(new Date()), tipo: 'Riesgo', grado: 'Pendiente', virtual_type: 'riesgo'
+            }));
+            (await window.mejoras5SPendientes(user.id)).forEach(d => items.push({
+                id: `mejoras5s_${d.paso}`, title: 'Mejoras de 5S', mejoras: d,
+                date: window.diaLocal(new Date()), tipo: 'Mejora', grado: 'Pendiente', virtual_type: 'mejoras_5s'
             }));
             (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({
                 id: `observacion_${o.id}`, title: o.hoja.actividad, observacion: o,
@@ -1335,6 +1339,7 @@ if (item.virtual_type === 'waiting_boss') {
             // encuesta con la gente que espera, que es la que el botón deja
             // programar —toda o unos cuantos, y el resto otro día—.
             if (item.virtual_type === 'riesgo') return window.tarjetaDeRiesgo(item.riesgo);
+            if (item.virtual_type === 'mejoras_5s') return window.tarjetaDeMejoras5S(item.mejoras);
             if (item.virtual_type === 'observacion') return window.tarjetaDeObservacion(item.observacion);
             if (item.virtual_type === 'despliegue') return window.tarjetaDeDespliegue(item);
             if (item.virtual_type === 'programar_curso') {
