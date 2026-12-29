@@ -1892,11 +1892,11 @@ Las reglas para usarlo:
     de curvas y el usuario prefirió el QR.
   - **Las 35 901 firmas de antes se pasaron a este formato** el 29 de diciembre de
     2026 (`sql/migrar-firmas-anteriores.sql`), con `firma: 'registrada'` y su propio
-    código. Dicen «Firma registrada», nunca «electrónica», que no llevaron PIN. La
-    dirección de cada imagen quedó en `firmas_electronicas.imagen_anterior`, que la
-    aplicación no lee y sirve para deshacerlo; las imágenes siguen en `signatures` y
-    `fotos-evaluaciones` hasta que el usuario confirme borrarlas. El script se vuelve
-    a correr para las que mande un teléfono sin actualizar.
+    código. Dicen «Firma registrada», nunca «electrónica», que no llevaron PIN. Sus
+    imágenes se borraron ese mismo día a petición del usuario, sin vuelta atrás, y con
+    ellas las direcciones de `imagen_anterior`; el bucket `signatures` quedó vacío. El
+    script se vuelve a correr si un teléfono sin actualizar manda un dibujo, y su
+    imagen sale entonces como archivo sin dueño en «Consumo».
   - No puntúa y entra en `TIPOS_EN_MODO_JEFE`, como toda constancia.
 
 - **El registro de asistencia no se contesta: se confirma.** Es para pasar

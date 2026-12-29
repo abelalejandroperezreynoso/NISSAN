@@ -344,9 +344,6 @@ window.tomarMedidaDeConsumo = async () => {
         const limite = Date.now() - window.GRACIA_HUERFANOS_MS;
         b.archivos.forEach(a => {
             if (usados.has(a.ruta)) return;
-            // Las firmas dibujadas de antes ya no las nombra ninguna respuesta, pero
-            // no se limpian solas: se borran cuando el administrador lo confirme.
-            if (/(^|\/)firma-/.test(a.ruta)) return;
             // Un archivo sin fecha no se toca: `cuando` llega NaN y la
             // comparación es falsa, que es lo que hay que hacer ante la duda.
             const cuando = a.cuando ? new Date(a.cuando).getTime() : NaN;
