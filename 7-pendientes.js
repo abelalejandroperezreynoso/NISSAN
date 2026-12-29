@@ -415,10 +415,8 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
     }
     
     if (document.getElementById('btn-volver')) document.getElementById('btn-volver').style.display = 'none';
-    if (document.getElementById('container-incidentes')) document.getElementById('container-incidentes').style.display = 'none';
     if (document.getElementById('container-evaluaciones')) document.getElementById('container-evaluaciones').style.display = 'none';
     if (document.getElementById('container-evaluaciones-historial')) document.getElementById('container-evaluaciones-historial').style.display = 'none';
-    if (document.getElementById('search-bar-container')) document.getElementById('search-bar-container').style.display = 'none';
 
     // 🔥 FIX: USAMOS BLOCK EN LUGAR DE FLEX PARA PRESERVAR EL DISEÑO
     setTimeout(() => {

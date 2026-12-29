@@ -42,20 +42,6 @@ window.ocultarElementosNav = () => {
 
     };
 
-// --- CURSOS ---
-// Lo que queda del sistema viejo de registros: sus capacitaciones. Los
-// incidentes, las difusiones y las juntas son hoy encuestas de firma.
-window.abrirCursos = () => {
-    window.mostrandoPendientes = false;
-    const modal = document.getElementById('modal-lista-incidentes');
-    if(modal) modal.style.display = 'flex';
-    window.recargarListadoCompleto();
-};
-
-window.cerrarModalListaIncidentes = () => {
-    const modal = document.getElementById('modal-lista-incidentes');
-    if(modal) modal.style.display = 'none';
-};
 // --- EVENT LISTENERS (BOTONES) ---
 document.getElementById('btn-ver-evaluaciones').onclick = () => {
     // Solo abrimos el panel flotante, sin ocultar el dashboard de fondo
@@ -83,19 +69,6 @@ document.getElementById('btn-ver-pendientes-init').onclick = () => {
     } else {
         alert("Error: Módulo de pendientes no cargado.");
     }
-};
-
-// Va colgada de window y se invoca desde el onclick del botón, como el resto.
-// Antes se enganchaba al cargarse el archivo con un getElementById sin
-// comprobar, así que el botón tenía que existir ya en el marcado: si algún día
-// se inyectaba al abrir la hoja de administración, el `.onclick` sobre null
-// reventaba aquí y se llevaba por delante todo lo que este archivo declara
-// después —el modo administrador, el cierre de sesión, el respaldo—.
-window.abrirNuevoCurso = () => {
-    if(!window.checkAdmin()) return;
-    window.cerrarPanelAdmin();
-    window.idEditando=null;
-    if(window.abrirModal) window.abrirModal();
 };
 
 // --- PANEL DE ADMINISTRACIÓN ---

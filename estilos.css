@@ -890,13 +890,6 @@ textarea:focus {
 /* =========================================
    GALERIA Y VISOR
    ========================================= */
-#gallery-preview-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 10px;
-}
-
 .btn-remove-img {
     position: absolute;
     top: 4px;
@@ -1150,138 +1143,6 @@ textarea:focus {
 
 
 /* BARRA DE BÚSQUEDA */
-#search-bar-container {
-    background: white;
-    padding: 15px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-    border: 1px solid #f1f5f9;
-}
-
-.search-input {
-    flex-grow: 1;
-    padding: 10px 15px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    outline: none;
-    background: #f8fafc;
-    min-width: 150px;
-}
-
-#search-input-date {
-    color: #000000 !important;
-    opacity: 1 !important;
-    -webkit-text-fill-color: #000000 !important;
-}
-
-.search-input:focus {
-    border-color: #007AFF;
-    background: white;
-}
-
-.btn-search-action {
-    background: #007AFF;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.9rem;
-}
-
-.btn-search-clear {
-    background: #f1f5f9;
-    color: #64748b;
-    border: 1px solid #e2e8f0;
-    padding: 10px 15px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-}
-
-/* GALERÍA DRAG & DROP */
-.gallery-preview-item {
-    position: relative;
-    width: 80px;
-    height: 80px;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid #e2e8f0;
-    cursor: grab;
-    transition: transform 0.2s, box-shadow 0.2s;
-    background: white;
-    user-select: none;
-}
-
-.gallery-preview-item img,
-.gallery-preview-item .gallery-filename,
-.gallery-preview-item .gallery-index-badge {
-    pointer-events: none;
-}
-
-.gallery-preview-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.gallery-preview-item:active {
-    cursor: grabbing;
-}
-
-.gallery-preview-item.dragging {
-    opacity: 0.4;
-    transform: scale(0.95);
-    border: 2px dashed #007AFF;
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-}
-
-.gallery-filename {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    color: white;
-    font-size: 0.65rem;
-    padding: 2px 4px;
-    box-sizing: border-box;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-}
-
-.gallery-preview-item .btn-remove-img {
-    z-index: 20;
-    pointer-events: auto;
-}
-
-.gallery-index-badge {
-    position: absolute;
-    top: 4px;
-    left: 4px;
-    width: 20px;
-    height: 20px;
-    background: rgba(0, 122, 255, 0.9);
-    color: white;
-    font-size: 0.7rem;
-    font-weight: bold;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-
 /* DASHBOARD & TITULO */
 .super-title {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1740,7 +1601,6 @@ textarea:focus {
 }
 
 /* Colores/Gradientes específicos para cada "App" */
-.bg-capacitaciones { background: linear-gradient(135deg, #fcd34d, #f59e0b); }
 .bg-encuestas { background: linear-gradient(135deg, #6ee7b7, #10b981); }
 .bg-stats-enc { background: linear-gradient(135deg, #7dd3fc, #0ea5e9); }
 .bg-calendario { background: linear-gradient(135deg, #a5b4fc, #4f46e5); }

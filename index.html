@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Sistema de Gestión de Seguridad</title>
     
-    <link rel="stylesheet" href="estilos.css?v=2026-12-28-55">
+    <link rel="stylesheet" href="estilos.css?v=2026-12-29-1">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -236,11 +236,6 @@
             <div class="ios-app-label">Calendario</div>
         </div>
 
-        <div class="ios-app-btn" onclick="window.abrirCursos()">
-            <div class="ios-app-icon bg-capacitaciones">📚</div>
-            <div class="ios-app-label">Cursos</div>
-        </div>
-
         <div class="ios-app-btn" id="btn-ver-evaluaciones">
             <div class="ios-app-icon bg-encuestas">📝</div>
             <div class="ios-app-label">Encuestas</div>
@@ -257,33 +252,6 @@
         <div id="container-evaluaciones" style="display:none;"></div>
         <div id="container-evaluaciones-historial" style="display:none;"></div>
 
-        <div id="modal-lista-incidentes" class="hoja-overlay" style="z-index:1800;">
-            <div class="form-content hoja-contenido" style="max-width: 600px; background: #f0f2f5; overflow: hidden; padding: 12px 0 0;">
-                
-                <div class="hoja-encabezado-lista">
-                    <h2 class="hoja-titulo">Cursos</h2>
-                    <button onclick="window.cerrarModalListaIncidentes()" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
-                </div>
-
-                <div id="contenido-modal-lista-incidentes" style="flex:1; overflow-y: auto; padding: 15px;">
-                    <div id="search-bar-container" style="display:none; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; background: white; padding: 15px; border-radius: 12px; border: 1px solid #e2e8f0;">
-                        <input type="text" id="search-input-text" class="search-input" placeholder="🔍 Buscar por título o tema..." style="flex: 1; min-width: 150px;">
-                        <input type="date" id="search-input-date" class="search-input" style="max-width: 150px;">
-                        <button class="btn-search-action" onclick="window.realizarBusqueda()">Buscar</button>
-                        <button class="btn-search-clear" onclick="window.limpiarBusqueda()">Limpiar</button>
-                    </div>
-
-                    <div id="loading-indicator" style="display:none; text-align:center; padding:20px; color:#64748b;">
-                        <div class="spinner" style="margin: 0 auto 10px auto;"></div>Buscando datos...
-                    </div>
-                    
-                    <div id="container-incidentes"></div>
-                    
-                    <button id="btn-mas" class="btn-main" style="display:none; margin-top:20px; background:white; color:#64748b; justify-content: center;">Cargar más registros</button>
-                </div>
-            </div>
-        </div>
-        
         <div style="margin-top: 50px; margin-bottom: 20px; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 30px;">
             <!-- Cargar vacaciones: encima de «Cerrar Sesión», que es donde
                  se busca lo que es de la cuenta de uno y no de su trabajo del
@@ -306,29 +274,6 @@
         </div>
     </div>
 
-    <div id="modal-form" class="hoja-overlay" style="z-index:2000;">
-        <div class="form-content hoja-contenido" style="overflow-y:auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;">
-            <div class="hoja-encabezado">
-                <h2 id="form-title" class="hoja-titulo">Curso</h2>
-                <button onclick="document.getElementById('modal-form').style.display='none'" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>
-            </div>
-            <div class="form-group"><label>Título:</label><input type="text" id="inp-titulo" placeholder="Ej. Dojo de neumática"></div>
-            <div class="form-group"><label>Fecha:</label><input type="date" id="inp-fecha"></div>
-            <div class="form-group"><label>Imágenes:</label>
-                <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
-                    <label for="inp-foto" style="background:white; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:0.9rem; color:#2563eb; font-weight:bold;"> Seleccionar fotos</label>
-                    <input type="file" id="inp-foto" accept="image/*" multiple style="display:none;">
-                    <button id="btn-paste" style="background:white; color:#475569; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:0.9rem;">Pegar</button>
-                </div>
-                <div id="gallery-preview-container" style="background:#f8fafc; padding:10px; border-radius:8px; border:1px dashed #cbd5e1; min-height:50px;"></div>
-            </div>
-            <div class="form-actions" style="display:flex; justify-content:flex-end; gap:12px; margin-top:30px;">
-                <button id="btn-cancelar" style="padding:10px 20px; background:white; border:none; border-radius:8px; cursor:pointer; color:#64748b;">Cancelar</button>
-                <button id="btn-guardar-db" style="padding:10px 25px; background:white; color:#2563eb; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Guardar</button>
-            </div>
-        </div>
-    </div>
-    
     <!-- El visor es lo único que va a pantalla completa a propósito, y desde
          que el material de una encuesta son imágenes es donde se lee un
          documento: de ahí el zoom, que se hace con los dedos —y con ctrl y la
@@ -855,7 +800,6 @@
                 <div class="admin-hoja-grupo">
                     <div class="hoja-grupo-titulo">Crear</div>
                     <div class="admin-hoja-lista">
-                        <button id="btn-nuevo" class="admin-btn" onclick="window.abrirNuevoCurso()"><span aria-hidden="true">📚</span><span data-texto>Nuevo curso</span></button>
                         <button id="btn-nueva-eval" class="admin-btn" onclick="window.abrirNuevaEvaluacion()"><span aria-hidden="true">📋</span><span data-texto>Nueva Evaluación</span></button>
                     </div>
                 </div>
@@ -1152,31 +1096,31 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
-    <script src="1-config.js?v=2026-12-28-55"></script>
-    <script src="2a-core-nav.js?v=2026-12-28-55"></script>
-    <script src="2b-core-dashboard.js?v=2026-12-28-55"></script>
-    <script src="3-incidentes.js?v=2026-12-28-55"></script>
-    <script src="4-evaluaciones-base.js?v=2026-12-28-55"></script>
-    <script src="4-evaluaciones-admin.js?v=2026-12-28-55"></script>
-    <script src="17-hoja-excel.js?v=2026-12-28-55"></script>
-    <script src="4b-evaluaciones-stats.js?v=2026-12-28-55"></script>
-    <script src="6-calendario.js?v=2026-12-28-55"></script>
-    <script src="7-pendientes.js?v=2026-12-28-55"></script>
+    <script src="1-config.js?v=2026-12-29-1"></script>
+    <script src="2a-core-nav.js?v=2026-12-29-1"></script>
+    <script src="2b-core-dashboard.js?v=2026-12-29-1"></script>
+    <script src="3-visor.js?v=2026-12-29-1"></script>
+    <script src="4-evaluaciones-base.js?v=2026-12-29-1"></script>
+    <script src="4-evaluaciones-admin.js?v=2026-12-29-1"></script>
+    <script src="17-hoja-excel.js?v=2026-12-29-1"></script>
+    <script src="4b-evaluaciones-stats.js?v=2026-12-29-1"></script>
+    <script src="6-calendario.js?v=2026-12-29-1"></script>
+    <script src="7-pendientes.js?v=2026-12-29-1"></script>
     <!-- Agrega aquí el nuevo archivo independiente -->
-    <script src="12-almacenamiento.js?v=2026-12-28-55"></script>
-    <script src="13-gestion.js?v=2026-12-28-55"></script>
-    <script src="14-vacaciones.js?v=2026-12-28-55"></script>
-    <script src="15-presentacion.js?v=2026-12-28-55"></script>
-    <script src="16-cursos.js?v=2026-12-28-55"></script>
-    <script src="18-asistente.js?v=2026-12-28-55"></script>
-    <script src="19-acceso.js?v=2026-12-28-55"></script>
-    <script src="20-hoja-reflexion.js?v=2026-12-28-55"></script>
-    <script src="21-grafica-asistente.js?v=2026-12-28-55"></script>
-    <script src="22-imagen-asistente.js?v=2026-12-28-55"></script>
-    <script src="23-resumen-grupo.js?v=2026-12-28-55"></script>
-    <script src="24-tapar-imagen.js?v=2026-12-28-55"></script>
-    <script src="25-carpeta.js?v=2026-12-28-55"></script>
-    <script src="10-refacciones.js?v=2026-12-28-55"></script> 
+    <script src="12-almacenamiento.js?v=2026-12-29-1"></script>
+    <script src="13-gestion.js?v=2026-12-29-1"></script>
+    <script src="14-vacaciones.js?v=2026-12-29-1"></script>
+    <script src="15-presentacion.js?v=2026-12-29-1"></script>
+    <script src="16-cursos.js?v=2026-12-29-1"></script>
+    <script src="18-asistente.js?v=2026-12-29-1"></script>
+    <script src="19-acceso.js?v=2026-12-29-1"></script>
+    <script src="20-hoja-reflexion.js?v=2026-12-29-1"></script>
+    <script src="21-grafica-asistente.js?v=2026-12-29-1"></script>
+    <script src="22-imagen-asistente.js?v=2026-12-29-1"></script>
+    <script src="23-resumen-grupo.js?v=2026-12-29-1"></script>
+    <script src="24-tapar-imagen.js?v=2026-12-29-1"></script>
+    <script src="25-carpeta.js?v=2026-12-29-1"></script>
+    <script src="10-refacciones.js?v=2026-12-29-1"></script> 
     <script>
         window.addEventListener('load', () => {
             if(window.iniciarApp) {

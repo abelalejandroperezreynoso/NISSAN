@@ -30,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-28-55';
+window.VERSION_APP = '2026-12-29-1';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -2171,7 +2171,6 @@ window.BUCKETS_DE_LA_APP = [
     { id: 'materiales-evaluaciones', nombre: 'Material de encuestas', borrable: true },
     { id: 'fotos-evaluaciones', nombre: 'Fotos de evaluaciones', borrable: true },
     { id: 'fotos-refacciones', nombre: 'Fotos de refacciones', borrable: false },
-    { id: 'incident-images', nombre: 'Imágenes de incidentes', borrable: false },
     { id: 'avatars', nombre: 'Fotos de perfil', borrable: false },
     { id: 'signatures', nombre: 'Firmas', borrable: false }
 ];
@@ -4522,15 +4521,12 @@ window.eliminarEmpleadoConHistorial = async (emp, avisar) => {
 };
 
 // --- ESTADO DE LA APLICACIÓN ---
-window.paginaActual = 0;
-window.idEditando = null;
 window.modoAdminActivo = false;
 window.mostrandoPendientes = false;
 
 // --- CACHÉS DE DATOS ---
 window.todosLosEmpleadosData = [];
 window.empleadosLoginCache = [];
-window.incidentCache = {};
 
 // --- MAPAS DE AYUDA (Relación ID -> Nombre/Depto) ---
 window.employeeNameMap = {};

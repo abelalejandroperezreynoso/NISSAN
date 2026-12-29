@@ -450,13 +450,6 @@ window.mostrarDashboard = async (user) => {
         if(btnLogout.parentElement) btnLogout.parentElement.style.display = '';
     }
 
-    const searchBar = document.getElementById('search-bar-container');
-    if (searchBar) {
-        searchBar.style.display = 'none';
-        document.getElementById('search-input-text').value = '';
-        document.getElementById('search-input-date').value = '';
-    }
-
     const title = document.getElementById('app-title');
     window.pintarBotonAdmin();
     if(title) title.style.color = window.modoAdminActivo ? '#d32f2f' : '';
@@ -565,13 +558,8 @@ window.mostrarDashboard = async (user) => {
 
     document.getElementById('btn-volver').style.display = 'none';
     
-    document.getElementById('container-incidentes').innerHTML = '';
-    document.getElementById('container-incidentes').style.display = 'block';
     document.getElementById('container-evaluaciones').style.display = 'none';
     document.getElementById('container-evaluaciones-historial').style.display = 'none';
-    
-    const btnMas = document.getElementById('btn-mas');
-    if(btnMas) btnMas.style.display = 'none';
     
     window.mostrandoPendientes = false;
     
@@ -4394,7 +4382,7 @@ function actualizarBadgeEquipo() {
     teamBadge.style.display = total > 0 ? 'flex' : 'none';
 }
 
-const DB_TABLES_ORDER = [ 'employees', 'evaluations', 'evaluation_questions', 'incidents', 'incident_gallery', 'incident_signatures', 'evaluation_responses' ];
+const DB_TABLES_ORDER = [ 'employees', 'evaluations', 'evaluation_questions', 'evaluation_responses' ];
 window.exportarBaseDatos = async () => {
     if(!confirm("¿Descargar copia completa de la base de datos?")) return;
     const btn = document.getElementById('btn-backup-download');

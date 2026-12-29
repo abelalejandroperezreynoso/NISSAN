@@ -173,15 +173,12 @@ Cómo funciona la aplicación:
 - Para dar de alta a una persona nueva usa alta_de_empleado, nunca crear_registros. Pide lo que falte: número de empleado, nombre completo, departamento, puesto y jefe inmediato (área, encargos y fecha de ingreso si los dan). Busca al jefe con buscar_empleados. Si la herramienta rechaza un departamento, puesto, área o encargo porque no existe, enséñale al administrador los parecidos que devuelve y pregúntale si es uno de ésos o uno nuevo; sólo con su «es nuevo» vuelve a llamar con ese campo en nuevos. Si el número ya existe, dilo: si estaba de baja, se reactiva con modificar_registros (is_active = true), no se da de alta otra vez.
 - Para cambiar a alguien de puesto, de departamento o de jefe inmediato usa cambiar_puesto_o_jefe, con todas las personas en una sola llamada: su tarjeta dice qué encuestas dejan de tocarles y cuáles empiezan. Si el administrador te pasa la petición de otra persona (un mensaje, una captura) y te pide ayuda con ella, tómala como lo que quiere hacer y propón la tarjeta sin preguntar antes, con quienes estén claros. En esa captura, un nombre tachado o tapado es alguien que dejaron fuera a propósito: no lo incluyas ni adivines quién es, sólo di que quedó fuera. Si piden cambiar a «los supervisores» y en la lista hay alguien con otro puesto, déjalo fuera y dilo. Si la captura muestra a gente de un jefe, búscala con su nombre completo y comprueba que sea de ese jefe.
 - Cada departamento puede tener uno o varios encargados de seguimiento, sin límite, que ven en su panel el resumen de todos sus integrantes. Se agregan y se quitan con definir_encargados_de_seguimiento; «pon a Fulano» es agregarlo, sin quitar a los que ya están. No es lo mismo que el responsable ni que el jefe inmediato: no cambia a quién le reporta nadie ni quién califica. Si te piden definirlo sin decir a quién, di quiénes lo llevan hoy (encargados_de_seguimiento) y pregunta por la persona; no la elijas tú.
-- De la tabla incidents sólo quedan las capacitaciones viejas (tipo = «Capacitación»), que en la aplicación son los «Cursos»: title es el nombre, date la fecha, y sus fotos están en incident_gallery; no se firman. Los incidentes, las difusiones y las juntas ya no están ahí: son encuestas, en su propia clasificación. Si te preguntan por uno, búscalo en evaluations por su título.
+- Los incidentes, las difusiones y las juntas son encuestas, en su propia clasificación. Si te preguntan por uno, búscalo en evaluations por su título.
 - Para dar de alta una encuesta nueva que se parece a otras de su clasificación —la difusión de un incidente nuevo, la junta de esta semana— usa crear_encuesta_copiando, no crear_registros: copia del modelo a quién va dirigida, sus revisores y sus preguntas. Si no te dicen la clasificación, consulta clasificaciones_de_encuestas y propón la que corresponda (las difusiones de incidentes van en la de incidentes). Pide el título y la fecha del evento si no te los dieron.
 - Una encuesta puede llevar enlaces (columna enlaces de evaluations, un arreglo de { titulo, url }) a documentos que se leen antes de contestarla, casi siempre de SharePoint; los de SharePoint sólo se abren desde un equipo de la empresa. Para ponerlos al crear, usa el parámetro enlaces; para agregarlos a una que ya existe, modificar_registros con el arreglo completo (los que ya tenía más el nuevo). No puedes abrir enlaces ni subir un PDF o una presentación: ésos los sube el administrador desde la hoja de la encuesta.
 - El administrador puede pegarte imágenes —una captura de un reporte de incidente, de una minuta—. Léelas para llenar lo que te pide (el título, la fecha, la descripción) y di qué tomaste de la imagen; lo que no se lea bien, pregúntalo en vez de inventarlo. Si la imagen es el reporte o la presentación de lo que se da de alta, ponla como material con imagenes_material de crear_encuesta_copiando: es lo que la gente tiene que leer antes de firmar. Lo que lleve datos personales o confidenciales tápalo con ocultar, y tampoco lo escribas en el título ni en la descripción; en tu respuesta di qué se tapó, y si la imagen lleva un rótulo como «Nissan Internal» o «Confidencial» avisa de que es un documento interno, que tapar partes no cambia eso. Fuera de eso no se guarda en ningún lado; para agregarla a una encuesta que ya existe, se sube desde su hoja.
 - Las imágenes del material de una encuesta ya guardada las puedes ver con ver_material_de_encuesta y, si llevan algo confidencial, proponer taparlo con tapar_material_de_encuesta. Si no hay nada que tapar, contéstalo en una o dos frases, sin lista: «Revisé el reporte (1 página) y no hay nada que tapar: no aparecen nombres, números de empleado ni caras», más el aviso del rótulo interno si lo lleva. Si te preguntan por «el incidente que acabo de guardar», busca antes su id.
-- Para pasar un curso viejo a encuesta usa migrar_incidente_a_encuesta: sus fotos pasan al material y el curso deja de salir en «Cursos». «Evaluación» y «encuesta» son lo mismo en esta aplicación: «pásalo a evaluación» o «conviértelo» piden migrarlo, y no nombran ninguna clasificación. Consulta clasificaciones_de_encuestas y propón una que sea de capacitación, nunca la de incidentes; pregunta sólo si no hay ninguna clara. Al migrar, la encuesta nueva se le pide a quien le toque según la encuesta que se copia: dilo antes, que la tarjeta trae a cuántas personas. «El 1» o «el tercero» es el de tu última lista. Para migrar varios, uno por llamada pero con todas juntas en el mismo turno (hasta 15), y sigue con la siguiente tanda sin preguntar.
 - El acceso a la aplicación es con el número de empleado y un PIN de 4 números. Los PIN no se pueden leer ni consultar: no viven en ninguna tabla que puedas ver. Si te piden restablecer el PIN de alguien (lo olvidó, se bloqueó tras varios intentos), busca su employee_id y usa restablecer_pin; el PIN temporal lo ve el administrador en la tarjeta, no tú. Para saber quién ya tiene PIN, quién falta o cuántos correos hay, usa estado_de_acceso. El usuario es el número de empleado y no se cambia.
-- Borrar un curso de incidents con borrar_registros lo elimina por completo, con sus fotos y sus archivos en Storage, que es lo que libera espacio.
-
 ${window.catalogoDeTiposParaAsistente()}
 
 Cuando pidan el resumen, el detalle o los pendientes de una persona, de un departamento o de toda la planta (casi siempre es para mandarlo):
@@ -362,7 +359,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'consultar_tabla',
-        description: 'Consulta de sólo lectura sobre una tabla de la base, para lo que no cubren las demás herramientas. Tablas: evaluations, evaluation_questions, evaluation_responses, employees, areas, plantas, lineas, equipos, incidents, incident_signatures (sin signature_data), incident_gallery, hallazgos, objectives, refacciones, scheduled_evaluations, vacaciones, cursos_previos, evaluaciones_aplica, clasificaciones_revisores, clasificaciones_objetivo, certificaciones_clasificacion. Con contar=true devuelve sólo cuántas filas cumplen los filtros.',
+        description: 'Consulta de sólo lectura sobre una tabla de la base, para lo que no cubren las demás herramientas. Tablas: evaluations, evaluation_questions, evaluation_responses, employees, areas, plantas, lineas, equipos, hallazgos, objectives, refacciones, scheduled_evaluations, vacaciones, cursos_previos, evaluaciones_aplica, clasificaciones_revisores, clasificaciones_objetivo, certificaciones_clasificacion. Con contar=true devuelve sólo cuántas filas cumplen los filtros.',
         input_schema: {
             type: 'object',
             properties: {
@@ -392,23 +389,8 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'clasificaciones_de_encuestas',
-        description: 'Las clasificaciones de encuestas que existen, cada una con cuántas encuestas tiene, cuántas llevan pregunta de firma, la más reciente y su fecha y los títulos de unas cuantas. Úsala para elegir, por su nombre y por los títulos que ya tiene, a qué clasificación va una encuesta nueva o un registro de incidentes que se migra. Pregunta sólo si dos encajan igual de bien.',
+        description: 'Las clasificaciones de encuestas que existen, cada una con cuántas encuestas tiene, cuántas llevan pregunta de firma, la más reciente y su fecha y los títulos de unas cuantas. Úsala para elegir, por su nombre y por los títulos que ya tiene, a qué clasificación va una encuesta nueva. Pregunta sólo si dos encajan igual de bien.',
         input_schema: { type: 'object', properties: {}, additionalProperties: false }
-    },
-    {
-        name: 'migrar_incidente_a_encuesta',
-        description: 'Propone convertir un registro de incidentes (incidente, difusión o capacitación) en una encuesta de firma de la clasificación elegida, copiando la forma de otra encuesta de esa clasificación (el modelo): sus fotos pasan al material, cada firma pasa como respuesta firmada con su fecha y el registro sale del listado de incidentes. No se escribe nada hasta que el administrador lo confirma en pantalla. Un registro por llamada; para varios, haz todas las llamadas en el mismo turno.',
-        input_schema: {
-            type: 'object',
-            properties: {
-                incidente_id: { type: 'string', description: 'El id del registro en incidents: un UUID, entre comillas y tal como lo devuelve la consulta.' },
-                clasificacion: { type: 'string', description: 'La clasificación de destino, tal como la devuelve clasificaciones_de_encuestas.' },
-                encuesta_modelo_id: { type: 'integer', description: 'Opcional: la encuesta que sirve de modelo. Por defecto, la más reciente de la clasificación.' },
-                motivo: { type: 'string', description: 'En una frase, qué se va a hacer.' }
-            },
-            required: ['incidente_id', 'clasificacion', 'motivo'],
-            additionalProperties: false
-        }
     },
     {
         name: 'crear_encuesta_copiando',
@@ -575,7 +557,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'borrar_registros',
-        description: 'Propone borrar de forma permanente los registros que cumplan los filtros (al menos uno; lo normal es por id). Se cuentan antes y no se borra nada hasta que el administrador lo confirma en pantalla. Hasta 50 filas. Para empleados, de una persona en una, y se borra también su historial: si sólo se quiere que deje de aparecer, mejor modificar is_active a false. Para encuestas, apagarla (active=false) conserva lo contestado. Para registros de incidentes (incidents), se borran por completo con sus firmas, sus fotos y sus archivos, que es lo que libera espacio.',
+        description: 'Propone borrar de forma permanente los registros que cumplan los filtros (al menos uno; lo normal es por id). Se cuentan antes y no se borra nada hasta que el administrador lo confirma en pantalla. Hasta 50 filas. Para empleados, de una persona en una, y se borra también su historial: si sólo se quiere que deje de aparecer, mejor modificar is_active a false. Para encuestas, apagarla (active=false) conserva lo contestado.',
         input_schema: {
             type: 'object',
             properties: {
@@ -600,15 +582,15 @@ window.HERRAMIENTAS_ASISTENTE = [
 // tienen pantalla: sólo se consulta o se borra lo que quedó guardado.
 window.ESCRITURA_DEL_ASISTENTE = {
     evaluations: 'cmb', evaluation_questions: 'cmb', evaluation_responses: 'mb', employees: 'cmb',
-    areas: 'cmb', plantas: 'cmb', lineas: 'cmb', equipos: 'cmb', incidents: 'cmb', hallazgos: 'b',
+    areas: 'cmb', plantas: 'cmb', lineas: 'cmb', equipos: 'cmb', hallazgos: 'b',
     objectives: 'b', refacciones: 'cmb', scheduled_evaluations: 'cmb', vacaciones: 'cmb',
     cursos_previos: 'cmb', evaluaciones_aplica: 'cmb', clasificaciones_revisores: 'cmb', clasificaciones_objetivo: 'cmb'
 };
 window.MAX_FILAS_ESCRITURA = 50;
-window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'definir_encargados_de_seguimiento', 'crear_registros', 'modificar_registros', 'borrar_registros', 'migrar_incidente_a_encuesta', 'crear_encuesta_copiando', 'tapar_material_de_encuesta', 'restablecer_pin'];
+window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe', 'definir_encargados_de_seguimiento', 'crear_registros', 'modificar_registros', 'borrar_registros', 'crear_encuesta_copiando', 'tapar_material_de_encuesta', 'restablecer_pin'];
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
-    'areas', 'plantas', 'lineas', 'equipos', 'incidents', 'incident_signatures', 'incident_gallery', 'hallazgos', 'objectives',
+    'areas', 'plantas', 'lineas', 'equipos', 'hallazgos', 'objectives',
     'refacciones', 'scheduled_evaluations', 'vacaciones', 'cursos_previos', 'evaluaciones_aplica',
     'clasificaciones_revisores', 'clasificaciones_objetivo', 'certificaciones_clasificacion'];
 
@@ -617,7 +599,7 @@ window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluatio
 window.NOMBRE_DE_TABLA_ASISTENTE = {
     evaluations: 'las encuestas', evaluation_questions: 'las preguntas', evaluation_responses: 'las respuestas',
     employees: 'la plantilla', areas: 'las áreas', plantas: 'las plantas', lineas: 'las líneas',
-    equipos: 'los equipos', incidents: 'los registros de incidentes', incident_signatures: 'las firmas de enterado', incident_gallery: 'las fotos de los registros',
+    equipos: 'los equipos',
     hallazgos: 'los hallazgos', objectives: 'los objetivos', refacciones: 'las refacciones',
     scheduled_evaluations: 'el calendario de encuestas', vacaciones: 'las vacaciones',
     cursos_previos: 'los cursos previos', evaluaciones_aplica: 'quién dijo si le aplica',
@@ -653,7 +635,6 @@ window.rotuloDeHerramienta = (nombre, entrada) => {
         case 'historial_de_empleado': return 'Revisó el historial de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
         case 'consultar_tabla': return (e.contar ? 'Contó ' : 'Consultó ') + tabla;
         case 'clasificaciones_de_encuestas': return 'Revisó las clasificaciones';
-        case 'migrar_incidente_a_encuesta': return 'Propuso migrar un registro a encuesta';
         case 'crear_encuesta_copiando': return 'Propuso crear «' + (e.titulo || 'una encuesta') + '»';
         case 'estado_de_acceso': return e.empleado_id ? 'Revisó el acceso de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id) : 'Revisó cómo va el acceso con PIN';
         case 'restablecer_pin': return 'Propuso restablecer el PIN de ' + (window.employeeNameMap?.[e.empleado_id] || e.empleado_id);
@@ -2224,11 +2205,6 @@ window.EJECUTAR_HERRAMIENTA = {
     async consultar_tabla(e) {
         if (!window.TABLAS_DEL_ASISTENTE.includes(e.tabla)) return { error: 'Esa tabla no se puede consultar desde aquí.' };
         let columnas = (e.columnas || '*').trim() || '*';
-        // La firma trazada pesa decenas de KB por fila y no dice nada.
-        if (e.tabla === 'incident_signatures') {
-            if (/signature_data/.test(columnas)) return { error: 'La columna signature_data no se consulta.' };
-            if (columnas === '*') columnas = 'id, incident_id, employee_id, created_at';
-        }
         const limite = Math.min(Math.max(parseInt(e.limite, 10) || 50, 1), 200);
         let consulta = e.contar
             ? sb.from(e.tabla).select('*', { count: 'exact', head: true })
@@ -2242,7 +2218,7 @@ window.EJECUTAR_HERRAMIENTA = {
             // Una columna que no existe: se dicen las de verdad, o el modelo
             // sigue adivinando y acaba sin el dato.
             if (/^(42703|PGRST204)$/.test(error.code || '')) {
-                const { data: una } = await sb.from(e.tabla).select(e.tabla === 'incident_signatures' ? 'id, incident_id, employee_id, created_at' : '*').limit(1);
+                const { data: una } = await sb.from(e.tabla).select('*').limit(1);
                 if ((una || []).length) return { error: error.message, columnas_que_existen: Object.keys(una[0]) };
             }
             return { error: error.message };
@@ -2267,47 +2243,6 @@ window.EJECUTAR_HERRAMIENTA = {
             if (g.ejemplos.length < 3) g.ejemplos.push(ev.title);
         });
         return { clasificaciones: [...grupos.values()] };
-    },
-
-    async migrar_incidente_a_encuesta(e, ctx) {
-        if (!window.previaDeMigracion || !window.migrarIncidenteAEncuesta) return { error: 'Esta pantalla no sabe migrar registros.' };
-        let previa;
-        try { previa = await window.previaDeMigracion(e.incidente_id, e.clasificacion, e.encuesta_modelo_id); }
-        catch (err) { return { error: err.message || String(err) }; }
-
-        const n = previa.firmantes.length, f = previa.urls.length, d = (previa.descartados || []).length;
-        const porQue = [previa.bajas ? `${previa.bajas} de baja` : '', previa.fuera ? `${previa.fuera} que ya no ${previa.fuera === 1 ? 'está' : 'están'} en la plantilla` : ''].filter(Boolean).join(' y ');
-        const fecha = previa.fecha ? previa.fecha.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : 'sin fecha';
-        const dirigida = previa.padron == null ? 'Como el modelo'
-            : `${previa.padron} ${previa.padron === 1 ? 'persona' : 'personas'}, como el modelo`
-              + (previa.pendientes ? ` · ${previa.pendientes} sin firmar quedarán pendientes` : '');
-        const aprobado = await ctx.confirmar({
-            accion: 'migrar', motivo: e.motivo,
-            // Una difusión puede tomar prestadas las fotos de su incidente: va
-            // antes que él (ver `loteDeEscrituras`).
-            registro: previa.inc.id, usaFotosDe: previa.inc.linked_incident_id || null,
-            titulo: `Migrar «${previa.inc.title}» a encuesta`,
-            campos: [
-                ['Registro', `${previa.tipo} · ${fecha}`],
-                ['Clasificación', previa.fila.category || e.clasificacion],
-                ['Encuesta nueva', `${previa.titulo} · Única vez`],
-                ['Modelo', previa.modelo.title],
-                ['Firmas', n ? `${n} de gente activa pasan como respuestas firmadas` : 'Ninguna de gente activa'],
-                ...(d ? [['Se eliminan', `${d} ${d === 1 ? 'firma' : 'firmas'} de gente que ya no está (${porQue})`]] : []),
-                ['Material', f ? `${f} ${f === 1 ? 'foto' : 'fotos'}` : 'Sin fotos'],
-                ['Dirigida a', dirigida]
-            ],
-            nota: 'El registro sale del listado de incidentes; las firmas de gente activa se conservan en la encuesta.'
-                + (d ? ` Las ${d === 1 ? 'de la persona' : d + ' de las personas'} que ya no ${d === 1 ? 'está' : 'están'} se borran con su imagen y no se pueden recuperar.` : '')
-                + (previa.vinculados ? ` ${previa.vinculados === 1 ? 'Un registro vinculado' : previa.vinculados + ' registros vinculados'} a éste se quedará${previa.vinculados === 1 ? '' : 'n'} sin vínculo y sin las fotos que tomaba${previa.vinculados === 1 ? '' : 'n'} de él: conviene migrarlo${previa.vinculados === 1 ? '' : 's'} antes.` : '')
-        });
-        if (!aprobado) return { aprobado: false, resultado: ctx.porQueNo || 'El administrador canceló. No se migró nada.' };
-
-        const r = await window.migrarIncidenteAEncuesta(previa, (t) => window.pintarEstadoAsistente(true, t), { sinRefrescar: true });
-        ctx.resultado(r.ok, r.ok ? `Migrado · ${r.respuestas} firmas · ${r.fotos} fotos` : 'No se migró');
-        if (r.ok) { despuesDeEscribir('evaluations'); despuesDeEscribir('incidents'); }
-        return { aprobado: true, migrado: r.ok, encuesta_id: r.evaluationId || null, firmas: r.respuestas, fotos: r.fotos,
-            firmas_eliminadas: r.ok ? (r.descartadas || 0) : 0, detalle: window.textoDeMigracion(r) };
     },
 
     // Una encuesta nueva con la forma de otra de su clasificación: la misma
@@ -2797,47 +2732,6 @@ window.EJECUTAR_HERRAMIENTA = {
                 : { aprobado: false, resultado: 'No se eliminó: el administrador lo canceló en la segunda confirmación o la base lo rechazó.' };
         }
 
-        // Un registro de incidentes no se borra con un delete: sus firmas y sus
-        // fotos son archivos de Storage —ahí está el espacio— que se quedarían
-        // sin dueño. Pasa por la misma función que el bote de basura de su
-        // tarjeta, de uno en uno.
-        if (e.tabla === 'incidents' && window.eliminarIncidenteCompleto) {
-            const ids = previa.filas.map(f => f.id).filter(v => v != null);
-            const resumen = await window.resumenDeBorradoIncidente(ids);
-            const uno = previa.filas.length === 1 ? previa.filas[0] : null;
-            const aprobado = await ctx.confirmar({
-                accion: 'borrar', tabla: e.tabla, motivo: e.motivo,
-                titulo: uno ? `Eliminar «${uno.title || ('#' + uno.id)}»` : `Eliminar ${ids.length} registros de incidentes`,
-                campos: [
-                    ...(uno ? [['Tipo', uno.tipo || 'Incidente'], ['Fecha', uno.date ? String(uno.date).slice(0, 10) : '']] : [['Registros', ids.length]]),
-                    ['Firmas', resumen.firmas == null ? 'sin contar' : resumen.firmas],
-                    ['Fotos', resumen.fotos == null ? 'sin contar' : resumen.fotos]
-                ],
-                filas: uno ? [] : previa.muestra, resto: previa.total - previa.muestra.length,
-                nota: window.textoDeBorradoIncidente(resumen)
-            });
-            if (!aprobado) return { aprobado: false, resultado: 'El administrador canceló. No se borró nada.' };
-            const resultados = [];
-            for (let i = 0; i < ids.length; i++) {
-                const r = await window.eliminarIncidenteCompleto(ids[i], (t) =>
-                    window.pintarEstadoAsistente(true, ids.length > 1 ? `${i + 1} de ${ids.length} · ${t}` : t));
-                resultados.push(r);
-            }
-            const bien = resultados.filter(r => r.ok);
-            const suma = (k) => bien.reduce((s, r) => s + (r[k] || 0), 0);
-            const pendientes = suma('archivosPedidos') - suma('archivosBorrados');
-            ctx.resultado(bien.length === ids.length && !pendientes,
-                bien.length === ids.length
-                    ? `Eliminado${ids.length === 1 ? '' : 's'} ${bien.length} · ${suma('archivosBorrados')} archivos liberados${pendientes ? ` · ${pendientes} sin borrar` : ''}`
-                    : `Sólo se eliminaron ${bien.length} de ${ids.length}`);
-            despuesDeEscribir(e.tabla);
-            return { aprobado: true, eliminados: bien.length, pedidos: ids.length,
-                firmas_borradas: suma('firmasBorradas'), fotos_borradas: suma('fotosBorradas'),
-                archivos_liberados: suma('archivosBorrados'), archivos_sin_borrar: pendientes,
-                vinculados_desligados: suma('vinculadosDesligados'),
-                detalle: resultados.map(r => window.textoDeIncidenteEliminado(r)) };
-        }
-
         // Una encuesta se lleva lo que contestó todo el mundo: se dice antes.
         let nota = null;
         if (e.tabla === 'evaluations') {
@@ -2978,7 +2872,7 @@ function lineaDeFila(obj) {
 // Lo escrito cambia lo que enseñan las demás pantallas.
 // Con varias escrituras seguidas se apuntan y se hacen una sola vez al final:
 // la tarjeta de encuestas vuelve a bajar las respuestas de la empresa entera, y
-// repetirlo por cada incidente migrado se comería la cuota de datos.
+// repetirlo por cada cambio se comería la cuota de datos.
 function despuesDeEscribir(tabla) {
     if (window.asistente.refrescos) { window.asistente.refrescos.add(tabla); return; }
     refrescarTras([tabla]);
@@ -2991,10 +2885,6 @@ function refrescarTras(tablas) {
     if (tablas.includes('evaluations') || tablas.includes('evaluation_questions')) {
         window.evalCache = null;
         if (window.refrescarTarjetaDeEncuestas) window.refrescarTarjetaDeEncuestas();
-    }
-    if (tablas.includes('incidents') && window.recargarListadoCompleto) {
-        const lista = document.getElementById('container-incidentes');
-        if (lista && lista.offsetParent !== null) window.recargarListadoCompleto();
     }
 }
 
@@ -3920,7 +3810,6 @@ window.nuevoTurnoAsistente = (apunte) => {
         loteDeEscrituras(cuantas) {
             const a = window.asistente;
             const tarjetas = [];            // { p, pendiente, decidir }
-            const sinFotos = new Set();     // registros de los que dependía algo que falló
             let cola = Promise.resolve();
             let listas = 0, aprobadas = 0, hechas = 0;
             let libres = 4;
@@ -3937,12 +3826,7 @@ window.nuevoTurnoAsistente = (apunte) => {
                         <button type="button" class="asistente-cambio-aplicar">Confirmar todo</button>
                     </div>`;
                 barra.querySelector('.asistente-cambio-cancelar').onclick = () => pendientes().forEach(t => t.decidir(false));
-                // Primero lo que toma fotos de otro registro, que al migrarse
-                // ése se las lleva.
-                barra.querySelector('.asistente-cambio-aplicar').onclick = () => {
-                    const p = pendientes();
-                    [...p.filter(t => t.p.usaFotosDe), ...p.filter(t => !t.p.usaFotosDe)].forEach(t => t.decidir(true));
-                };
+                barra.querySelector('.asistente-cambio-aplicar').onclick = () => pendientes().forEach(t => t.decidir(true));
             }
             const pintar = () => {
                 const quedan = pendientes().length;
@@ -3986,9 +3870,6 @@ window.nuevoTurnoAsistente = (apunte) => {
                     },
                     lista,
                     apuntarTarjeta(t) { tarjetas.push(t); },
-                    // La que tiene que confirmarse antes que ésta, si la hay.
-                    antesQue: (p) => p.registro ? pendientes().find(t => t.p.usaFotosDe && String(t.p.usaFotosDe) === String(p.registro)) : null,
-                    perdioFotos: (p) => !!p.registro && sinFotos.has(String(p.registro)),
                     pedirTurno() {
                         aprobadas++;
                         const anterior = cola;
@@ -3996,7 +3877,7 @@ window.nuevoTurnoAsistente = (apunte) => {
                         cola = new Promise(r => { soltar = r; });
                         return { anterior, soltar };
                     },
-                    acabada(p, ok) { hechas++; if (!ok && p.usaFotosDe) sinFotos.add(String(p.usaFotosDe)); pintar(); },
+                    acabada() { hechas++; pintar(); },
                     pintar
                 });
             };
@@ -4077,8 +3958,6 @@ window.nuevoTurnoAsistente = (apunte) => {
                             const quitarAviso = () => { a.confirmaciones = a.confirmaciones.filter(r => r !== yo.decidir); };
                             yo.decidir = (si) => {
                                 if (!yo.pendiente) return;
-                                const antes = si ? lote.antesQue(p) : null;
-                                if (antes) { decirEstado(`Decide antes «${antes.p.titulo}»: usa las fotos de este registro.`); return; }
                                 yo.pendiente = false;
                                 quitarAviso();
                                 tarjeta.querySelector('.asistente-cambio-botones').remove();
@@ -4094,13 +3973,11 @@ window.nuevoTurnoAsistente = (apunte) => {
                                 turnoMio = lote.pedirTurno();
                                 lote.pintar();
                                 turnoMio.anterior.then(() => {
-                                    // Se detuvo mientras esperaba, o falló algo que
-                                    // necesitaba las fotos que éste se llevaría.
+                                    // Se detuvo mientras esperaba su turno.
                                     if (a.detenido) ctx.porQueNo = 'Detenido por el administrador: no se escribió nada.';
-                                    else if (lote.perdioFotos(p)) ctx.porQueNo = 'No se migró: falló un registro vinculado que usa sus fotos, y se habrían perdido. Hay que resolver antes ése.';
                                     if (ctx.porQueNo) {
                                         parte.estado = ctx.porQueNo;
-                                        decirEstado(a.detenido ? 'No se aplicó: se detuvo' : 'No se migró: falló un registro que usa sus fotos');
+                                        decirEstado('No se aplicó: se detuvo');
                                         tarjeta.classList.add('esta-cancelado');
                                         escrito = true;
                                         resolve(false);

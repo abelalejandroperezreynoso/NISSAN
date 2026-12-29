@@ -32,7 +32,7 @@ Los mensajes de commit van en español.
 | `1-config.js` | Credenciales y cliente Supabase (`sb`), constantes globales |
 | `2a-core-nav.js` | Navegación y sesión |
 | `2b-core-dashboard.js` | Dashboard principal |
-| `3-incidentes.js` | Cursos —lo que queda del sistema viejo de registros—, eliminar y migrar un registro, y el visor de imágenes |
+| `3-visor.js` | El visor de imágenes, y lo que usa el asistente para copiar una encuesta (la más reciente de una clasificación, subir fotos como material) |
 | `4-evaluaciones-*.js` | Evaluaciones (base, admin, estadísticas) |
 | `6-calendario.js`, `7-pendientes.js` | Calendario y pendientes |
 | `10-refacciones.js` | Solo inyecta el botón; la pantalla vive aparte |
@@ -676,7 +676,7 @@ Las reglas para usarlo:
   del título. Antes la entrada era una barra punteada (`#admin-toolbar`) metida
   entre las tarjetas del panel, que se llevaba una franja de pantalla para
   decir una palabra y que **cada vista tenía que acordarse de esconder y de
-  volver a enseñar** —`3-incidentes.js` la reponía, `5-objetivos.js` y
+  volver a enseñar** —`3-visor.js` la reponía, `5-objetivos.js` y
   `6-calendario.js` la escondían—; el botón del encabezado está siempre donde
   se le dejó y sólo depende del modo. Con la barra se fueron sus reglas
   `.admin-toolbar`, `.admin-label` y `.admin-actions-group`; `.admin-btn` se
@@ -797,7 +797,7 @@ Las reglas para usarlo:
   hace `10-refacciones.html`, cuyo fondo no es el del panel principal.
 - **El visor de imágenes se lee sobre gris y se amplía con los dedos.** Desde
   que el material de una encuesta son imágenes, el visor (`#modal-visor`, en
-  `3-incidentes.js`) dejó de ser el sitio donde se mira una foto de un
+  `3-visor.js`) dejó de ser el sitio donde se mira una foto de un
   incidente para ser **donde se lee un documento**, y eso pedía dos cosas:
 
   - **El fondo es `#f0f2f5`, el del panel, y no blanco.** Casi todo lo que se
@@ -1602,128 +1602,6 @@ Las reglas para usarlo:
   avatar, las imágenes de firma) ni los arreglos `target_employees` y
   `reviewer_employees` de las encuestas, que son asignación y no historial.
 
-- **Eliminar un registro de incidentes lo borra entero, archivos incluidos.**
-  Un registro —incidente, difusión o capacitación, que es la columna `tipo` de
-  `incidents`— deja su fila, las de sus firmas (`incident_signatures`) y su
-  galería (`incident_gallery`) y, sobre todo, **los archivos**: una imagen por
-  firma en el bucket `signatures` (unas 450 por registro, ~1 MB) y sus fotos en
-  `incident-images`. El espacio está ahí, así que borrar sólo la fila no libera
-  casi nada y deja los archivos sin dueño para siempre: «Consumo» no busca
-  huérfanos en esos dos buckets.
-
-  ```js
-  await window.resumenDeBorradoIncidente(ids)   // { firmas, fotos, vinculados }, contados sin traer filas
-  window.textoDeBorradoIncidente(resumen)       // lo que se enseña al confirmar
-  await window.eliminarIncidenteCompleto(id, avisar)   // nunca lanza; dice lo que de verdad pasó
-  window.textoDeIncidenteEliminado(resultado)
-  await window.storageDejaBorrar(bucket)        // true | false | null, una vez por sesión
-  ```
-
-  Lo usan **el bote de basura de la tarjeta** (`window.borrar`) y **el
-  asistente** (`borrar_registros` sobre `incidents`), y por eso es una sola
-  función: dos maneras de borrar acabarían borrando cosas distintas. El borrado
-  de antes listaba las carpetas con `list()` sin límite —que devuelve 100— y se
-  dejaba ~350 firmas de cada registro.
-
-  Cinco cosas que hay que mantener:
-
-  - **Las rutas salen de las filas, no del listado.** El bucket `signatures` no
-    se deja listar desde la aplicación (devuelve vacío sin error), así que las
-    rutas de las firmas se sacan de `signature_data`; listar la carpeta sólo
-    suma lo que se dejó atrás antes —borrar una firma suelta se lleva la fila y
-    no el archivo—. Todo paginado de mil en mil.
-  - **Sólo se borra lo suyo** (`signatures/<id>/`, `gallery/<id>/` y, en los
-    registros más viejos, la foto suelta `migrated/<id>_….jpg`, que durante un
-    tiempo se quedaba atrás).
-    Una difusión sin fotos propias guarda en `image_url` la primera foto del
-    registro al que está vinculada, y borrarla dejaría a aquél sin foto.
-  - **Antes de tocar nada se prueba que Storage deje borrar**
-    (`storageDejaBorrar`: sube un archivo de un byte a `_sonda/` y lo borra).
-    Una política que no deje borrar no da error, sólo devuelve una lista vacía,
-    y descubrirlo después de borrar la fila es haber perdido las rutas para
-    reintentarlo. Sin permiso no se borra nada y se dice qué bucket falta; el
-    permiso es `sql/borrado-archivos-incidentes.sql`.
-  - **Primero la fila, después los archivos**, que es el orden de lo que no
-    tiene vuelta atrás. Si la base responde 23503 —firmas o galería sin borrado
-    en cascada—, se quita lo que la sujeta y se reintenta una vez; después se
-    borran las filas que hubieran quedado, que con cascada no tocan nada.
-  - **Los registros vinculados no se borran: se quedan sin vínculo**, y sin la
-    foto que tomaban prestada de su carpeta. Se dice al confirmar.
-
-  Todo cuenta lo que de verdad pasó —filas del `.select()`, archivos que
-  devolvió `remove()`— y el texto final lo dice: «1202 de 1202 archivos
-  liberados». El asistente sabe además qué es una difusión (lo dicen sus
-  instrucciones): antes la buscaba entre las encuestas.
-
-- **Un registro de incidentes viejo se migra a encuesta, y lo hace el
-  asistente.** El sistema de incidentes es obsoleto: hoy se cargan como
-  encuestas de firma en una clasificación propia. Migrar uno es dejarlo como si
-  se hubiera cargado así desde el principio, y se pide al asistente, que ayuda
-  a elegir la clasificación (`clasificaciones_de_encuestas`: cuántas encuestas
-  tiene cada una, cuántas con firma y la más reciente) y después llama a
-  `migrar_incidente_a_encuesta`, que enseña su tarjeta y espera el «Confirmar».
-
-  ```js
-  await window.previaDeMigracion(id, clasificacion, modeloId)   // lo que dice la tarjeta; lanza si no se puede
-  await window.migrarIncidenteAEncuesta(previa, avisar)          // todo o nada
-  window.textoDeMigracion(resultado)
-  await window.modeloDeClasificacion(clasificacion, modeloId)    // la más reciente, o la pedida
-  ```
-
-  Las instrucciones le dicen que «evaluación» y «encuesta» son lo mismo y que,
-  habiendo una sola clasificación de incidentes, llame a la herramienta sin
-  preguntar: «transfiere el 1 a evaluación» lo tomaba por el nombre de una
-  clasificación y preguntaba lo que la tarjeta ya deja confirmar.
-
-  Lo que hace, en este orden:
-
-  1. **Crea la encuesta copiando el «modelo»** —la más reciente de la
-     clasificación, o la que se pida—: a quién va dirigida, sus revisores y sus
-     opciones. De «única vez», con el título y la fecha del registro
-     (`tituloDeCopia`) y su fecha en «Aplica desde». No se copia lo que es de
-     aquella encuesta y no de su forma (`COLUMNAS_QUE_NO_SE_COPIAN`: el id, el
-     alta, el relanzamiento, el apunte de quién asignó a quién, la vigencia y los
-     **enlaces**, que son el reporte de aquel incidente).
-  2. **Una sola pregunta, la de firma del modelo** (o «Firmo de enterado» si no
-     la tiene): las demás preguntas no se pueden contestar por quien firmó
-     hace meses.
-  3. **Las fotos pasan al material**: se bajan, se encogen con
-     `paginasDeArchivo` como lo subido a mano y se suben con su miniatura. Una
-     difusión sin fotos propias toma las del registro al que está vinculada,
-     que es lo que enseñaba.
-  4. **Cada firma de alguien que sigue en la organización, una respuesta ya
-     revisada** de esa persona —la primera si firmó dos veces—, con su fecha y
-     su misma imagen: el archivo no se mueve, la respuesta nombra la url de
-     siempre. **Las de gente dada de baja o que ya no está en la plantilla no
-     pasan**: se eliminan con el registro, fila y archivo. Lo decide
-     `empleadoActivo` sobre `todosLosEmpleadosData`, que por eso hace falta
-     cargada —sin ella la previa no deja migrar, que borraría firmas de gente
-     que sí está—.
-  5. **El registro viejo se elimina** con `eliminarIncidenteCompleto(id, avisar,
-     { conservarRutas })`, que borra sus filas y sus fotos —ya copiadas— y de
-     las firmas deja sólo los archivos que nombran las respuestas nuevas
-     (`previa.rutasConservar`): los de quien ya no está y los repetidos se
-     borran. Con eso deja de salir en el listado.
-
-  **Todo o nada**: si algo falla antes del paso 5, se deshace lo creado —las
-  respuestas, el material con sus archivos, la pregunta y la encuesta— y el
-  registro se queda como estaba. La tarjeta dice además a cuánta gente va a
-  tocar con la regla de siempre (`padronDeLaEncuesta`) y cuántos de ellos, sin
-  firmar, quedarán pendientes, y avisa si hay registros vinculados: **las
-  difusiones se migran antes que su incidente**, o se quedan sin las fotos que
-  tomaban de él.
-
-  **Las firmas migradas siguen en el bucket `signatures`**, y por eso el
-  registro se borra conservándolas: borrarlo por el bote de basura después se
-  las llevaría y dejaría las respuestas sin imagen. Lo que libera espacio son
-  las fotos duplicadas y las firmas de quien ya no está.
-
-  **Y antes de crear nada se prueba que Storage deje borrar firmas**
-  (`storageDejaBorrar`), si hay alguna que borrar: sin permiso no se migra,
-  que esos archivos se quedarían sin ninguna fila que dijera dónde están —el
-  bucket no se deja listar—. La tarjeta dice cuántas se eliminan, cuántas de
-  baja y cuántas fuera de la plantilla.
-
 - **Un incidente no se le pide a quien se dio de alta después**
   (`window.esAnteriorASuAlta(ev, quien)`, en `1-config.js`): es la regla de
   firmas del sistema viejo, que se había perdido al pasar los incidentes a encuestas, y
@@ -1748,7 +1626,7 @@ Las reglas para usarlo:
   (`imagenes_material`, por su número en el último mensaje que las trae): el
   reporte del incidente es lo que hay que leer antes de firmar, y sin él la
   encuesta pedía la firma de algo que no se veía. La tarjeta las enseña enteras y
-  suben con `subirFotosComoMaterial`, la misma de la migración; si fallan se quita
+  suben con `subirFotosComoMaterial`; si fallan se quita
   la encuesta. **Los datos personales o confidenciales se tapan antes**
   (`ocultar`, recuadros en **píxeles absolutos** de la imagen, que por eso viaja
   con su medida: el modelo falla con coordenadas de 0 a 1000). Lo tapado se difumina
@@ -1779,26 +1657,17 @@ Las reglas para usarlo:
   los valores también (`valorLegible`: «Sí», la frecuencia, el tipo de
   pregunta). Toda herramienta nueva que escriba pasa por ahí, con sus `campos`.
 
-- **El sistema viejo de incidentes, difusiones y juntas ya no existe.** Hoy son
-  encuestas de firma, así que en diciembre de 2026 se quitaron sus botones
-  («Incidentes», «Difusiones», «Stats Difusión»), la hoja de firmar de enterado,
-  el módulo `9-estadisticas.js`, la regla `leTocaFirmar` y las firmas pendientes
-  del badge, de «Mis Pendientes», de la hoja de una persona y de los resúmenes
-  del asistente. **De la tabla `incidents` quedan sus capacitaciones**, que en la
-  pantalla son **«Cursos»** (`window.abrirCursos`, `cargarIncidentes`,
-  `abrirDetalleCurso`): título, fecha e imágenes, sin firmas; el administrador
-  crea (`abrirNuevoCurso`), edita y borra. Si un día se pasan a encuestas, se va
-  también eso y la tabla.
+- **El sistema viejo de incidentes ya no existe, ni sus «Cursos».** Los incidentes,
+  las difusiones y las juntas son encuestas de firma desde diciembre de 2026, y sus
+  capacitaciones —el cuadro «Cursos»— se borraron el 29 de ese mes a petición del
+  usuario: 31 registros y 247 imágenes, sin vuelta atrás. Se fueron con ellos la
+  hoja, el alta, la migración a encuesta y las tres tablas del asistente.
 
-  Lo que no se puede quitar con ello: **el visor de imágenes** vive en
-  `3-incidentes.js` y lo usan las encuestas; **el bucket `signatures`** guarda
-  las firmas de los incidentes migrados; y las funciones de la base
-  (`incidentes_sin_firmar`, `get_pending_incidents`) las llama todavía un
-  teléfono con el JavaScript viejo. **No es la clasificación «Incidentes» de las
-  encuestas**, que sigue viva.
-
-  Al editar un curso, **«Guardar» espera a que lleguen sus imágenes**: guardar
-  reescribe la galería entera, y hacerlo antes la dejaría vacía.
+  **Se quedan vacías en la base** `incidents`, `incident_gallery`,
+  `incident_signatures` y el bucket `incident-images`: un teléfono con el JavaScript
+  viejo todavía las consulta. **El bucket `signatures` no**: guarda las firmas de
+  los incidentes que pasaron a encuesta. Y nada de esto es la clasificación
+  «Incidentes» ni el **curso previo** de una encuesta (`16-cursos.js`), que siguen vivos.
 
 - **Las bajas y las fechas se preguntan con un ayudante.**
   `window.empleadoActivo(emp)` acepta tanto `isActive` (cachés del navegador)
@@ -3841,7 +3710,7 @@ Las reglas para usarlo:
   ```
 
   **Y es la puerta a todo lo demás**: tocarla abre el visor
-  (`window.abrirVisorImagenes`, en `3-incidentes.js`, que es el de los
+  (`window.abrirVisorImagenes`, en `3-visor.js`, que es el de los
   incidentes generalizado a una lista de urls) con **todas** las páginas de
   **todos** los documentos convertidos, una debajo de otra y a pantalla completa
   —que es como se lee un documento y lo único de esta aplicación que va a
@@ -9165,10 +9034,7 @@ Las reglas para usarlo:
     - **Una persona se elimina por `eliminarEmpleadoConHistorial`**, de una en
       una, que hace el barrido de su historial y vuelve a preguntar con el
       detalle; un delete a secas dejaría su historial sin dueño. Al borrar una
-      encuesta la tarjeta dice cuántas respuestas tiene. **Un registro de
-      incidentes se elimina por `eliminarIncidenteCompleto`**, con sus firmas,
-      sus fotos y sus archivos, y la tarjeta dice cuántas firmas y fotos se
-      lleva: es lo que libera espacio (ver «Eliminar un registro de incidentes»).
+      encuesta la tarjeta dice cuántas respuestas tiene.
     - **Una persona se da de alta por `alta_de_empleado`, y sólo por ahí**:
       `crear_registros` se niega con `employees`. Hace lo que la ficha de
       «Gestionar información»: el número no puede existir ya —tampoco entre las
@@ -9203,14 +9069,10 @@ Las reglas para usarlo:
       **«Confirmar todo» / «Cancelar todo»**, que aparece con todas ya listas y
       dice cuántas eliminan datos; cada tarjeta conserva sus dos botones. Las
       instrucciones le piden al modelo hacer juntas las llamadas que no
-      dependan una de otra, y migrar en tandas de 15. Lo que hay que mantener:
+      dependan una de otra. Lo que hay que mantener:
       - **Se escribe de uno en uno**, en el orden en que se confirmó: `confirmar`
         no se cumple hasta que le toca su turno, y el turno lo suelta
         `ctx.terminar()`, haya salido bien o no. Un fallo no detiene a los demás.
-      - **Una difusión que usa las fotos de su incidente va antes que él**
-        (`registro` y `usaFotosDe` en `confirmar`): «Confirmar todo» las
-        adelanta, el incidente no se deja confirmar mientras la otra espere, y si
-        la difusión falla el incidente no se migra, que se llevaría sus fotos.
       - **Detener deja terminar la que se está escribiendo** y no empieza las
         demás.
       - **Lo comprobado al preparar pudo cambiar** con la tarjeta anterior: el
@@ -9219,7 +9081,7 @@ Las reglas para usarlo:
       - Después de escribir se tiran las cachés (`despuesDeEscribir`): el panel,
         la plantilla y la tarjeta de encuestas, **una sola vez por tanda**
         (`asistente.refrescos`), que esa tarjeta baja las respuestas de toda la
-        empresa. Por eso `migrarIncidenteAEncuesta` lleva `sinRefrescar`.
+        empresa.
 
     Las instrucciones del modelo le piden escribir sólo cuando se le pida,
     consultar antes los ids y las columnas, preferir dar de baja y apagar antes
