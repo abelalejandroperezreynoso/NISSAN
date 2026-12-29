@@ -4099,7 +4099,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                 return;
             }
 
-            let countEvals = 0;
+            let countEvals = 0, countDespliegues = 0;
             if (activeEvals && activeEvals.length > 0) {
                 const evalsQueLeTocan = activeEvals.filter(ev => {
                     let targetEmps = ev.target_employees;
@@ -4167,6 +4167,15 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                                                 return false;
                                             }
                                         }).length;
+                }
+
+                // Los incidentes que firmó y no ha desplegado en su área: la misma
+                // cuenta del panel de pendientes.
+                if (window.haceDespliegue(empStrId)) {
+                    const incidentes = activeEvals.filter(ev => window.esClasificacionDeIncidentes(ev.category));
+                    const { data: firmados } = await sb.from('evaluation_responses').select('evaluation_id, review_status')
+                        .eq('employee_id', empId).in('evaluation_id', incidentes.map(ev => ev.id));
+                    countDespliegues = (await window.consultarDesplieguesPendientes(empStrId, incidentes, firmados)).length;
                 }
 
                 // Lo que cubre por las vacaciones de otro, que es un pendiente
@@ -4335,7 +4344,8 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                 evaluaciones: countEvals,
                 porCalificar: countPorCalificar,
                 cursos: countCursos,
-                total: countEvals + countPorCalificar + countCursos
+                despliegues: countDespliegues,
+                total: countEvals + countPorCalificar + countCursos + countDespliegues
             };
 
             window.statsPendientes[empId] = stats;
@@ -4553,7 +4563,8 @@ window.listaDePendientesDePersona = (stats) => {
     if (!stats) return `<div class="fila-ios persona-fila-cargando">Calculando…</div>`;
     const filas = [
         ['Encuestas', stats.evaluaciones, '#7c3aed'],
-        ['Por calificar', stats.porCalificar, '#ea580c']
+        ['Por calificar', stats.porCalificar, '#ea580c'],
+        ['Incidentes por desplegar', stats.despliegues, '#0f766e']
     ].filter(([, n]) => n > 0);
 
     if (filas.length === 0) {
@@ -4890,7 +4901,7 @@ const colorDePuntaje = (p) => (p !== null && p !== undefined && typeof window.ge
 // Lo que le falta al equipo: la suma de las cuentas de cada quien, las mismas
 // del globo de su foto. Sin las de quien está de baja, que no cuentan.
 window.pendientesDelEquipo = (miembros) => {
-    const suma = { total: 0, evaluaciones: 0, porCalificar: 0 };
+    const suma = { total: 0, evaluaciones: 0, porCalificar: 0, despliegues: 0 };
     // Con la cuenta de unos cuantos todavía se está calculando: la suma a medias
     // diría menos de lo que hay.
     const cuentas = miembros.map(emp => (window.statsPendientes || {})[emp.id]);

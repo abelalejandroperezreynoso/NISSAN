@@ -86,10 +86,10 @@ window.encuestaDeLaRespuesta = async (evaluationId) => {
     // vuelve a ofrecer el botón: una columna que no se pidió llega `undefined`,
     // que no es `true`, así que sin encadenarla la encuesta cerrada se dejaría
     // contestar otra vez desde esta puerta. Es la trampa de siempre.
-    const campos = await window.camposConEnlaces(await window.camposConAplica(await window.camposConUnaRespuesta(await window.camposConVigencia(
+    const campos = await window.camposConOrigen(await window.camposConEnlaces(await window.camposConAplica(await window.camposConUnaRespuesta(await window.camposConVigencia(
         await window.camposConRelanzamiento(await window.camposConRevisores(
         'id, title, mode, category, frequency, created_at, description, evaluates_area, '
-        + 'is_obligatory, target_employees, target_positions, target_departments'))))));
+        + 'is_obligatory, target_employees, target_positions, target_departments')))))));
     const { data } = await sb.from('evaluations').select(campos).eq('id', evaluationId).single();
     if (data) window.cacheEncuestasRevision[String(evaluationId)] = data;
     return data || null;
@@ -676,6 +676,9 @@ window.abrirHistorialEvaluacion = async (evalId, title, maintainScroll = false) 
     // Los enlaces, debajo del material: SharePoint decide si se abren.
     const enlacesHtml = window.bloqueDeEnlaces(window.enlacesDeEncuesta(evalData));
 
+    // Un incidente: quién firmó del grupo y qué se hizo en el área.
+    const despliegueHtml = await window.bloqueDeDespliegue(evalData, imparte);
+
     window.paseDeLista = {
         ev: evalData,
         preguntas: qs || [],
@@ -696,6 +699,7 @@ window.abrirHistorialEvaluacion = async (evalId, title, maintainScroll = false) 
         ${enlacesHtml}
         ${quienAplicaHtml}
         ${cursoPrevioHtml}
+        ${despliegueHtml}
         ${paseDeListaHtml}
         <div id="stats-dashboard" style="display:none; margin-top:20px;"></div>
         <details id="lista-wrapper" class="hoja-plegable" ${cuantasMeTocan > 0 ? 'open' : ''}>
@@ -6065,6 +6069,11 @@ window.alternarClasificaciones = (abrir) => {
     if (btn) btn.setAttribute('aria-expanded', abrirla ? 'true' : 'false');
 };
 
+window.pintarOrigenDelIncidente = () => {
+    document.getElementById('campo-incidente-de').hidden =
+        !window.esClasificacionDeIncidentes(document.getElementById('eval-category-input').value);
+};
+
 window.elegirClasificacion = (el) => {
     const input = document.getElementById('eval-category-input');
     if (!input) return;
@@ -6076,6 +6085,7 @@ window.elegirClasificacion = (el) => {
     // rehace solo: el `click` de este botón burbujea hasta el oyente de la
     // hoja.
     window.pintarNotaRevisoresClasificacion();
+    window.pintarOrigenDelIncidente();
 };
 
 window.prepararInputCategorias = async (currentValue = '') => {
@@ -6089,9 +6099,11 @@ window.prepararInputCategorias = async (currentValue = '') => {
         input.oninput = () => {
             window.filtroClasificaciones = input.value;
             window.pintarNotaRevisoresClasificacion();
+    window.pintarOrigenDelIncidente();
             window.pintarListaClasificaciones();
         };
         window.pintarNotaRevisoresClasificacion();
+    window.pintarOrigenDelIncidente();
 
         // Quien crea sin ser administrador sólo puede hacerlo en la
         // clasificación que revisa, así que ahí el campo no se toca: si se
@@ -6289,6 +6301,7 @@ window.abrirModalCrearEval = async (categoria) => {
     if(inpReintento) inpReintento.value = 0;
     const inpVigencia = document.getElementById('eval-vigente-desde');
     if(inpVigencia) inpVigencia.value = '';
+    document.getElementById('eval-incidente-de').value = '';
     await window.avisarSiFaltaColumnaCertificacion();
     await window.avisarSiFaltaColumnaVigencia();
     await window.avisarSiFaltaColumnaUnaRespuesta();
@@ -6514,6 +6527,8 @@ window.editarEvaluacion = async (id, soloDestinatarios = false, comoCopia = fals
         inpVigencia.value = (desde && !isNaN(desde))
             ? window.valorLocalDeFecha(desde).split('T')[0] : '';
     }
+    // Tampoco de quién fue el incidente: la copia es la de otro.
+    document.getElementById('eval-incidente-de').value = (!comoCopia && evaluacion.incidente_de) || '';
     await window.avisarSiFaltaColumnaCertificacion();
     await window.avisarSiFaltaColumnaVigencia();
     await window.avisarSiFaltaColumnaUnaRespuesta();
@@ -7815,6 +7830,11 @@ window.publicarEncuestaDeLaHoja = async () => {
                 const chkUmbral = document.getElementById('chk-eval-umbral');
                 if (await window.hayColumna('evaluations', 'requires_min_score')) {
                     payload.requires_min_score = chkUmbral ? chkUmbral.checked : true;
+                }
+
+                if (await window.hayColumna('evaluations', 'incidente_de')) {
+                    payload.incidente_de = window.esClasificacionDeIncidentes(cat)
+                        ? (document.getElementById('eval-incidente-de').value || null) : null;
                 }
 
                 if (await window.hayColumnaEnlaces()) {

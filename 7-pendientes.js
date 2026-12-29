@@ -713,6 +713,12 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 });
             };
 
+            // Lo que falta desplegar de los incidentes que ya firmó.
+            (await window.consultarDesplieguesPendientes(user.id, activeEvals, myResponses)).forEach(d => items.push({
+                id: `despliegue_${d.ev.id}`, real_eval_id: d.ev.id, title: d.ev.title, paso: d.paso, fila: d.fila,
+                date: window.diaLocal(new Date()), tipo: 'Despliegue', grado: 'Pendiente', virtual_type: 'despliegue'
+            }));
+
             const misDirectosFull = window.todosLosEmpleadosData.filter(e => String(e.supId) === String(user.id));
             const equipoDirectoIds = misDirectosFull.map(e => String(e.id));
 
@@ -1320,6 +1326,7 @@ if (item.virtual_type === 'waiting_boss') {
             // **Los cursos que le toca programar a este jefe.** Una tarjeta por
             // encuesta con la gente que espera, que es la que el botón deja
             // programar —toda o unos cuantos, y el resto otro día—.
+            if (item.virtual_type === 'despliegue') return window.tarjetaDeDespliegue(item);
             if (item.virtual_type === 'programar_curso') {
                 const grupo = (window.cursosPorProgramar || {})[String(item.real_eval_id)];
                 if (!grupo) return null;

@@ -578,6 +578,10 @@
         }
         componer(mejor);
 
+        return cerrarHojas(lienzos, `Folio ${r.id}`);
+    };
+    // El pie de cada hoja, y de lienzo a imagen.
+    const cerrarHojas = (lienzos, nombre) => {
         const ANCHO = 620, ALTO = 802, M = 40;
         const hoy = dia(new Date(), true);
         return Promise.all(lienzos.map((l, n) => {
@@ -587,7 +591,7 @@
             k.strokeStyle = LINEA; k.lineWidth = 1;
             k.beginPath(); k.moveTo(M, ALTO - 50); k.lineTo(ANCHO - M, ALTO - 50); k.stroke();
             k.fillText(`Panel de Mantenimiento · consultado el ${hoy}`, M, ALTO - 34);
-            k.textAlign = 'right'; k.fillText(`Folio ${r.id} · Hoja ${n + 1} de ${lienzos.length}`, ANCHO - M, ALTO - 34);
+            k.textAlign = 'right'; k.fillText(`${nombre} · Hoja ${n + 1} de ${lienzos.length}`, ANCHO - M, ALTO - 34);
             return new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9));
         }));
     };
@@ -605,7 +609,14 @@
                 ]);
                 if (resp.error || preg.error) throw resp.error || preg.error;
                 preguntasDe[id] = preg.data || [];
-                const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id] });
+                // La de un incidente lleva detrás el despliegue en su grupo; si no
+                // sale, su firma se enseña igual.
+                const [propias, delGrupo] = await Promise.all([
+                    window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id] }),
+                    window.esClasificacionDeIncidentes(d.ev.category)
+                        ? window.hojasDeDespliegue(id, deQuien, { imagen, cerrar: cerrarHojas }).catch(e => { console.error('Despliegue:', e); return []; }) : []
+                ]);
+                const blobs = [...propias, ...delGrupo];
                 // Cerrada mientras se dibujaba: nadie las soltaría después.
                 if (mapa !== hechas) throw new Error('carpeta cerrada');
                 const suyas = blobs.map(b => URL.createObjectURL(b));

@@ -30,7 +30,7 @@ window.modeloDeClasificacion = async (clasificacion, modeloId) => {
 
 // Lo que no se copia del modelo: lo que es de aquella encuesta y no de la forma
 // de las de su clasificación. Los enlaces son el reporte de aquel incidente.
-window.COLUMNAS_QUE_NO_SE_COPIAN = ['id', 'created_at', 'relaunched_at', 'assigned_by', 'vigente_desde', 'destacado', 'enlaces'];
+window.COLUMNAS_QUE_NO_SE_COPIAN = ['id', 'created_at', 'relaunched_at', 'assigned_by', 'vigente_desde', 'destacado', 'enlaces', 'incidente_de'];
 
 // Unas fotos como un documento de material de una encuesta: cada una pasa por el
 // encogido de siempre y al final van su miniatura y sus fichas. `traer` son

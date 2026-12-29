@@ -359,7 +359,7 @@ window.HERRAMIENTAS_ASISTENTE = [
     },
     {
         name: 'consultar_tabla',
-        description: 'Consulta de sólo lectura sobre una tabla de la base, para lo que no cubren las demás herramientas. Tablas: evaluations, evaluation_questions, evaluation_responses, employees, areas, plantas, lineas, equipos, hallazgos, objectives, refacciones, scheduled_evaluations, vacaciones, cursos_previos, evaluaciones_aplica, clasificaciones_revisores, clasificaciones_objetivo, certificaciones_clasificacion. Con contar=true devuelve sólo cuántas filas cumplen los filtros.',
+        description: 'Consulta de sólo lectura sobre una tabla de la base, para lo que no cubren las demás herramientas. Tablas: evaluations, evaluation_questions, evaluation_responses, employees, areas, plantas, lineas, equipos, hallazgos, objectives, refacciones, scheduled_evaluations, vacaciones, cursos_previos, despliegue_horizontal (qué contramedida puso cada supervisor ante un incidente), evaluaciones_aplica, clasificaciones_revisores, clasificaciones_objetivo, certificaciones_clasificacion. Con contar=true devuelve sólo cuántas filas cumplen los filtros.',
         input_schema: {
             type: 'object',
             properties: {
@@ -401,6 +401,7 @@ window.HERRAMIENTAS_ASISTENTE = [
                 clasificacion: { type: 'string', description: 'La clasificación de la encuesta nueva, tal como la devuelve clasificaciones_de_encuestas.' },
                 titulo: { type: 'string', description: 'El título sin fecha, p. ej. «Atrapamiento de dedo en prensa»; la fecha se le pone sola.' },
                 fecha: { type: 'string', description: 'Opcional: la fecha del evento en YYYY-MM-DD, que va entre paréntesis en el título. Por defecto, hoy.' },
+                incidente_de: { type: 'string', enum: ['mantenimiento', 'otro'], description: 'Sólo en un incidente: si le pasó a personal o en un trabajo de mantenimiento, o a otro departamento. Si no se sabe, no lo pongas y pregúntalo.' },
                 descripcion: { type: 'string', description: 'Opcional: lo que se lee arriba al contestarla. Si el reporte va como material, una o dos frases (grado, lugar y qué pasó): lo demás ya se lee en la imagen. Sin ella se copia la del modelo, salvo que sea de «única vez», que habla de otro evento.' },
                 imagenes_material: { type: 'array', items: { type: 'integer' }, description: 'Qué imágenes, de las del último mensaje que las trae, quedan como material de la encuesta: 1 es la primera. El reporte, la presentación o las fotos del evento van siempre, en su orden de lectura. Una captura de una conversación o de esta aplicación, no. Lista vacía si no hay ninguna.' },
                 ocultar: {
@@ -591,7 +592,7 @@ window.HERRAMIENTAS_QUE_ESCRIBEN = ['alta_de_empleado', 'cambiar_puesto_o_jefe',
 
 window.TABLAS_DEL_ASISTENTE = ['evaluations', 'evaluation_questions', 'evaluation_responses', 'employees',
     'areas', 'plantas', 'lineas', 'equipos', 'hallazgos', 'objectives',
-    'refacciones', 'scheduled_evaluations', 'vacaciones', 'cursos_previos', 'evaluaciones_aplica',
+    'refacciones', 'scheduled_evaluations', 'vacaciones', 'cursos_previos', 'despliegue_horizontal', 'evaluaciones_aplica',
     'clasificaciones_revisores', 'clasificaciones_objetivo', 'certificaciones_clasificacion'];
 
 // Cómo se llama cada tabla en la pantalla: quien lee la conversación no sabe
@@ -602,7 +603,7 @@ window.NOMBRE_DE_TABLA_ASISTENTE = {
     equipos: 'los equipos',
     hallazgos: 'los hallazgos', objectives: 'los objetivos', refacciones: 'las refacciones',
     scheduled_evaluations: 'el calendario de encuestas', vacaciones: 'las vacaciones',
-    cursos_previos: 'los cursos previos', evaluaciones_aplica: 'quién dijo si le aplica',
+    cursos_previos: 'los cursos previos', despliegue_horizontal: 'el despliegue de incidentes', evaluaciones_aplica: 'quién dijo si le aplica',
     clasificaciones_revisores: 'los revisores por clasificación', clasificaciones_objetivo: 'los objetivos por clasificación',
     certificaciones_clasificacion: 'las actas de certificación'
 };
@@ -2299,6 +2300,8 @@ window.EJECUTAR_HERRAMIENTA = {
         if (e.descripcion != null) fila.description = String(e.descripcion);
         else if ((modelo.frequency || 'once') === 'once') fila.description = '';
         if (hayEnlaces) fila.enlaces = enlaces;
+        const origen = window.ORIGEN_DEL_INCIDENTE[e.incidente_de];
+        if (origen && window.esClasificacionDeIncidentes(fila.category) && await window.hayColumna('evaluations', 'incidente_de')) fila.incidente_de = e.incidente_de;
 
         const nuevas = preguntas.map(q => {
             const c = { ...q };
@@ -2317,6 +2320,7 @@ window.EJECUTAR_HERRAMIENTA = {
             campos: [
                 ['Clasificación', fila.category || e.clasificacion],
                 ['Frecuencia', window.textoDeFrecuencia ? window.textoDeFrecuencia(fila.frequency) : (fila.frequency || 'Única vez')],
+                ...(window.esClasificacionDeIncidentes(fila.category) ? [['Incidente de', window.ORIGEN_DEL_INCIDENTE[fila.incidente_de] || 'Sin marcar']] : []),
                 ['Modelo', modelo.title],
                 ['Preguntas', nuevas.map(q => `${nombreTipo(q.question_type)}: ${q.question_text || ''}`).join(' · ')],
                 ...(evento ? [['Asistencia', evento.toLocaleString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })]] : []),

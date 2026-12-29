@@ -51,6 +51,7 @@ Los mensajes de commit van en español.
 | `24-tapar-imagen.js` | Tapar partes de una imagen antes de guardarla: pintar los recuadros y la hoja donde se corrigen |
 | `25-carpeta.js` | «Mi carpeta»: los documentos de cada quien, dibujados como hojas impresas, para una auditoría |
 | `26-firma.js` | La firma electrónica: el sello que se dibuja en vez de la firma y la hoja que pide el PIN |
+| `27-despliegue.js` | El despliegue horizontal de un incidente: qué hizo cada supervisor en su área, y su hoja en la carpeta |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1611,6 +1612,22 @@ Las reglas para usarlo:
   del equipo) la llaman aparte. Quien ya lo firmó sigue contando, como `ajeno`.
   **Toda consulta que decida a quién le toca trae `title`, `category`,
   `created_at` y `vigente_desde`**, o no se sabe de cuándo es.
+
+- **Un incidente se despliega: cada supervisor dice si aplica en su área**
+  (`27-despliegue.js`, `sql/despliegue-horizontal.sql`). Es el punto 3 de la
+  auditoría de las 5 Reglas: la firma de enterado sólo cubre difundir.
+
+  - Una fila por incidente y supervisor en `despliegue_horizontal`: no aplica y por
+    qué, o equipo, contramedida, fecha y, al ponerla, su foto (obligatoria).
+  - Lo hace quien tiene puesto **Supervisor** y gente directa (`haceDespliegue`). El
+    pendiente sale **al firmar** y sólo de los incidentes desde `INICIO_DESPLIEGUE`;
+    los de antes se llenan desde su hoja. Vuelve si vence la fecha sin foto.
+  - Badge y panel cuentan con la misma función (`desplieguesPendientes`).
+  - En la carpeta, la hoja va detrás de su firma: quién del grupo firmó y qué se hizo.
+  - Sus fotos van al bucket de evidencias: `fotosUsadasEnRespuestas` las cuenta, o
+    «Consumo» las ofrecería como archivos sin dueño.
+  - `evaluations.incidente_de` (`mantenimiento` | `otro`) se marca en la hoja de
+    edición y **no se copia**. Nulo es «sin marcar».
 
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la

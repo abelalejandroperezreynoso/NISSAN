@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Sistema de Gestión de Seguridad</title>
     
-    <link rel="stylesheet" href="estilos.css?v=2026-12-29-8">
+    <link rel="stylesheet" href="estilos.css?v=2026-12-29-9">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -394,6 +394,16 @@
                              crea es un revisor y no el administrador: ahí el campo
                              va bloqueado en su clasificación. -->
                         <p id="nota-clasificacion-fija" class="form-ayuda" style="display:none; color:#6b21a8;"></p>
+                    </div>
+
+                    <!-- Sólo en una clasificación de incidentes: ver window.pintarOrigenDelIncidente. -->
+                    <div class="form-group" id="campo-incidente-de" hidden>
+                        <label for="eval-incidente-de">¿De quién fue el incidente?</label>
+                        <select id="eval-incidente-de">
+                            <option value="">Sin marcar</option>
+                            <option value="mantenimiento">Mantenimiento</option>
+                            <option value="otro">Otro departamento</option>
+                        </select>
                     </div>
 
                     <div class="form-group">
@@ -1096,32 +1106,33 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
-    <script src="1-config.js?v=2026-12-29-8"></script>
-    <script src="2a-core-nav.js?v=2026-12-29-8"></script>
-    <script src="2b-core-dashboard.js?v=2026-12-29-8"></script>
-    <script src="3-visor.js?v=2026-12-29-8"></script>
-    <script src="4-evaluaciones-base.js?v=2026-12-29-8"></script>
-    <script src="4-evaluaciones-admin.js?v=2026-12-29-8"></script>
-    <script src="17-hoja-excel.js?v=2026-12-29-8"></script>
-    <script src="4b-evaluaciones-stats.js?v=2026-12-29-8"></script>
-    <script src="6-calendario.js?v=2026-12-29-8"></script>
-    <script src="7-pendientes.js?v=2026-12-29-8"></script>
+    <script src="1-config.js?v=2026-12-29-9"></script>
+    <script src="2a-core-nav.js?v=2026-12-29-9"></script>
+    <script src="2b-core-dashboard.js?v=2026-12-29-9"></script>
+    <script src="3-visor.js?v=2026-12-29-9"></script>
+    <script src="4-evaluaciones-base.js?v=2026-12-29-9"></script>
+    <script src="4-evaluaciones-admin.js?v=2026-12-29-9"></script>
+    <script src="17-hoja-excel.js?v=2026-12-29-9"></script>
+    <script src="4b-evaluaciones-stats.js?v=2026-12-29-9"></script>
+    <script src="6-calendario.js?v=2026-12-29-9"></script>
+    <script src="7-pendientes.js?v=2026-12-29-9"></script>
     <!-- Agrega aquí el nuevo archivo independiente -->
-    <script src="12-almacenamiento.js?v=2026-12-29-8"></script>
-    <script src="13-gestion.js?v=2026-12-29-8"></script>
-    <script src="14-vacaciones.js?v=2026-12-29-8"></script>
-    <script src="15-presentacion.js?v=2026-12-29-8"></script>
-    <script src="16-cursos.js?v=2026-12-29-8"></script>
-    <script src="18-asistente.js?v=2026-12-29-8"></script>
-    <script src="19-acceso.js?v=2026-12-29-8"></script>
-    <script src="20-hoja-reflexion.js?v=2026-12-29-8"></script>
-    <script src="21-grafica-asistente.js?v=2026-12-29-8"></script>
-    <script src="22-imagen-asistente.js?v=2026-12-29-8"></script>
-    <script src="23-resumen-grupo.js?v=2026-12-29-8"></script>
-    <script src="24-tapar-imagen.js?v=2026-12-29-8"></script>
-    <script src="25-carpeta.js?v=2026-12-29-8"></script>
-    <script src="26-firma.js?v=2026-12-29-8"></script>
-    <script src="10-refacciones.js?v=2026-12-29-8"></script> 
+    <script src="12-almacenamiento.js?v=2026-12-29-9"></script>
+    <script src="13-gestion.js?v=2026-12-29-9"></script>
+    <script src="14-vacaciones.js?v=2026-12-29-9"></script>
+    <script src="15-presentacion.js?v=2026-12-29-9"></script>
+    <script src="16-cursos.js?v=2026-12-29-9"></script>
+    <script src="18-asistente.js?v=2026-12-29-9"></script>
+    <script src="19-acceso.js?v=2026-12-29-9"></script>
+    <script src="20-hoja-reflexion.js?v=2026-12-29-9"></script>
+    <script src="21-grafica-asistente.js?v=2026-12-29-9"></script>
+    <script src="22-imagen-asistente.js?v=2026-12-29-9"></script>
+    <script src="23-resumen-grupo.js?v=2026-12-29-9"></script>
+    <script src="24-tapar-imagen.js?v=2026-12-29-9"></script>
+    <script src="25-carpeta.js?v=2026-12-29-9"></script>
+    <script src="26-firma.js?v=2026-12-29-9"></script>
+    <script src="27-despliegue.js?v=2026-12-29-9"></script>
+    <script src="10-refacciones.js?v=2026-12-29-9"></script> 
     <script>
         window.addEventListener('load', () => {
             if(window.iniciarApp) {
