@@ -1667,6 +1667,10 @@ Las reglas para usarlo:
     pantalla la enseña sin saber nada. La carpeta la dibuja de los datos.
   - Firman con su PIN el supervisor, el líder y los técnicos, en el mismo teléfono;
     cambiar algo después borra las firmas. El borrador vive en ese teléfono.
+  - **No se firma a medias**: todo es obligatorio menos el espacio libre, y cada punto lleva
+    su comentario. «N/A» (`r: 'n'`) pide el motivo y no crea riesgo. En un **trabajo en
+    solitario** (`solitario`) eso se elige en «Líder de trabajo» y se escribe en su celda,
+    en su comentario y en su firma; va un solo técnico.
   - Luego el jefe inmediato comenta y firma: `observacionesPorFirmar`, la misma cuenta
     para el badge y el panel. Al firmar se cambian los datos y la imagen; la de antes
     queda sin dueño y sale en «Consumo». Las que se mandaron en foto no piden esa firma.

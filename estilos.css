@@ -8223,6 +8223,8 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 .observacion-eleccion .elegido, .observacion-revisa .elegido { border-color: #2563eb; background: #2563eb; color: white; font-weight: 700; }
 .observacion-eleccion [data-r="b"].elegido { border-color: #15803d; background: #15803d; }
 .observacion-eleccion [data-r="m"].elegido { border-color: #c2410c; background: #c2410c; }
+.observacion-eleccion [data-r="n"] { flex: 0 0 56px; }
+.observacion-eleccion [data-r="n"].elegido { border-color: #475569; background: #475569; }
 .observacion-revisa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
 .observacion-rotulo { font-size: 0.9rem; font-weight: 600; }
 .observacion-punto { padding: 14px 0; border-bottom: 1px solid #e2e8f0; }

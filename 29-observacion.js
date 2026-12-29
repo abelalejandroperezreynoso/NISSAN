@@ -24,6 +24,7 @@
     const usuario = () => { try { return JSON.parse(localStorage.getItem('usuarioLogueado')); } catch (e) { return null; } };
     const dia = (f) => String(f || '').split('-').reverse().join('/');
     const MAX_TECNICOS = 4;
+    const SOLITARIO = 'Trabajo en solitario', PRIMERA = 'Primera observación en la aplicación';
 
     window.pideFormatoDeObservacion = (q) => window.esPreguntaDeFoto(q) && /hoja de observacion/.test(plano(q.question_text));
 
@@ -140,7 +141,7 @@
         celda('AH3:AJ4', d.ssv ? corto(d.ssv) : '', { px: 13 });
         celda('AK3:AM4', f[d.observador.id] ? corto(d.observador) : '', { px: 13 });
         cabeza('B5:E5', 'Fecha:'); celda('F5:K5', dia(d.fecha));
-        cabeza('L5:O5', 'Líder de Trabajo:', 13.3); celda('P5:V5', d.lider ? d.lider.nombre : '');
+        cabeza('L5:O5', 'Líder de Trabajo:', 13.3); celda('P5:V5', d.solitario ? SOLITARIO : d.lider ? d.lider.nombre : '');
         cabeza('W5:Z7', 'Actividad de Mantenimiento:');
         const pl = celda('AA5:AM5', '');
         letra(14.7);
@@ -180,7 +181,7 @@
                 if (elegida) paloma(x.x + 3, x.y + x.h / 2 - 7, 13);
             });
             celda(`V${a}:V${b}`, String(i + 1));
-            celda(`W${a}:AM${b}`, v.t, { hor: 'left' });
+            celda(`W${a}:AM${b}`, v.r === 'n' ? [['N/A', true], [v.t]] : v.t, { hor: 'left' });
         });
         titulo('B15:AM15', '2. Observación lejana');
         cabeza('B16', 'No.', 12); cabeza('C16:U16', 'Puntos de Observación'); cabeza('V16', 'No.', 12); cabeza('W16:AM16', 'Puntos buenos / Oportunidades de mejora');
@@ -191,7 +192,7 @@
 
         // 4. Resumen y firmas
         titulo('B43:AM43', '4. Resumen y Mejora, Concientización de la Observación');
-        [['B', 'J'], ['K', 'T'], ['U', 'AC'], ['AD', 'AM']].forEach(([a, b], i) => { cabeza(`${a}44:${b}44`, RESUMEN[i][1], 13.3); celda(`${a}45:${b}48`, d[RESUMEN[i][0]]); });
+        [['B', 'J'], ['K', 'T'], ['U', 'AC'], ['AD', 'AM']].forEach(([a, b], i) => { cabeza(`${a}44:${b}44`, RESUMEN[i][1], 13.3); celda(`${a}45:${b}48`, d.solitario && RESUMEN[i][0] === 'comLider' ? SOLITARIO : d[RESUMEN[i][0]]); });
         cabeza('B49:D55', 'Espacio Libre'); celda('E49:AM55', d.libre);
         cabeza('B56:I56', 'Firma del Observador'); cabeza('J56:Q56', 'Firma del Líder de Trabajo'); cabeza('R56:Y56', 'Firma de Técnicos'); cabeza('Z56:AM56', 'Comentario y firma de SSV');
         const cuando = (v) => new Date(v.en).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -205,7 +206,7 @@
             escribir(texto, solo ? { x: b.x + lado + 2, y: b.y, w: b.w - lado - 4, h: b.h } : { x: b.x, y: b.y + lado, w: b.w, h: b.h - lado }, { px: solo ? 12.5 : 9, hor: solo ? 'left' : 'center' });
         };
         firmar(d.observador, f[d.observador.id], celda('B57:I59', ''), true);
-        firmar(d.lider, d.lider && f[d.lider.id], celda('J57:Q59', ''), true);
+        firmar(d.lider, d.lider && f[d.lider.id], celda('J57:Q59', d.solitario ? SOLITARIO : ''), true);
         const t = celda('R57:Y59', ''), n = (d.tecnicos || []).length;
         (d.tecnicos || []).forEach((p, i) => firmar(p, f[p.id], { ...t, x: t.x + i * t.w / n, w: t.w / n }, n === 1));
         const s = celda('Z57:AM59', '');
@@ -275,22 +276,24 @@
     const participa = (h, id) => [h.lider, ...(h.tecnicos || [])].some(p => p && String(p.id) === String(id));
     const pintarGente = () => {
         const { d } = abierta;
-        el('observacion-lider').innerHTML = opcionesDeGente('Elige…', d.lider && d.lider.id);
+        el('observacion-lider').innerHTML = opcionesDeGente('Elige…', d.lider && d.lider.id)
+            .replace('<optgroup', `<option value="solitario" ${d.solitario ? 'selected' : ''}>${SOLITARIO}</option><optgroup`);
+        document.querySelector('#modal-observacion [data-k="comLider"]').closest('.form-group').hidden = !!d.solitario;
         el('observacion-tecnico').innerHTML = opcionesDeGente(d.tecnicos.length ? 'Agregar otro…' : 'Agregar…');
-        el('observacion-tecnico').hidden = d.tecnicos.length >= MAX_TECNICOS;
+        el('observacion-tecnico').hidden = d.tecnicos.length >= (d.solitario ? 1 : MAX_TECNICOS);
         el('observacion-tecnicos').innerHTML = d.tecnicos.map((t, i) => `<span class="observacion-ficha">${esc(t.nombre)}<button type="button" data-quitar="${i}" aria-label="Quitar a ${esc(t.nombre)}">✕</button></span>`).join('');
     };
     const pintarPunto = (caja) => {
         const v = abierta.d[caja.dataset.lista][+caja.dataset.i];
         caja.querySelectorAll('[data-r]').forEach(b => { b.classList.toggle('elegido', b.dataset.r === v.r); b.setAttribute('aria-pressed', b.dataset.r === v.r); });
         caja.querySelector('.observacion-a-riesgos').hidden = v.r !== 'm';
-        caja.querySelector('textarea').placeholder = v.r === 'm' ? 'Qué hay que mejorar' : 'Puntos buenos u oportunidades de mejora';
+        caja.querySelector('textarea').placeholder = v.r === 'm' ? 'Qué hay que mejorar' : v.r === 'n' ? 'Por qué no aplica' : v.r === 'b' ? 'Qué viste que está bien' : 'Puntos buenos u oportunidades de mejora';
     };
     const puntosHtml = (lista, clave) => lista.map(([n, t], i) => `
         <div class="observacion-punto" data-lista="${clave}" data-i="${i}">
             <div class="observacion-punto-nombre">${i + 1}. ${esc(n)}</div>
             <div class="observacion-punto-detalle">${esc(t)}</div>
-            <div class="observacion-eleccion"><button type="button" data-r="b">Bueno</button><button type="button" data-r="m">Requiere mejorar</button></div>
+            <div class="observacion-eleccion"><button type="button" data-r="b">Bueno</button><button type="button" data-r="m">Requiere mejorar</button><button type="button" data-r="n">N/A</button></div>
             <textarea rows="3" maxlength="300">${esc(abierta.d[clave][i].t)}</textarea>
             <div class="observacion-a-riesgos">Pasa a tu evaluación de riesgos.</div>
         </div>`).join('');
@@ -313,7 +316,7 @@
             ${grupo('3. Observación cercana', puntosHtml(CERCANA, 'cercana'))}
             ${grupo('4. Resumen y mejora', RESUMEN.map(([k, t]) => area(k, t)).join('') + area('libre', 'Espacio libre', 'Ej. tarea, responsable y fecha compromiso'))}
             <button type="button" class="riesgo-boton" id="btn-firmar-observacion" onclick="window.terminarObservacion()">Firmar y enviar</button>
-            <div class="observacion-nota">Firman aquí mismo, cada quien con su PIN: tú, el líder y los técnicos. Después le llega a tu SSV para su comentario y firma.</div>`;
+            <div class="observacion-nota">Firman aquí mismo, cada quien con su PIN: tú, el líder y los técnicos; en un trabajo en solitario, tú y el técnico. Después le llega a tu SSV para su comentario y firma.</div>`;
         pintarGente();
         document.querySelectorAll('#modal-observacion .observacion-punto').forEach(pintarPunto);
         pintarBotones();
@@ -332,9 +335,9 @@
     // La sugerencia anterior es la de la última hoja donde salió esa persona.
     const proponerSugerencia = (id) => {
         const a = abierta.anteriores.find(x => participa(x.hoja, id)), s = a && (a.hoja.kaizenFinal || a.hoja.kaizen);
-        if (!s || abierta.d.sugerencia) return;
-        abierta.d.sugerencia = s;
-        document.querySelector('#modal-observacion [data-k="sugerencia"]').value = s;
+        if ((!s && a) || (abierta.d.sugerencia && abierta.d.sugerencia !== PRIMERA)) return;
+        abierta.d.sugerencia = s || PRIMERA;
+        document.querySelector('#modal-observacion [data-k="sugerencia"]').value = abierta.d.sugerencia;
     };
     const engancharFormulario = (raiz) => {
         raiz.addEventListener('input', (e) => {
@@ -348,10 +351,14 @@
         raiz.addEventListener('change', (e) => {
             if (!abierta) return;
             const { d } = abierta, t = e.target;
-            if (t.id === 'observacion-lider') { d.lider = persona(t.value); d.tecnicos = d.tecnicos.filter(x => !d.lider || x.id !== d.lider.id); }
+            if (t.id === 'observacion-lider') {
+                d.solitario = t.value === 'solitario';
+                d.lider = persona(t.value);
+                d.tecnicos = d.tecnicos.filter(x => !d.lider || x.id !== d.lider.id).slice(0, d.solitario ? 1 : MAX_TECNICOS);
+            }
             else if (t.id === 'observacion-tecnico') { const p = persona(t.value); if (p && !participa(d, p.id)) d.tecnicos.push(p); }
             else return;
-            if (t.value) proponerSugerencia(t.value);
+            if (persona(t.value)) proponerSugerencia(t.value);
             pintarGente(); cambio();
         });
         raiz.addEventListener('click', (e) => {
@@ -385,7 +392,7 @@
             let d = null;
             try { d = JSON.parse(localStorage.getItem(llave(id))); } catch (e) { /* sin borrador */ }
             const vacios = (l) => l.map(() => ({ r: '', t: '' }));
-            d = { fecha: hoy(), actividad: '', planeado: null, lider: null, tecnicos: [], revisa: [], resultado: '', sugerencia: '', enfoque: '',
+            d = { fecha: hoy(), actividad: '', planeado: null, lider: null, solitario: false, tecnicos: [], revisa: [], resultado: '', sugerencia: '', enfoque: '',
                 lejana: vacios(LEJANA), cercana: vacios(CERCANA), kaizen: '', comLider: '', comTecnicos: '', kaizenFinal: '', libre: '', firmas: {}, ...(d || {}), observador: yo };
             abierta = { qid: String(qid), evaluacion: window.evalIdRespondiendo, d, anteriores, ocupada: false,
                 grupo: window.todosLosEmpleadosData.filter(e => window.empleadoActivo(e) && String(e.supId) === id) };
@@ -416,23 +423,35 @@
         const a = abierta;
         if (!a || a.ocupada) return;
         const { d } = a, sinElegir = [...document.querySelectorAll('#modal-observacion .observacion-punto')].filter(p => {
-            const v = d[p.dataset.lista][+p.dataset.i], falta = !v.r || (v.r === 'm' && !v.t.trim());
+            const v = d[p.dataset.lista][+p.dataset.i], falta = !v.r || !v.t.trim();
             p.classList.toggle('falta', falta);
             return falta;
         });
-        const falta = !d.actividad.trim() ? 'Escribe la actividad de mantenimiento.' : d.planeado === null ? 'Di si el trabajo era planeado o no.'
-            : !d.fecha || d.fecha > hoy() ? 'Pon la fecha de la observación.' : !d.lider ? 'Elige al líder de trabajo.'
-            : sinElegir.length ? 'Marca «Bueno» o «Requiere mejorar» en todos los puntos, y escribe qué mejorar donde haga falta.' : '';
+        const vacio = (k) => !String(d[k] || '').trim(), campo = (k) => `[data-k="${k}"]`;
+        // [¿falta?, qué se dice, a dónde se lleva la pantalla], en el orden de la hoja.
+        const falta = [
+            [vacio('actividad'), 'Escribe la actividad de mantenimiento.', campo('actividad')],
+            [d.planeado === null, 'Di si el trabajo era planeado o no.', '#observacion-planeado'],
+            [!d.fecha || d.fecha > hoy(), 'Pon la fecha de la observación.', campo('fecha')],
+            [!d.lider && !d.solitario, 'Elige al líder de trabajo, o «Trabajo en solitario».', '#observacion-lider'],
+            [!d.tecnicos.length, d.solitario ? 'Elige al técnico que hizo el trabajo.' : 'Agrega al menos un técnico al grupo de trabajo.', '#observacion-tecnico'],
+            [!d.revisa.length, 'Marca al menos un punto de lo que revisaste antes.', '.observacion-revisa'],
+            [vacio('resultado'), 'Escribe el resultado de los puntos revisados.', campo('resultado')],
+            [vacio('sugerencia'), 'Escribe la sugerencia de la última observación.', campo('sugerencia')],
+            [vacio('enfoque'), 'Escribe los puntos de enfoque.', campo('enfoque')],
+            [sinElegir.length, 'Faltan puntos: marca «Bueno», «Requiere mejorar» o «N/A» en todos y escribe el comentario de cada uno.', '.observacion-punto.falta'],
+            ...RESUMEN.map(([k, t]) => [vacio(k) && !(k === 'comLider' && d.solitario), `Falta «${t}».`, campo(k)])
+        ].find(x => x[0]);
         if (falta) {
-            alert(falta);
-            if (sinElegir.length && falta.startsWith('Marca')) sinElegir[0].scrollIntoView({ block: 'center' });
+            alert(falta[1]);
+            document.querySelector(`#modal-observacion ${falta[2]}`).scrollIntoView({ block: 'center' });
             return;
         }
         a.ocupada = true;
         const b = el('btn-firmar-observacion'), sub = el('sub-modal-observacion');
         b.disabled = true;
         try {
-            for (const p of [d.observador, d.lider, ...d.tecnicos]) {
+            for (const p of [d.observador, d.lider, ...d.tecnicos].filter(Boolean)) {
                 if (d.firmas[p.id]) continue;
                 sub.innerText = `Firma de ${p.nombre}`;
                 const f = await window.pedirFirma({ id: p.id, nombre: p.nombre, evaluacion: a.evaluacion });
