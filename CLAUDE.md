@@ -51,7 +51,7 @@ Los mensajes de commit van en español.
 | `24-tapar-imagen.js` | Tapar partes de una imagen antes de guardarla: pintar los recuadros y la hoja donde se corrigen |
 | `25-carpeta.js` | «Mi carpeta»: los documentos de cada quien, dibujados como hojas impresas, para una auditoría |
 | `26-firma.js` | La firma electrónica: el sello que se dibuja en vez de la firma y la hoja que pide el PIN |
-| `27-despliegue.js` | El despliegue horizontal de un incidente: qué hizo cada supervisor en su área, y su hoja en la carpeta |
+| `27-despliegue.js` | El despliegue horizontal de un incidente: qué hizo cada supervisor en su área |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1623,7 +1623,9 @@ Las reglas para usarlo:
     pendiente sale **al firmar** y sólo de los incidentes desde `INICIO_DESPLIEGUE`;
     los de antes se llenan desde su hoja. Vuelve si vence la fecha sin foto.
   - Badge y panel cuentan con la misma función (`desplieguesPendientes`).
-  - En la carpeta, la hoja va detrás de su firma: quién del grupo firmó y qué se hizo.
+  - En la carpeta va **en la misma hoja de su firma** (`despliegue` de
+    `hojasDeRegistro`): el reporte, quién del grupo firmó y qué se hizo. Detrás no se
+    veía, y es lo que pide el auditor. El montón dice «2 de 3 firmaron · …».
   - Sus fotos van al bucket de evidencias: `fotosUsadasEnRespuestas` las cuenta, o
     «Consumo» las ofrecería como archivos sin dueño.
   - `evaluations.incidente_de` (`mantenimiento` | `otro`) se marca en la hoja de

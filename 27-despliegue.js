@@ -12,6 +12,7 @@
 //     pedir ochenta de golpe no los llenaría nadie. Vuelve a salir si pasa la
 //     fecha de la contramedida sin cerrarla.
 //   - Lo cuentan igual el badge y el panel de pendientes: `desplieguesPendientes`.
+//   - En la carpeta va en la misma hoja de su firma: la dibuja `25-carpeta.js`.
 //   - Sin la tabla no se pide ni se enseña nada.
 (() => {
     window.INICIO_DESPLIEGUE = new Date(2026, 11, 28);
@@ -83,20 +84,51 @@
     };
 
     // ---------- Quién firmó del grupo ----------
-    window.grupoDelIncidente = async (ev, supervisorId) => {
-        const suyos = gente().filter(e => String(e.supId) === String(supervisorId) && window.empleadoActivo(e));
-        if (!suyos.length) return { firmaron: [], faltan: [] };
-        const { data, error } = await sb.from('evaluation_responses').select('employee_id, submitted_at')
-            .eq('evaluation_id', ev.id).neq('review_status', 'Falsa').in('employee_id', suyos.map(e => String(e.id)))
-            .order('submitted_at', { ascending: true });
-        if (error) throw error;
+    // Con sus respuestas ya traídas, de la más vieja a la más nueva: cuenta la primera.
+    const armarGrupo = (ev, suyos, respuestas) => {
         const cuando = new Map();
-        (data || []).forEach(r => { if (!cuando.has(String(r.employee_id))) cuando.set(String(r.employee_id), r.submitted_at); });
+        respuestas.forEach(r => { if (String(r.evaluation_id) === String(ev.id) && !cuando.has(String(r.employee_id))) cuando.set(String(r.employee_id), r.submitted_at); });
         const orden = (a, b) => String(a.name).localeCompare(String(b.name), 'es');
         return {
             firmaron: suyos.filter(e => cuando.has(String(e.id))).sort(orden).map(e => ({ ...e, firmo: cuando.get(String(e.id)) })),
             faltan: suyos.filter(e => !cuando.has(String(e.id)) && window.leTocaEstaEncuesta(ev, e, window.tieneEquipoDirecto(e.id))).sort(orden)
         };
+    };
+    const respuestasDelGrupo = async (suyos, idsEncuestas) => {
+        const todas = [];
+        for (let desde = 0; suyos.length && idsEncuestas.length; desde += 1000) {
+            const { data, error } = await sb.from('evaluation_responses').select('evaluation_id, employee_id, submitted_at')
+                .in('evaluation_id', idsEncuestas).neq('review_status', 'Falsa').in('employee_id', suyos.map(e => String(e.id)))
+                .order('submitted_at', { ascending: true }).order('id').range(desde, desde + 999);
+            if (error) throw error;
+            todas.push(...data);
+            if (data.length < 1000) break;
+        }
+        return todas;
+    };
+    const suGente = (id) => gente().filter(e => String(e.supId) === String(id) && window.empleadoActivo(e));
+    window.grupoDelIncidente = async (ev, supervisorId) => {
+        const suyos = suGente(supervisorId);
+        return armarGrupo(ev, suyos, await respuestasDelGrupo(suyos, [ev.id]));
+    };
+    // { idEncuesta: { firmaron, faltan, fila } } de todos los incidentes de un
+    // supervisor, para su carpeta. {} si no lo es o no se pudo.
+    window.desplieguesDeLaCarpeta = async (encuestas, supervisorId) => {
+        try {
+            await asegurarPlantilla();
+            const evs = encuestas.filter(ev => window.esClasificacionDeIncidentes(ev.category));
+            if (!evs.length || !window.haceDespliegue(supervisorId)) return {};
+            const suyos = suGente(supervisorId);
+            const [filas, respuestas] = await Promise.all([window.desplieguesDe(supervisorId), respuestasDelGrupo(suyos, evs.map(ev => ev.id))]);
+            if (!filas) return {};
+            return Object.fromEntries(evs.map(ev => [String(ev.id), { ...armarGrupo(ev, suyos, respuestas), fila: filas[String(ev.id)] || null }]));
+        } catch (e) { console.error('Despliegue:', e); return {}; }
+    };
+    // Lo que dice la hoja en el montón. Lo que no se ha respondido sólo lo dice la
+    // hoja entera: a los incidentes de antes no se les pide.
+    window.resumenDeDespliegue = (d) => {
+        const f = d.fila;
+        return `${d.firmaron.length} de ${d.firmaron.length + d.faltan.length} firmaron${!f ? '' : !f.aplica ? ' · no aplica' : f.cerrada_en ? ' · contramedida puesta' : ' · contramedida pendiente'}`;
     };
 
     const estadoDe = (f) => !f ? 'Sin responder si aplica en el área'
@@ -291,84 +323,5 @@
         if (visible('modal-evaluaciones-flotante')) window.abrirHistorialEvaluacion(a.ev.id, a.ev.title, true);
         if (window.invalidarCacheDashboard) window.invalidarCacheDashboard();
         window.calcularPendientesBatch([yo.id]);
-    };
-
-    // ---------- La hoja de la carpeta ----------
-    // Va detrás de su firma de enterado: quién del grupo firmó y cuándo, y qué se
-    // hizo en el área. Devuelve los blobs, o [] si no es supervisor.
-    window.hojasDeDespliegue = async (evalId, supervisorId, dibujante) => {
-        await asegurarPlantilla();
-        if (!window.haceDespliegue(supervisorId)) return [];
-        const [ev, filas] = await Promise.all([window.encuestaDeLaRespuesta(evalId), window.desplieguesDe(supervisorId)]);
-        if (!ev || !filas || !window.esClasificacionDeIncidentes(ev.category)) return [];
-        const [g, f] = [await window.grupoDelIncidente(ev, supervisorId), filas[String(evalId)]];
-        const foto = f && f.foto ? await dibujante.imagen(f.foto) : null;
-        const sup = gente().find(e => String(e.id) === String(supervisorId));
-
-        const E = 2.7, ANCHO = 620, ALTO = 802, M = 40, UTIL = ANCHO - M * 2, FONDO = ALTO - 62;
-        const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
-        const lienzos = [];
-        let c, y;
-        const nueva = () => {
-            const l = document.createElement('canvas');
-            l.width = Math.round(ANCHO * E); l.height = Math.round(ALTO * E);
-            c = l.getContext('2d'); c.scale(E, E);
-            c.fillStyle = '#fff'; c.fillRect(0, 0, ANCHO, ALTO);
-            lienzos.push(l); y = M;
-        };
-        const partir = (texto, ancho) => {
-            const out = []; let linea = '';
-            String(texto ?? '').split(/\s+/).filter(Boolean).forEach(p => {
-                const junta = linea ? `${linea} ${p}` : p;
-                if (linea && c.measureText(junta).width > ancho) { out.push(linea); linea = p; } else linea = junta;
-            });
-            return out.concat(linea || []);
-        };
-        const parrafo = (texto, talla = 14, estilo = '', color = NEGRO, x = M, ancho = UTIL) => {
-            const letra = () => { c.font = `${estilo} ${talla}px Helvetica, Arial, sans-serif`; c.fillStyle = color; };
-            letra();
-            partir(texto, ancho).forEach(l => {
-                if (y + talla * 1.35 > FONDO) { nueva(); letra(); }
-                y += talla * 1.35; c.fillText(l, x, y - talla * 0.35);
-            });
-        };
-        const raya = (color = LINEA, grosor = 1) => { c.strokeStyle = color; c.lineWidth = grosor; c.beginPath(); c.moveTo(M, y); c.lineTo(ANCHO - M, y); c.stroke(); };
-        const seccion = (t) => { if (y > FONDO - 90) nueva(); y += 16; parrafo(t, 15, 'bold'); y += 4; raya(); y += 5; };
-        const dato = (r, v) => { if (y > FONDO - 40) nueva(); parrafo(r, 10.5, '', GRIS); parrafo(v || '—', 14); y += 5; };
-
-        nueva();
-        parrafo('DESPLIEGUE HORIZONTAL', 11, 'bold', GRIS);
-        parrafo(ev.title, 21, 'bold');
-        y += 5; raya(NEGRO, 1.5); y += 6;
-        parrafo(`Grupo de ${sup.name}`, 15, 'bold');
-        parrafo([sup.dept, window.ORIGEN_DEL_INCIDENTE[ev.incidente_de] && `Incidente de: ${window.ORIGEN_DEL_INCIDENTE[ev.incidente_de]}`].filter(Boolean).join(' · '), 12, '', GRIS);
-
-        const total = g.firmaron.length + g.faltan.length;
-        seccion(`Difusión: firmaron ${g.firmaron.length} de ${total}`);
-        g.firmaron.map(e => [e, dia(e.firmo)]).concat(g.faltan.map(e => [e, 'Falta'])).forEach(([e, t]) => {
-            if (y + 22 > FONDO) nueva();
-            y += 19;
-            c.font = '13px Helvetica, Arial, sans-serif'; c.fillStyle = NEGRO; c.fillText(partir(`${e.name}`, UTIL - 190)[0] || '', M, y);
-            c.fillStyle = GRIS; c.textAlign = 'right'; c.fillText(`No. ${e.id}`, ANCHO - M - 100, y);
-            c.fillStyle = t === 'Falta' ? '#b91c1c' : NEGRO; c.fillText(t, ANCHO - M, y); c.textAlign = 'left';
-        });
-
-        y += 4;
-        seccion('Aplicación en el área');
-        if (!f) parrafo('Todavía no se responde si aplica en el área.', 14, '', GRIS);
-        else if (!f.aplica) dato('No aplica, porque', f.motivo);
-        else {
-            dato('Equipo o trabajo parecido', f.equipo);
-            dato('Contramedida', f.contramedida);
-            dato('Estado', f.cerrada_en ? `Puesta el ${dia(f.cerrada_en)}` : `Para el ${dia(f.fecha_compromiso)}`);
-            if (foto) {
-                const alto = Math.min(320, Math.max(FONDO - y - 8, 0) > 150 ? FONDO - y - 8 : 320);
-                const e = Math.min(UTIL / foto.naturalWidth, alto / foto.naturalHeight, 1.6), w = foto.naturalWidth * e, h = foto.naturalHeight * e;
-                if (y + h + 6 > FONDO) nueva();
-                c.drawImage(foto, M + (UTIL - w) / 2, y + 6, w, h);
-                y += h + 12;
-            }
-        }
-        return dibujante.cerrar(lienzos, 'Despliegue horizontal');
     };
 })();

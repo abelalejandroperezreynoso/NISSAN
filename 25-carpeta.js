@@ -51,10 +51,14 @@
         if (resp.error) throw resp.error;
         const ids = [...new Set((resp.data || []).map(r => r.evaluation_id))];
         if (!ids.length) return [];
-        const evs = await sb.from('evaluations').select('id, title, category, description').in('id', ids);
+        // Las de más dicen a quién del grupo le tocaba cada incidente.
+        const evs = await sb.from('evaluations').select(await window.camposConOrigen(await window.camposConAplica(await window.camposConVigencia(
+            'id, title, category, description, mode, created_at, is_obligatory, target_employees, target_positions, target_departments')))).in('id', ids);
         if (evs.error) throw evs.error;
         const porId = new Map((evs.data || []).map(e => [String(e.id), e]));
-        return resp.data.filter(r => porId.has(String(r.evaluation_id))).map(r => ({ r, ev: porId.get(String(r.evaluation_id)) }));
+        const despliegues = await window.desplieguesDeLaCarpeta(evs.data || [], id);
+        return resp.data.filter(r => porId.has(String(r.evaluation_id)))
+            .map(r => ({ r, ev: porId.get(String(r.evaluation_id)), despliegue: despliegues[String(r.evaluation_id)] || null }));
     };
 
     // ---------- La carpeta abierta ----------
@@ -154,10 +158,10 @@
         // arriba al jalarla hacia abajo.
         const hojas = abierta ? [...grupos.get(separador).hojas].reverse() : [];
         el('hojas-carpeta').innerHTML = hojas.length ? hojas.map((i, n) => {
-            const { r, ev } = docs[i];
+            const { r, ev, despliegue } = docs[i];
             return `
             <button type="button" class="carpeta-hoja" data-hoja="${i}" style="--p:${hojas.length - 1 - n}">
-                <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(estadoDe(r))}</b></span>
+                <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(despliegue ? window.resumenDeDespliegue(despliegue) : estadoDe(r))}</b></span>
                 <span class="carpeta-hoja-titulo">${esc(ev.title)}</span>
                 <span class="carpeta-hoja-renglones" aria-hidden="true"></span>
             </button>`;
@@ -393,7 +397,10 @@
     const TAMANOS = [560, 530, 500, 470, 440, 410, 380].map(f => [1, f]).concat([1, 0.92, 0.85, 0.78].flatMap(t => [340, 300, 260, 220, 180].map(f => [t, f])), [[0.78, 140], [0.78, 110]]);
     const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
 
-    window.hojasDeRegistro = async ({ r, ev, preguntas }) => {
+    // `despliegue` es lo de un supervisor con un incidente: su hoja lleva además el
+    // reporte, quién de su grupo firmó y qué hizo en su área, que es lo que se le
+    // pide en una auditoría. Todo en la primera, a la vista sin tocarla.
+    window.hojasDeRegistro = async ({ r, ev, preguntas, despliegue, reporte }) => {
         const emp = (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(r.employee_id)) || {};
         const respuestas = r.answers_json || {}, notas = r.grades_json || {};
         const enviada = new Date(r.submitted_at);
@@ -405,6 +412,9 @@
                 .map(async q => [String(q.id), await imagen(respuestas[q.id])]),
             ...(fotoArea ? [(async () => ['area', await imagen(fotoArea)])()] : [])
         ]));
+
+        const fotoReporte = despliegue && reporte ? (await imagen(reporte.miniatura || reporte.url)) || (await imagen(reporte.url)) : null;
+        const fotoContramedida = despliegue && despliegue.fila && despliegue.fila.foto ? await imagen(despliegue.fila.foto) : null;
 
         const lienzos = [];
         const pluma = document.createElement('canvas').getContext('2d');   // para medir sin lienzo
@@ -498,7 +508,8 @@
             ['Fecha', dia(r.submitted_at, true)],
             ['Área', [r.employee_area, emp.area].find(a => a && a !== 'Sin Área')],
             sello.estado === 'firmada' ? [`Revisó${sello.fecha ? ` · ${dia(sello.fecha)}` : ''}`, sello.nombre] : null,
-            deApoyo ? ['En apoyo de', deApoyo.name] : null
+            deApoyo ? ['En apoyo de', deApoyo.name] : null,
+            despliegue ? ['Incidente de', window.ORIGEN_DEL_INCIDENTE[ev.incidente_de]] : null
         ].filter(d => d && d[1]);
         const paso = UTIL / datos.length;
         fuente(12.5);
@@ -513,6 +524,7 @@
         raya(M, ANCHO - M, y);
         y += 8;
         if (ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
+        if (fotoReporte) foto(fotoReporte, M, UTIL, Math.min(altoFoto, 240), true);
         if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, UTIL, Math.min(altoFoto, 340) * 0.85, true); }
 
         suyas.forEach((q, i) => {
@@ -535,7 +547,7 @@
             // siguiente. Sólo una que se lleve más de media hoja se deja partir.
             const comun = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
             const entera = comun + (dicho ? mide(dicho, UTIL - 28) : 0);
-            cabe(window.esPreguntaDeFirma(q) ? comun + 126 : !suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12);
+            cabe(window.esPreguntaDeFirma(q) ? comun + (despliegue ? 88 : 126) : !suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12);
             fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
             parrafo(enunciado, { x: X, ancho: anchoEnunciado, estilo: 'bold' });
@@ -547,13 +559,13 @@
                 const f = window.datosDeFirma(valor, r);
                 if (!f) parrafo('Sin firma', { x: X, color: GRIS });
                 else {
-                    const LADO = 100, xt = X + LADO + 14;
+                    const LADO = despliegue ? 62 : 100, xt = X + LADO + 14;
                     if (!enSeco) window.dibujarQrDeFirma(c, X, y + 4, LADO, f.numero, f.codigo);
                     const abajo = y + LADO + 12;
-                    y += 9;
+                    y += despliegue ? 1 : 9;
                     parrafo(f.titulo.toUpperCase(), { x: xt, ancho: ANCHO - M - xt, talla: 10, estilo: 'bold', color: GRIS });
                     parrafo(f.nombre || (usuario() || {}).name || '', { x: xt, ancho: ANCHO - M - xt, talla: 15, estilo: 'bold' });
-                    parrafo(`No. ${f.numero}`, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
+                    if (!despliegue) parrafo(`No. ${f.numero}`, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
                     parrafo(f.cuando, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
                     parrafo(f.codigo, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
                     y = Math.max(y, abajo);
@@ -568,6 +580,40 @@
             }
             if (motivo) parrafo(`Comentario: ${motivo}`, { x: X, talla: 14, estilo: 'italic', color: GRIS });
         });
+        if (despliegue) {
+            const { firmaron, faltan, fila: f } = despliegue;
+            const seccion = (titulo) => { cabe(80); y += 12; parrafo(titulo, { estilo: 'bold' }); y += 3; raya(M, ANCHO - M, y); y += 4; };
+            seccion(`Difusión en su grupo: firmaron ${firmaron.length} de ${firmaron.length + faltan.length}`);
+            firmaron.map(e => [e, dia(e.firmo)]).concat(faltan.map(e => [e, ''])).forEach(([e, cuando]) => {
+                cabe(18); y += 17;
+                fuente(13); c.fillStyle = NEGRO; c.fillText(partir(e.name, UTIL - 185)[0], M, y);
+                c.textAlign = 'right'; c.fillStyle = GRIS; c.fillText(`No. ${e.id}`, ANCHO - M - 95, y);
+                c.fillStyle = cuando ? NEGRO : '#b91c1c'; c.fillText(cuando || 'Falta', ANCHO - M, y); c.textAlign = 'left';
+            });
+            y += 4;
+            seccion('En su área');
+            if (!f) parrafo('Pendiente de responder si aplica.', { talla: 14, color: '#b45309' });
+            else if (!f.aplica) parrafo(`No aplica: ${f.motivo}`, { talla: 14 });
+            else {
+                // La foto va a la derecha del texto.
+                let lado = 0, h = 0;
+                if (fotoContramedida) {
+                    const e = Math.min(210 / fotoContramedida.naturalWidth, Math.min(altoFoto, 170) / fotoContramedida.naturalHeight, 1.6);
+                    lado = fotoContramedida.naturalWidth * e; h = fotoContramedida.naturalHeight * e;
+                    cabe(h + 8);
+                    c.drawImage(fotoContramedida, ANCHO - M - lado, y + 4, lado, h);
+                    lado += 16;
+                }
+                const abajo = y + h + 8, hoja = cuantas;
+                [['Equipo o trabajo parecido', f.equipo], ['Contramedida', f.contramedida],
+                    ['Estado', f.cerrada_en ? `Puesta el ${dia(f.cerrada_en, true)}` : `Pendiente, para el ${dia(`${f.fecha_compromiso}T12:00:00`, true)}`]].forEach(([rotulo, texto]) => {
+                    parrafo(rotulo, { talla: 10.5, color: GRIS, ancho: UTIL - lado });
+                    parrafo(texto, { talla: 14, ancho: UTIL - lado });
+                    y += 3;
+                });
+                if (hoja === cuantas) y = Math.max(y, abajo);
+            }
+        }
         return cuantas;
         };
         let mejor = TAMANOS[0], menos = Infinity;
@@ -578,10 +624,6 @@
         }
         componer(mejor);
 
-        return cerrarHojas(lienzos, `Folio ${r.id}`);
-    };
-    // El pie de cada hoja, y de lienzo a imagen.
-    const cerrarHojas = (lienzos, nombre) => {
         const ANCHO = 620, ALTO = 802, M = 40;
         const hoy = dia(new Date(), true);
         return Promise.all(lienzos.map((l, n) => {
@@ -591,7 +633,7 @@
             k.strokeStyle = LINEA; k.lineWidth = 1;
             k.beginPath(); k.moveTo(M, ALTO - 50); k.lineTo(ANCHO - M, ALTO - 50); k.stroke();
             k.fillText(`Panel de Mantenimiento · consultado el ${hoy}`, M, ALTO - 34);
-            k.textAlign = 'right'; k.fillText(`${nombre} · Hoja ${n + 1} de ${lienzos.length}`, ANCHO - M, ALTO - 34);
+            k.textAlign = 'right'; k.fillText(`Folio ${r.id} · Hoja ${n + 1} de ${lienzos.length}${n + 1 < lienzos.length ? ` · continúa en la ${n + 2}` : ''}`, ANCHO - M, ALTO - 34);
             return new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9));
         }));
     };
@@ -609,14 +651,9 @@
                 ]);
                 if (resp.error || preg.error) throw resp.error || preg.error;
                 preguntasDe[id] = preg.data || [];
-                // La de un incidente lleva detrás el despliegue en su grupo; si no
-                // sale, su firma se enseña igual.
-                const [propias, delGrupo] = await Promise.all([
-                    window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id] }),
-                    window.esClasificacionDeIncidentes(d.ev.category)
-                        ? window.hojasDeDespliegue(id, deQuien, { imagen, cerrar: cerrarHojas }).catch(e => { console.error('Despliegue:', e); return []; }) : []
-                ]);
-                const blobs = [...propias, ...delGrupo];
+                const p1 = portadas[String(id)];
+                const blobs = await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue,
+                    reporte: p1 && { url: p1.url, miniatura: p1.miniatura } });
                 // Cerrada mientras se dibujaba: nadie las soltaría después.
                 if (mapa !== hechas) throw new Error('carpeta cerrada');
                 const suyas = blobs.map(b => URL.createObjectURL(b));
