@@ -420,7 +420,9 @@
         const pluma = document.createElement('canvas').getContext('2d');   // para medir sin lienzo
         // La letra se encoge ensanchando la hoja: los márgenes y el pie no cambian.
         // `enSeco` sólo cuenta cuántas hojas saldrían.
-        const componer = ([t, altoFoto], enSeco) => {
+        // Con `alLado`, un reporte alargado va a la derecha a todo lo alto y lo demás en
+        // una columna a su izquierda: encima quedaba tan angosto que no se leía.
+        const componer = ([t, altoFoto, alLado], enSeco) => {
         const ANCHO = 620 / t, ALTO = 802 / t, M = 40 / t, UTIL = ANCHO - M * 2, FONDO = ALTO - 62 / t;
         let c = pluma, y, cuantas = 0;
         const nueva = () => {
@@ -523,12 +525,20 @@
         y += 16 + Math.max(...textos.map(t => t.length)) * 15;
         raya(M, ANCHO - M, y);
         y += 8;
+        let COL = UTIL;
         // Con el reporte a la vista, lo que pasó ya se lee en él.
         if (!fotoReporte && ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
         if (fotoReporte) {
-            const w = foto(fotoReporte, M, UTIL, altoFoto, true);
+            let w;
+            if (alLado) {
+                const razon = fotoReporte.naturalHeight / fotoReporte.naturalWidth;
+                w = Math.min(UTIL * 0.54, (FONDO - y - 10) / razon);
+                c.drawImage(fotoReporte, ANCHO - M - w, y + 6, w, w * razon);
+                c.strokeStyle = LINEA; c.lineWidth = 1; c.strokeRect(ANCHO - M - w, y + 6, w, w * razon);
+                COL = UTIL - w - 20;
+            } else w = foto(fotoReporte, M, UTIL, altoFoto, true);
             // Si se lee aquí, no hace falta repetirlo en una página detrás.
-            reporte.seLee = w * t * ESCALA >= 850;
+            reporte.seLee = w * t * ESCALA >= Math.min(850, fotoReporte.naturalWidth * 0.95);
         }
         if (fotos.get('area')) { parrafo('Foto del área', { talla: 13, color: GRIS }); foto(fotos.get('area'), M, UTIL, Math.min(altoFoto, 340) * 0.85, true); }
 
@@ -589,14 +599,14 @@
         });
         if (despliegue) {
             const { firmaron, faltan, fila: f } = despliegue;
-            const seccion = (titulo) => { cabe(80); y += 8; parrafo(titulo, { estilo: 'bold' }); y += 3; raya(M, ANCHO - M, y); y += 4; };
-            seccion(`Firmas de enterado · su grupo: ${firmaron.length} de ${firmaron.length + faltan.length}`);
+            const seccion = (titulo) => { cabe(80); y += 8; parrafo(titulo, { estilo: 'bold', ancho: COL }); y += 3; raya(M, M + COL, y); y += 4; };
+            seccion(`${alLado ? 'Firmas de' : 'Firmas de enterado ·'} su grupo: ${firmaron.length} de ${firmaron.length + faltan.length}`);
             // El sello de cada quien con su QR, el del supervisor primero; quien falta
             // deja su lugar vacío.
             const deFirma = suyas.find(q => window.esPreguntaDeFirma(q));
             const mia = deFirma ? window.datosDeFirma(respuestas[deFirma.id], r) : null;
             const todos = [{ ...emp, id: r.employee_id, name: emp.name || (usuario() || {}).name || '', firmo: mia && r.submitted_at, firma: mia }, ...firmaron, ...faltan];
-            const columnas = 3, lado = 54, paso = UTIL / columnas, ancho = paso - lado - 12;
+            const columnas = !alLado ? 3 : todos.length > 5 ? 2 : 1, lado = columnas === 2 ? 42 : 54, paso = COL / columnas, ancho = paso - lado - 12;
             todos.forEach((e, n) => {
                 const col = n % columnas;
                 if (col === 0) { cabe(72); y += 68; }
@@ -619,12 +629,12 @@
             });
             y += 4;
             seccion('En su área');
-            if (!f) parrafo('Pendiente de responder si aplica.', { talla: 14, color: '#b45309' });
-            else if (!f.aplica) parrafo(`No aplica: ${f.motivo}`, { talla: 14 });
+            if (!f) parrafo('Pendiente de responder si aplica.', { talla: 14, color: '#b45309', ancho: COL });
+            else if (!f.aplica) parrafo(`No aplica: ${f.motivo}`, { talla: 14, ancho: COL });
             else {
-                // La foto va a la derecha del texto.
+                // La foto va a la derecha del texto; en la columna, debajo.
                 let lado = 0, h = 0;
-                if (fotoContramedida) {
+                if (fotoContramedida && !alLado) {
                     const e = Math.min(210 / fotoContramedida.naturalWidth, Math.min(altoFoto, 125) / fotoContramedida.naturalHeight, 1.6);
                     lado = fotoContramedida.naturalWidth * e; h = fotoContramedida.naturalHeight * e;
                     cabe(h + 8);
@@ -634,17 +644,21 @@
                 const abajo = y + h + 8, hoja = cuantas;
                 [['Equipo o trabajo parecido', f.equipo], ['Contramedida', f.contramedida],
                     ['Estado', f.cerrada_en ? `Puesta el ${dia(f.cerrada_en, true)}` : `Pendiente, para el ${dia(`${f.fecha_compromiso}T12:00:00`, true)}`]].forEach(([rotulo, texto]) => {
-                    parrafo(rotulo, { talla: 10.5, color: GRIS, ancho: UTIL - lado });
-                    parrafo(texto, { talla: 14, ancho: UTIL - lado });
+                    parrafo(rotulo, { talla: 10.5, color: GRIS, ancho: COL - lado });
+                    parrafo(texto, { talla: 14, ancho: COL - lado });
                     y += 3;
                 });
                 if (hoja === cuantas) y = Math.max(y, abajo);
+                if (fotoContramedida && alLado) foto(fotoContramedida, M, COL, Math.max(90, Math.min(260, FONDO - y - 14)), true);
             }
         }
         return cuantas;
         };
         let mejor = TAMANOS[0], menos = Infinity;
-        for (const tamano of TAMANOS) {
+        // Si un grupo grande no cabe en la columna, se vuelve al acomodo de siempre.
+        const alargado = fotoReporte && fotoReporte.naturalHeight > fotoReporte.naturalWidth * 1.2;
+        const tamanos = (alargado ? [1, 0.92, 0.85, 0.78].map(k => [k, 0, true]) : []).concat(TAMANOS);
+        for (const tamano of tamanos) {
             const n = componer(tamano, true);
             if (n < menos) { menos = n; mejor = tamano; }
             if (n === 1) break;
