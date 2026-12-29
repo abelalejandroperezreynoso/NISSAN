@@ -138,6 +138,7 @@
         el('separadores-carpeta').innerHTML = abierta
             ? `<button type="button" class="carpeta-tema-pestana" title="Cerrar esta carpeta" aria-label="${esc(grupos.get(separador).nombre)}: cerrar esta carpeta">${etiquetaDe(grupos.get(separador).nombre)}</button>` : '';
 
+        if (abierta) el('hojas-carpeta').classList.toggle('son-dobles', !!docs[grupos.get(separador).hojas[0]].doble);
         // Las carpetas de los temas, apiladas: de cada una se ve la franja de
         // arriba y su pestaña. Las hojas, igual.
         if (cerradas) {
@@ -826,6 +827,9 @@
             const { suyas, material, zona } = await paginasDe(Number(boton.dataset.hoja));
             suyas.forEach((u, n) => zonas.set(u, { i: Number(boton.dataset.hoja), zona: zona && zona.hoja === n ? zona : null }));
             if (mia !== vuelta || !boton.isConnected) return;
+            // Una doble carta no se lee en el ancho de la carpeta: va a pantalla
+            // completa, y con el teléfono de lado se ve entera.
+            if (docs[Number(boton.dataset.hoja)].doble) { window.abrirVisorImagenes(suyas, { doble: true }); return; }
             fuera = boton;
             visor.classList.add('en-carpeta');
             // Ocupa la pantalla entera, con la página puesta sobre la carpeta: así la

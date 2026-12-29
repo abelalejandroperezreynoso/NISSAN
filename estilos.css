@@ -8201,3 +8201,15 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 #riesgo-comentario { margin: 14px 0 10px; }
 .riesgo-ayuda { display: block; margin-top: 6px; font-size: 0.8rem; font-weight: 400; color: #64748b; }
 .riesgo-ayuda:empty { display: none; }
+
+/* Una hoja doble carta acostada (la evaluación de riesgos) en la carpeta y en el visor. */
+.hojas-carpeta.son-dobles .carpeta-hoja { aspect-ratio: 17 / 11; margin-bottom: calc(82px - 100% * 0.6471); }
+.hojas-carpeta.son-dobles > :last-child { margin-bottom: 0; }
+.hojas-carpeta.son-dobles::after { height: max(0px, 100cqh - 64.71cqw + 12px); }
+@media (orientation: portrait) {
+    #modal-visor.es-doble:not(.esta-ampliado)::after {
+        content: 'Gira el teléfono para verla más grande';
+        position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom));
+        text-align: center; font-size: 0.85rem; color: #64748b; pointer-events: none;
+    }
+}

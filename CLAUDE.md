@@ -1650,8 +1650,9 @@ Las reglas para usarlo:
     de un incidente la pide su despliegue, no se pide dos veces.
   - En la carpeta es un documento por mes, sin respuesta detrás (`dibujar`, `pie`).
   - **Imita el formato de planta.** El Excel es su réplica: la plantilla vacía está en
-    `28-formato-riesgos.json` y se llena desde el renglón 27. La hoja de la carpeta lleva
-    los mismos colores y orden, con la tabla en tres franjas para que quepa de pie.
+    `28-formato-riesgos.json` y se llena desde el renglón 27. La hoja de la carpeta es
+    una doble carta acostada (`doble`), sin los criterios de llenado; se abre a pantalla
+    completa y no dentro de la carpeta, que ahí no se lee.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la
