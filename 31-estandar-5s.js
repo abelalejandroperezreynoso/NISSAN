@@ -99,7 +99,7 @@
         // La foto se queda con lo que dejen los puntos clave.
         letra(13);
         const puntos = lineas(d.puntos).flatMap(t => partir(t, W - 50).map((r, i) => [i === 0, r])), px = puntos.length > 9 ? 13 * 9 / puntos.length : 13;
-        const altoPuntos = Math.max(110, 62 + puntos.length * px * 1.35), pie = ALTO - 22, altoFoto = pie - altoPuntos - y;
+        const altoPuntos = Math.max(96, 46 + puntos.length * px * 1.35), pie = ALTO - 22, altoFoto = pie - altoPuntos - y;
         caja(X, y, W, altoFoto);
         subrayado('Imagen / Foto de la condición ideal:', X + 9, y + 18);
         if (foto) {
@@ -111,7 +111,6 @@
         subrayado('Puntos clave:', X + 9, y + 18);
         letra(px); c.fillStyle = '#222';
         puntos.forEach(([primera, t], i) => { const z = y + 38 + i * px * 1.35; if (primera) c.fillText('•', X + 10, z); c.fillText(t, X + 32, z); });
-        letra(10.5); c.fillText('Anexo 6', X + 9, pie - 7); c.textAlign = 'center'; c.fillText('PAI-038 (7)', ANCHO / 2, pie - 7);
         return new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.92));
     };
 

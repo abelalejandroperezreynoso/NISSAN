@@ -1697,7 +1697,7 @@ Las reglas para usarlo:
     otra por lo vencido, no una por mejora.
   - En la carpeta es un documento sin respuesta detrás, al frente de su clasificación.
   - **El estándar de cada zona** (`31-estandar-5s.js`, `estandares_5s` y
-    `estandares_5s_personas`) es el Anexo 6 del PAI-038 tal cual, con sello de QR en vez de
+    `estandares_5s_personas`) es el Anexo 6 del PAI-038 (la hoja no lo dice, a petición del usuario), con sello de QR en vez de
     firma. Va una fila por persona porque firman en turnos distintos; al que falta le sale
     como pendiente. Cambiar la zona, la foto o los puntos borra las firmas.
   - El puesto **RT ya no existe**: pasó a Staff ese mismo día.
