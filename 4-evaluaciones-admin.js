@@ -2562,7 +2562,7 @@ window.verDetalleRespuesta = async (resp) => {
             // Una firma no se califica —no puntúa—, así que «PENDIENTE» sobre
             // ella diría que alguien tiene que hacer algo con ella. O está
             // firmada o no lo está.
-            const firmada = typeof rawRespuesta === 'string' && rawRespuesta.trim() !== '';
+            const firmada = !!window.datosDeFirma(rawRespuesta, resp);
             resultBadge = `<span id="${resultBadgeId}" style="float:right; background:${firmada?'#f5f3ff':'#f1f5f9'}; color:${firmada?'#6d28d9':'#64748b'}; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${firmada?'FIRMADA':'SIN FIRMAR'}</span>`;
         } else if (window.esPreguntaDeCursoPrevio(q)) {
             // Tampoco aquí hay nada que acertar: o el curso se tomó o no. Y un
