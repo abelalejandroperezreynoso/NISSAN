@@ -2905,7 +2905,7 @@ window.respuestaEnTexto = (q, raw) => {
     if (window.esPreguntaDeCursoPrevio(q)) return window.textoDeCursoTomado(raw) || '';
     if (window.esPreguntaDeFirma(q)) {
         const f = window.datosDeFirma(raw);
-        return !f ? '' : f.conPin ? `${f.titulo} de ${f.nombre || f.numero} · ${f.cuando} · ${f.codigo}` : f.titulo;
+        return !f ? '' : f.codigo ? `${f.titulo} de ${f.nombre || f.numero} · ${f.cuando} · ${f.codigo}` : f.titulo;
     }
     if (Array.isArray(raw)) return raw.join(q.question_type === 'list_match' ? '\n' : ', ');
     if (typeof raw === 'object') return JSON.stringify(raw);

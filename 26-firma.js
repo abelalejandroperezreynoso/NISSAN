@@ -16,26 +16,29 @@
 //     window.selloDeFirmaHtml(datos)          // el sello para una pantalla
 //     await window.pedirFirma({ id, nombre, evaluacion })   // el valor a guardar, o null
 //
-// Las firmas de antes son la dirección de una imagen. Se enseñan también con su
-// sello y **sin decir que llevan PIN**, que no lo llevaron.
+// Las firmas de antes se pasaron a este formato con `firma: 'registrada'`
+// (`sql/migrar-firmas-anteriores.sql`): tienen su código, pero **no se dice que
+// llevan PIN**, que no lo llevaron. Una que todavía sea la dirección de una imagen
+// —la de un teléfono sin actualizar— se enseña igual, con su folio.
 (function () {
     const esc = (t) => window.sanitizeForHTML ? window.sanitizeForHTML(t) : String(t ?? '');
     const fichaDe = (id) => (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(id));
 
     window.datosDeFirma = (valor, r) => {
         if (!valor) return null;
-        const conPin = typeof valor === 'object' && !!valor.codigo;
-        if (!conPin && typeof valor !== 'string') return null;
-        const numero = String((conPin && valor.por) || (r && r.employee_id) || '');
+        const nueva = typeof valor === 'object' && !!valor.codigo;
+        if (!nueva && typeof valor !== 'string') return null;
+        const conPin = nueva && valor.firma === 'pin';
+        const numero = String((nueva && valor.por) || (r && r.employee_id) || '');
         const emp = fichaDe(numero);
-        const f = new Date((conPin && valor.en) || (r && r.submitted_at));
+        const f = new Date((nueva && valor.en) || (r && r.submitted_at));
         const dia = isNaN(f) ? '' : f.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
         return {
             conPin, numero,
-            nombre: (emp && emp.name) || (conPin && valor.nombre) || '',
+            nombre: (emp && emp.name) || (nueva && valor.nombre) || '',
             // La hora sólo de las nuevas: la de las migradas no es la de la firma.
             cuando: conPin && dia ? `${dia}, ${f.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}` : dia,
-            codigo: conPin ? valor.codigo : (r && r.id ? `Folio ${r.id}` : ''),
+            codigo: nueva ? valor.codigo : (r && r.id ? `Folio ${r.id}` : ''),
             titulo: conPin ? 'Firma electrónica' : 'Firma registrada'
         };
     };

@@ -1890,10 +1890,13 @@ Las reglas para usarlo:
     iPhone; un Micro QR no lo lee) con el código y el número de empleado, 20
     caracteres como mucho. Es texto: no abre ninguna página. Hubo antes un patrón
     de curvas y el usuario prefirió el QR.
-  - **Las firmas de antes son la dirección de una imagen** y se enseñan también con
-    su sello, como «Firma registrada»: nunca «electrónica», que no llevaron PIN. Sus
-    imágenes siguen en `signatures` y `fotos-evaluaciones`; borrarlas está pendiente
-    de que el usuario lo confirme.
+  - **Las 35 901 firmas de antes se pasaron a este formato** el 29 de diciembre de
+    2026 (`sql/migrar-firmas-anteriores.sql`), con `firma: 'registrada'` y su propio
+    código. Dicen «Firma registrada», nunca «electrónica», que no llevaron PIN. La
+    dirección de cada imagen quedó en `firmas_electronicas.imagen_anterior`, que la
+    aplicación no lee y sirve para deshacerlo; las imágenes siguen en `signatures` y
+    `fotos-evaluaciones` hasta que el usuario confirme borrarlas. El script se vuelve
+    a correr para las que mande un teléfono sin actualizar.
   - No puntúa y entra en `TIPOS_EN_MODO_JEFE`, como toda constancia.
 
 - **El registro de asistencia no se contesta: se confirma.** Es para pasar
