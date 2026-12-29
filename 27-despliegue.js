@@ -137,12 +137,12 @@
     // hoja entera: a los incidentes de antes no se les pide.
     window.resumenDeDespliegue = (d) => {
         const f = d.fila;
-        return `${d.firmaron.length} de ${d.firmaron.length + d.faltan.length} firmaron${!f ? '' : !f.aplica ? ' · no aplica' : f.cerrada_en ? ' · contramedida puesta' : ' · contramedida pendiente'}`;
+        return `${d.firmaron.length} de ${d.firmaron.length + d.faltan.length} firmaron${!f ? '' : !f.aplica ? ' · no aplica' : f.cerrada_en ? ' · contramedida realizada' : ' · contramedida pendiente'}`;
     };
 
     const estadoDe = (f) => !f ? 'Sin responder si aplica en el área'
         : !f.aplica ? `No aplica: ${f.motivo || ''}`
-        : f.cerrada_en ? `Contramedida puesta el ${dia(f.cerrada_en)}`
+        : f.cerrada_en ? `Contramedida realizada el ${dia(f.cerrada_en)}`
         : `Contramedida para el ${dia(f.fecha_compromiso)}`;
 
     // El recuadro de la hoja de un incidente: al supervisor, su grupo; a quien la
@@ -183,7 +183,7 @@
                     <div class="pase-rotulo">Despliegue por supervisor</div>
                     <div class="pase-nota">${window.ORIGEN_DEL_INCIDENTE[ev.incidente_de] ? `Incidente de: ${window.ORIGEN_DEL_INCIDENTE[ev.incidente_de]}` : 'Falta marcar de quién fue el incidente: se pone al editar la encuesta'}</div>
                     <div class="pase-cifra"><span class="pase-cifra-numero">${si.length + no.length}</span><span class="pase-cifra-total">de ${sups.length} respondieron</span></div>
-                    ${window.listaDePaseDeLista('Pusieron contramedida', si, 'asistio')}
+                    ${window.listaDePaseDeLista('Tienen contramedida', si, 'asistio')}
                     ${window.listaDePaseDeLista('No les aplica', no, 'asistio')}
                     ${window.listaDePaseDeLista('Sin responder', sin, 'falto')}
                 </div>`;
@@ -221,7 +221,7 @@
                     <div class="form-group"><label for="despliegue-equipo">Equipo o trabajo parecido</label><input type="text" id="despliegue-equipo" placeholder="Ej. prensa de pernos, línea E3"></div>
                     <div class="form-group"><label for="despliegue-contramedida">Contramedida</label><textarea id="despliegue-contramedida" rows="3" placeholder="Qué se cambió o se va a cambiar"></textarea></div>
                     <div class="form-group"><label for="despliegue-fecha">Fecha compromiso</label><input type="date" id="despliegue-fecha" class="curso-fecha-campo"></div>
-                    <label class="eval-opcion"><input type="checkbox" id="despliegue-hecha" onchange="window.pintarDespliegue()"><span class="eval-opcion-texto"><span class="eval-opcion-titulo">Ya está puesta</span><span class="eval-opcion-ayuda">Se guarda con la foto de cómo quedó.</span></span></label>
+                    <label class="eval-opcion"><input type="checkbox" id="despliegue-hecha" onchange="window.pintarDespliegue()"><span class="eval-opcion-texto"><span class="eval-opcion-titulo">Ya se realizó la contramedida</span><span class="eval-opcion-ayuda">Márcala cuando esté hecha y agrega la foto. Si aún no, deja la fecha compromiso.</span></span></label>
                     <div id="despliegue-foto-caja">
                         <img id="despliegue-foto-vista" alt="Foto de la contramedida" hidden>
                         <label for="despliegue-foto" id="despliegue-foto-boton" class="despliegue-foto-boton">Tomar foto</label>

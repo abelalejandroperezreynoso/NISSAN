@@ -658,7 +658,7 @@
                 }
                 const abajo = y + h + 8, hoja = cuantas;
                 [['Equipo o trabajo parecido', f.equipo], ['Contramedida', f.contramedida],
-                    ['Estado', f.cerrada_en ? `Puesta el ${dia(f.cerrada_en, true)}` : `Pendiente, para el ${dia(`${f.fecha_compromiso}T12:00:00`, true)}`]].forEach(([rotulo, texto]) => {
+                    ['Estado', f.cerrada_en ? `Realizada el ${dia(f.cerrada_en, true)}` : `Pendiente, para el ${dia(`${f.fecha_compromiso}T12:00:00`, true)}`]].forEach(([rotulo, texto]) => {
                     parrafo(rotulo, { talla: 10.5, color: GRIS, ancho: COL - lado });
                     parrafo(texto, { talla: 14, ancho: COL - lado });
                     y += 3;
