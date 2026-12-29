@@ -7,15 +7,20 @@
 //
 //   - **Es de quien tiene puesto de Supervisor y gente directa a su cargo**
 //     (`haceDespliegue`): es a quien audita el formato.
-//   - **El pendiente sale al firmar** y sólo de los incidentes desde
-//     `INICIO_DESPLIEGUE`: los de antes se pueden llenar desde su hoja, pero
-//     pedir ochenta de golpe no los llenaría nadie. Vuelve a salir si pasa la
-//     fecha de la contramedida sin cerrarla.
+//   - **Se pide de los incidentes desde `INICIO_DESPLIEGUE`** en adelante: los de
+//     antes no lo llevan en ningún lado. El pendiente sale al firmar, y vuelve si
+//     pasa la fecha de la contramedida sin cerrarla. También se responde tocando
+//     la hoja del incidente en la carpeta.
 //   - Lo cuentan igual el badge y el panel de pendientes: `desplieguesPendientes`.
 //   - En la carpeta va en la misma hoja de su firma: la dibuja `25-carpeta.js`.
 //   - Sin la tabla no se pide ni se enseña nada.
 (() => {
-    window.INICIO_DESPLIEGUE = new Date(2026, 11, 28);
+    window.INICIO_DESPLIEGUE = new Date('2026-12-29T18:00:00Z');
+    // ¿Se le pide a este incidente? A los de antes, ni en la hoja ni en la carpeta.
+    window.pideDespliegue = (ev) => {
+        const d = window.inicioDeEncuesta(ev);
+        return !!d && window.esClasificacionDeIncidentes(ev.category) && d >= window.INICIO_DESPLIEGUE;
+    };
     const esc = (t) => window.sanitizeForHTML(String(t ?? ''));
     const el = (id) => document.getElementById(id);
     const usuario = () => { try { return JSON.parse(localStorage.getItem('usuarioLogueado') || 'null'); } catch (e) { return null; } };
@@ -51,7 +56,7 @@
         return (encuestas || []).map(ev => {
             if (!window.esClasificacionDeIncidentes(ev.category) || !firmadas.has(String(ev.id))) return null;
             const f = filas[String(ev.id)];
-            if (!f) return window.inicioDeEncuesta(ev) && new Date(window.inicioDeEncuesta(ev)) >= window.INICIO_DESPLIEGUE ? { ev, paso: 'decidir' } : null;
+            if (!f) return window.pideDespliegue(ev) ? { ev, paso: 'decidir' } : null;
             return f.aplica && !f.cerrada_en && f.fecha_compromiso && f.fecha_compromiso < hoy ? { ev, paso: 'cerrar', fila: f } : null;
         }).filter(Boolean);
     };
@@ -162,11 +167,11 @@
                     ${total ? `<div class="pase-cifra"><span class="pase-cifra-numero">${g.firmaron.length}</span><span class="pase-cifra-total">de ${total} firmaron</span></div>` : ''}
                     ${window.listaDePaseDeLista('Firmaron', g.firmaron.map(e => ({ ...e, puesto: `Firmó el ${dia(e.firmo)}` })), 'asistio')}
                     ${window.listaDePaseDeLista('Faltan', g.faltan, 'falto')}
-                    <div class="despliegue-estado">${esc(estadoDe(f))}${f && f.aplica ? `<br><b>${esc(f.contramedida)}</b>` : ''}</div>
-                    <button type="button" class="eval-accion-secundaria" onclick="window.abrirDespliegue('${esc(ev.id)}')">${f ? 'Cambiar la respuesta' : '¿Aplica en tu área?'}</button>
+                    ${!f && !window.pideDespliegue(ev) ? '' : `<div class="despliegue-estado">${esc(estadoDe(f))}${f && f.aplica ? `<br><b>${esc(f.contramedida)}</b>` : ''}</div>
+                    <button type="button" class="eval-accion-secundaria" onclick="window.abrirDespliegue('${esc(ev.id)}')">${f ? 'Cambiar la respuesta' : '¿Aplica en tu área?'}</button>`}
                 </div>`;
             }
-            if (imparte) {
+            if (imparte && (data.length || window.pideDespliegue(ev))) {
                 const filas = new Map(data.map(f => [String(f.employee_id), f]));
                 const sups = gente().filter(e => window.empleadoActivo(e) && window.haceDespliegue(e.id))
                     .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'))
@@ -293,7 +298,7 @@
         btn.disabled = true;
         window.ponerIndicadorDeActividad(btn, true);
         el('sub-despliegue').innerText = 'Guardando…';
-        let bien = false;
+        let guardada = null;
         try {
             let foto = (a.fila && a.fila.foto) || null;
             if (hecha && a.foto) foto = await window.subirFotoEvaluacion(a.foto, `despliegue-${a.ev.id}-${yo.id}`);
@@ -310,7 +315,7 @@
             const { data, error } = await sb.from('despliegue_horizontal').upsert(fila, { onConflict: 'evaluation_id,employee_id' }).select('evaluation_id');
             if (error) throw error;
             if (!data || !data.length) throw new Error('la base no lo guardó (sin permiso).');
-            bien = true;
+            guardada = fila;
         } catch (e) {
             alert('No se pudo guardar: ' + (e.message || e));
         } finally {
@@ -319,8 +324,9 @@
             window.ponerIndicadorDeActividad(btn, false);
             el('sub-despliegue').innerText = a.ev.title;
         }
-        if (!bien) return;
+        if (!guardada) return;
         window.cerrarDespliegue();
+        window.dispatchEvent(new CustomEvent('despliegue-guardado', { detail: guardada }));
         // Lo de detrás cuenta otra cosa ahora.
         const visible = (id) => { const h = el(id); return h && h.style.display !== 'none'; };
         if (visible('modal-pendientes') && window.mostrandoPendientes) window.cargarVistaPendientes();

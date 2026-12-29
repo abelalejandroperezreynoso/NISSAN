@@ -100,7 +100,8 @@
     const enseñarUltima = async (i) => {
         const boton = document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
         try {
-            const { suyas } = await paginasDe(i);
+            const { suyas, zona } = await paginasDe(i);
+            zonas.set(suyas[0], { i, zona: zona && zona.hoja === 0 ? zona : null });
             if (boton.isConnected) boton.insertAdjacentHTML('beforeend', `<img class="carpeta-hoja-imagen" src="${suyas[0]}" alt="">`);
         } catch (e) { console.error('Hoja:', e); }
     };
@@ -364,7 +365,7 @@
         }
     };
 
-    const soltar = () => { urls.forEach(x => URL.revokeObjectURL(x)); urls = []; hechas = new Map(); };
+    const soltar = () => { urls.forEach(x => URL.revokeObjectURL(x)); urls = []; hechas = new Map(); zonas.clear(); };
     const cerrarYa = () => {
         vuelta++;
         guardarYa();
@@ -395,7 +396,7 @@
     // letra, hasta donde impresa se sigue leyendo (~11 puntos). De más grande a más
     // chico: [letra, alto de las fotos].
     const TAMANOS = [560, 530, 500, 470, 440, 410, 380].map(f => [1, f]).concat([1, 0.92, 0.85, 0.78].flatMap(t => [340, 300, 260, 220, 180].map(f => [t, f])), [[0.78, 140], [0.78, 110]]);
-    const NEGRO = '#111', GRIS = '#555', LINEA = '#999';
+    const AZUL = '#007aff', NEGRO = '#111', GRIS = '#555', LINEA = '#999';
 
     // `despliegue` es lo de un supervisor con un incidente: su hoja lleva además el
     // reporte, quién de su grupo firmó y qué hizo en su área, que es lo que se le
@@ -417,6 +418,7 @@
         const fotoContramedida = despliegue && despliegue.fila && despliegue.fila.foto ? await imagen(despliegue.fila.foto) : null;
 
         const lienzos = [];
+        let zona = null;   // dónde quedó el botón de responder, en partes de la hoja
         const pluma = document.createElement('canvas').getContext('2d');   // para medir sin lienzo
         // La letra se encoge ensanchando la hoja: los márgenes y el pie no cambian.
         // `enSeco` sólo cuenta cuántas hojas saldrían.
@@ -526,6 +528,7 @@
         raya(M, ANCHO - M, y);
         y += 8;
         let COL = UTIL;
+        zona = null;
         // Con el reporte a la vista, lo que pasó ya se lee en él.
         if (!fotoReporte && ev.description && ev.description.trim()) { parrafo(ev.description.trim(), { talla: 14, color: GRIS }); y += 8; }
         if (fotoReporte) {
@@ -628,10 +631,22 @@
                 }
             });
             y += 4;
-            seccion('En su área');
-            if (!f) parrafo('Pendiente de responder si aplica.', { talla: 14, color: '#b45309', ancho: COL });
-            else if (!f.aplica) parrafo(`No aplica: ${f.motivo}`, { talla: 14, ancho: COL });
-            else {
+            const tocable = (x, z, w, h) => { zona = { hoja: cuantas - 1, x: x / ANCHO, y: z / ALTO, w: w / ANCHO, h: h / ALTO }; };
+            if (f || window.pideDespliegue(ev)) seccion('En su área');
+            if (f) {
+                fuente(13); c.fillStyle = AZUL; c.textAlign = 'right'; c.fillText('Cambiar', M + COL, y - 12); c.textAlign = 'left';
+                tocable(M + COL - 80, y - 34, 90, 38);
+            }
+            if (!f && window.pideDespliegue(ev)) {
+                cabe(48); y += 6;
+                c.fillStyle = AZUL; c.beginPath();
+                if (c.roundRect) c.roundRect(M, y, COL, 38, 9); else c.rect(M, y, COL, 38);
+                c.fill();
+                fuente(15, 'bold'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('Responder si aplica en mi área', M + COL / 2, y + 24); c.textAlign = 'left';
+                tocable(M, y - 4, COL, 46);
+                y += 42;
+            } else if (f && !f.aplica) parrafo(`No aplica: ${f.motivo}`, { talla: 14, ancho: COL });
+            else if (f) {
                 // La foto va a la derecha del texto; en la columna, debajo.
                 let lado = 0, h = 0;
                 if (fotoContramedida && !alLado) {
@@ -667,7 +682,7 @@
 
         const ANCHO = 620, ALTO = 802, M = 40;
         const hoy = dia(new Date(), true);
-        return Promise.all(lienzos.map((l, n) => {
+        const blobs = await Promise.all(lienzos.map((l, n) => {
             const k = l.getContext('2d');
             k.setTransform(ESCALA, 0, 0, ESCALA, 0, 0);
             k.textAlign = 'left'; k.font = '11px Helvetica, Arial, sans-serif'; k.fillStyle = GRIS;
@@ -677,7 +692,37 @@
             k.textAlign = 'right'; k.fillText(`Folio ${r.id} · Hoja ${n + 1} de ${lienzos.length}${n + 1 < lienzos.length ? ` · continúa en la ${n + 2}` : ''}`, ANCHO - M, ALTO - 34);
             return new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9));
         }));
+        blobs.zona = zona;
+        return blobs;
     };
+
+    // La hoja es una imagen, así que lo que se toca de ella se sabe por el sitio:
+    // el botón de responder de un incidente, en el montón y con la hoja fuera.
+    const zonas = new Map();   // url de la página → { i, zona }
+    const tocaResponder = (img, e) => {
+        const d = img && zonas.get(img.src), z = d && d.zona;
+        if (!z) return false;
+        const c = img.getBoundingClientRect(), x = (e.clientX - c.left) / c.width, y = (e.clientY - c.top) / c.height;
+        if (x < z.x || x > z.x + z.w || y < z.y || y > z.y + z.h) return false;
+        window.abrirDespliegue(docs[d.i].ev.id);
+        return true;
+    };
+    // Contestado, la hoja se vuelve a dibujar donde estaba.
+    window.addEventListener('despliegue-guardado', async (e) => {
+        if (!docs || el('modal-carpeta').style.display === 'none') return;
+        const i = docs.findIndex(d => d.despliegue && String(d.ev.id) === e.detail.evaluation_id);
+        const boton = i >= 0 && document.querySelector(`#hojas-carpeta [data-hoja="${i}"]`);
+        if (!boton) return;
+        docs[i].despliegue.fila = e.detail;
+        hechas.delete(i);
+        boton.querySelector('.carpeta-hoja-pie b').innerText = window.resumenDeDespliegue(docs[i].despliegue);
+        try { await paginasDe(i); } catch (err) { console.error('Hoja:', err); }
+        const abierta = fuera === boton;
+        if (abierta) guardarYa();
+        const vieja = boton.querySelector('.carpeta-hoja-imagen');
+        if (vieja) { vieja.remove(); enseñarUltima(i); }
+        if (abierta) abrirHoja(boton);
+    });
 
     // Las páginas de un documento: las suyas, ya dibujadas, y su material.
     const paginasDe = (i) => {
@@ -698,7 +743,7 @@
                 if (mapa !== hechas) throw new Error('carpeta cerrada');
                 const suyas = blobs.map(b => URL.createObjectURL(b));
                 urls.push(...suyas);
-                return { suyas, material: ((p1 || {}).paginas || []).slice(reporte && reporte.seLee ? 1 : 0).map(url => ({ url, papel: true })) };
+                return { suyas, zona: blobs.zona, material: ((p1 || {}).paginas || []).slice(reporte && reporte.seLee ? 1 : 0).map(url => ({ url, papel: true })) };
             })();
             hechas.set(i, p);
             p.catch(() => mapa.delete(i));   // sin red la primera vez, la segunda puede salir
@@ -770,7 +815,8 @@
         const mia = vuelta;
         boton.classList.add('esta-abriendo');
         try {
-            const { suyas, material } = await paginasDe(Number(boton.dataset.hoja));
+            const { suyas, material, zona } = await paginasDe(Number(boton.dataset.hoja));
+            suyas.forEach((u, n) => zonas.set(u, { i: Number(boton.dataset.hoja), zona: zona && zona.hoja === n ? zona : null }));
             if (mia !== vuelta || !boton.isConnected) return;
             fuera = boton;
             visor.classList.add('en-carpeta');
@@ -835,11 +881,11 @@
     el('modal-carpeta').__cerrarHoja = () => { cortarVuelo(); cerrarYa(); };
     // Con un documento fuera, la pestaña primero lo guarda; tocar la cartulina, también.
     el('separadores-carpeta').addEventListener('click', () => { if (!guardarHoja()) window.volverATemasDeCarpeta(); });
-    el('visor-content').addEventListener('click', (e) => { if (e.target.tagName !== 'IMG' && window.zoomVisor.escala <= 1.01) guardarHoja(); });
+    el('visor-content').addEventListener('click', (e) => { if (fuera && e.target.tagName === 'IMG' && tocaResponder(e.target, e)) return; if (e.target.tagName !== 'IMG' && window.zoomVisor.escala <= 1.01) guardarHoja(); });
     el('modal-carpeta').addEventListener('click', (e) => {
         const s = e.target.closest('[data-separador]');
         if (s) { abrirTema(s.dataset.separador); return; }
         const h = e.target.closest('[data-hoja]');
-        if (h) abrirHoja(h);
+        if (h && !tocaResponder(h.querySelector('.carpeta-hoja-imagen'), e)) abrirHoja(h);
     });
 })();

@@ -1620,8 +1620,10 @@ Las reglas para usarlo:
   - Una fila por incidente y supervisor en `despliegue_horizontal`: no aplica y por
     qué, o equipo, contramedida, fecha y, al ponerla, su foto (obligatoria).
   - Lo hace quien tiene puesto **Supervisor** y gente directa (`haceDespliegue`). El
-    pendiente sale **al firmar** y sólo de los incidentes desde `INICIO_DESPLIEGUE`;
-    los de antes se llenan desde su hoja. Vuelve si vence la fecha sin foto.
+    pendiente sale **al firmar** y sólo de los incidentes desde `INICIO_DESPLIEGUE`
+    (`pideDespliegue`); a los de antes no se les pide en ningún lado. Vuelve si vence
+    la fecha sin foto. **Se responde también tocando la hoja en la carpeta**: es una
+    imagen, así que el botón se reconoce por su sitio (`zonas`, `tocaResponder`).
   - Badge y panel cuentan con la misma función (`desplieguesPendientes`).
   - En la carpeta va **en la misma hoja de su firma** (`despliegue` de
     `hojasDeRegistro`): el reporte, el sello con QR de cada quien del grupo y qué se hizo. Un
