@@ -53,7 +53,7 @@ Los mensajes de commit van en español.
 | `26-firma.js` | La firma electrónica: el sello que se dibuja en vez de la firma y la hoja que pide el PIN |
 | `27-despliegue.js` | El despliegue horizontal de un incidente: qué hizo cada supervisor en su área |
 | `28-riesgos.js` | La evaluación de riesgos de cada supervisor: la captura, la revisión de su jefe, el Excel y su hoja en la carpeta |
-| `29-observacion.js` | La observación de la operación: llenar el formato de planta en vez de mandar su foto, y la firma del SSV |
+| `29-observacion.js` | La observación de la operación: llenar el formato de planta, que ya no se manda en foto, y la firma del SSV |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1658,7 +1658,7 @@ Las reglas para usarlo:
     una doble carta acostada (`doble`), sin los criterios de llenado; se abre
     dentro de la carpeta como los demás, a petición del usuario, y se amplía para leerla.
 
-- **La hoja de observación se manda en foto o se llena en la aplicación**
+- **La hoja de observación se llena en la aplicación, ya no se manda en foto**
   (`29-observacion.js`). Es el punto 10 de la auditoría. Sale en toda pregunta de foto
   cuyo enunciado diga «hoja de observación» (`pideFormatoDeObservacion`).
 
@@ -1669,8 +1669,10 @@ Las reglas para usarlo:
     cambiar algo después borra las firmas. El borrador vive en ese teléfono.
   - Luego el jefe inmediato comenta y firma: `observacionesPorFirmar`, la misma cuenta
     para el badge y el panel. Al firmar se cambian los datos y la imagen; la de antes
-    queda sin dueño y sale en «Consumo». Una mandada en foto no pide esa firma.
-  - La foto de esa pregunta se guarda a 1300 px: a 600 no se lee lo escrito a mano.
+    queda sin dueño y sale en «Consumo». Las que se mandaron en foto no piden esa firma.
+  - **Cada «Requiere mejorar» crea su riesgo** (fuente ②) con un disparador de la base
+    (`sql/riesgos-de-observacion.sql`), para que entren juntos. Ahí se evalúa, se cierra
+    con foto y lo revisa el SSV; el que no sea un riesgo, el supervisor lo elimina.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la

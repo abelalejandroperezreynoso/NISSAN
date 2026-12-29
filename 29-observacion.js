@@ -1,7 +1,7 @@
-// La observación de la operación (punto 10 de la auditoría de las 5 Reglas). La
-// pregunta que pide la foto de la hoja se puede contestar de dos maneras: con esa
-// foto, o llenando aquí el «Formato Observación de Trabajo», que se dibuja igual que
-// el de papel.
+// La observación de la operación (punto 10 de la auditoría de las 5 Reglas). Se
+// llena aquí el «Formato Observación de Trabajo», que se dibuja igual que el de
+// papel; hasta diciembre de 2026 se mandaba su foto. Cada «Requiere mejorar» pasa a
+// la evaluación de riesgos (`sql/riesgos-de-observacion.sql`).
 //
 //     window.pideFormatoDeObservacion(pregunta)
 //     window.abrirObservacion(idPregunta)          // el formulario
@@ -236,9 +236,13 @@
 
     window.controlesDeObservacion = (q) => `
         <button type="button" class="observacion-llenar" onclick="window.abrirObservacion('${q.id}')">
-            <b>Llenar el formato aquí</b><span>Con firma del líder y de los técnicos</span>
+            <b>Llenar el formato</b><span>Con firma del líder y de los técnicos</span>
         </button>
-        <div class="observacion-o">o sube la foto de la hoja en papel</div>`;
+        <img id="previo-observacion-${q.id}" class="observacion-previa" alt="Hoja de observación firmada" hidden>`;
+    window.avisoDeHallazgos = (h) => {
+        const n = h ? [...h.lejana, ...h.cercana].filter(v => v.r === 'm').length : 0;
+        return !n ? '' : n === 1 ? '\n\nEl punto por mejorar pasó a tu evaluación de riesgos.' : `\n\nLos ${n} puntos por mejorar pasaron a tu evaluación de riesgos.`;
+    };
 
     const boton = (id, clic, etiqueta, dibujo, extra = '') => `<button type="button" id="${id}" onclick="${clic}" class="ios-boton-icono ${extra}" title="${etiqueta}" aria-label="${etiqueta}">${dibujo}</button>`;
     const TRAZO = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
@@ -279,6 +283,7 @@
     const pintarPunto = (caja) => {
         const v = abierta.d[caja.dataset.lista][+caja.dataset.i];
         caja.querySelectorAll('[data-r]').forEach(b => { b.classList.toggle('elegido', b.dataset.r === v.r); b.setAttribute('aria-pressed', b.dataset.r === v.r); });
+        caja.querySelector('.observacion-a-riesgos').hidden = v.r !== 'm';
         caja.querySelector('textarea').placeholder = v.r === 'm' ? 'Qué hay que mejorar' : 'Puntos buenos u oportunidades de mejora';
     };
     const puntosHtml = (lista, clave) => lista.map(([n, t], i) => `
@@ -287,6 +292,7 @@
             <div class="observacion-punto-detalle">${esc(t)}</div>
             <div class="observacion-eleccion"><button type="button" data-r="b">Bueno</button><button type="button" data-r="m">Requiere mejorar</button></div>
             <textarea rows="3" maxlength="300">${esc(abierta.d[clave][i].t)}</textarea>
+            <div class="observacion-a-riesgos">Pasa a tu evaluación de riesgos.</div>
         </div>`).join('');
     const pintar = () => {
         const { d } = abierta;
@@ -438,8 +444,8 @@
             const blob = await imagenDe(d), { qid } = a;
             window.fotosPreguntaListas[qid] = blob;
             window.observacionesListas[qid] = { ...d, pregunta: qid };
-            const vista = el(`previo-foto-preg-${qid}`);
-            if (vista) { el(`previo-foto-preg-img-${qid}`).src = URL.createObjectURL(blob); el(`previo-foto-preg-peso-${qid}`).innerText = 'Formato firmado'; vista.style.display = 'block'; }
+            const vista = el(`previo-observacion-${qid}`);
+            if (vista) { vista.src = URL.createObjectURL(blob); vista.hidden = false; }
             a.ocupada = false;
             window.cerrarObservacion();
             window.enviarRespuestasEval();

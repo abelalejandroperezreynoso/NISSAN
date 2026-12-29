@@ -8215,7 +8215,9 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 #modal-observacion select, #modal-observacion textarea, #modal-observacion input, #modal-observacion-ssv textarea { font-size: 16px; width: 100%; box-sizing: border-box; margin-top: 6px; }
 .observacion-llenar { display: block; width: 100%; box-sizing: border-box; padding: 14px; border: 0; border-radius: 10px; background: #2563eb; color: white; font-size: 1rem; }
 .observacion-llenar span { display: block; margin-top: 3px; font-size: 0.8rem; opacity: 0.85; }
-.observacion-o { margin: 12px 0 8px; text-align: center; font-size: 0.85rem; color: #64748b; }
+.observacion-previa { display: block; width: 100%; margin-top: 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+.observacion-previa[hidden] { display: none; }
+.observacion-a-riesgos { margin-top: 6px; font-size: 0.82rem; font-weight: 600; color: #c2410c; }
 .observacion-eleccion { display: flex; gap: 8px; margin: 10px 0; }
 .observacion-eleccion button, .observacion-revisa button { flex: 1; min-height: 44px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; color: #475569; font-size: 0.9rem; }
 .observacion-eleccion .elegido, .observacion-revisa .elegido { border-color: #2563eb; background: #2563eb; color: white; font-weight: 700; }

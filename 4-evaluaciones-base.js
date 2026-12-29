@@ -1769,8 +1769,8 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
             // botón y la vista previa. Igual que la foto del área: `<label for>`
             // y nada de `.click()` sobre el input, que en iOS se confunde con
             // el toque fantasma de las ruedas.
-            // La hoja de observación se puede llenar aquí mismo (`29-observacion.js`).
-            inputHtml = `${window.pideFormatoDeObservacion(q) ? window.controlesDeObservacion(q) : ''}
+            // La hoja de observación no se fotografía: se llena (`29-observacion.js`).
+            inputHtml = window.pideFormatoDeObservacion(q) ? window.controlesDeObservacion(q) : `
                 <input type="file" id="inp-foto-preg-${q.id}" accept="image/*" capture="environment" style="display:none;" onchange="window.mostrarFotoPregunta(this, '${q.id}')">
                 <label for="inp-foto-preg-${q.id}" id="btn-foto-preg-${q.id}" style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; box-sizing:border-box; padding:14px; background:#eff6ff; color:#2563eb; border:1px dashed #93c5fd; border-radius:10px; font-weight:600; font-size:0.95rem; cursor:pointer;">
                     📷 Tomar fotografía
@@ -2175,14 +2175,12 @@ window.mostrarFotoPregunta = async (input, qid) => {
     const boton = document.getElementById(`btn-foto-preg-${qid}`);
 
     delete window.fotosPreguntaListas[qid];
-    delete window.observacionesListas[qid];
     if (!input.files || !input.files[0]) { if (previo) previo.style.display = 'none'; return; }
 
     if (boton) boton.innerText = '⏳ Preparando la foto…';
     try {
         const blob = await window.optimizarImagen(input.files[0], {
-            // Una hoja escrita a mano a 600px no se lee.
-            maxLado: window.pideFormatoDeObservacion((window.preguntasCacheActual || []).find(q => String(q.id) === String(qid)) || {}) ? 1300 : window.MAX_LADO_FOTO_EVAL,
+            maxLado: window.MAX_LADO_FOTO_EVAL,
             maxBytes: 300 * 1024
         });
         window.fotosPreguntaListas[qid] = blob;
@@ -2662,6 +2660,7 @@ window.enviarRespuestasEval = async () => {
             successMsg = "✅ Autoevaluación completada y registrada automáticamente en tu desempeño.";
         }
 
+        successMsg += window.avisoDeHallazgos(answersMap[window.LLAVE_OBSERVACION]);
         alert(successMsg);
                 
                 window.evalCache = null;

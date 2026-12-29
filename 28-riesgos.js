@@ -329,14 +329,15 @@
             const editable = esMio && !d.revisado_en;
             el('riesgo-campos').disabled = !editable;
             el('riesgo-foto-boton').hidden = !editable;
-            el('riesgo-fuente').disabled = !!d.evaluation_id;
+            el('riesgo-fuente').disabled = !!(d.evaluation_id || d.observacion_id);
             el('btn-guardar-riesgo').hidden = !editable;
             // El de un incidente se quita contestando que no aplica.
             el('btn-borrar-riesgo').hidden = !editable || !r || !!r.evaluation_id;
             el('riesgo-revision').hidden = !(esJefe && r && pasoDe(r) === 'revisar');
             const aviso = d.revisado_en ? `Revisado por ${nombre(d.revisado_por)} el ${dia(d.revisado_en, true)}.`
                 : d.comentario_revision && esMio ? `Te lo devolvieron: ${d.comentario_revision}`
-                : d.evaluation_id && editable && pasoDe(d) === 'evaluar' ? 'Salió de un incidente que aplica en tu área. Falta evaluarlo.' : '';
+                : d.evaluation_id && editable && pasoDe(d) === 'evaluar' ? 'Salió de un incidente que aplica en tu área. Falta evaluarlo.'
+                : d.observacion_id && editable && pasoDe(d) === 'evaluar' ? 'Salió de tu observación de la operación. Evalúalo y ponle contramedida; si no es un riesgo, elimínalo.' : '';
             el('riesgo-aviso').hidden = !aviso;
             el('riesgo-aviso').innerText = aviso;
             el('titulo-riesgo').innerText = r ? 'Riesgo' : 'Nuevo riesgo';
