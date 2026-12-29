@@ -166,6 +166,10 @@ window.acotarZoomVisor = () => {
     z.y = Math.min(sobraY, Math.max(-sobraY, z.y));
 };
 
+// `will-change` sólo mientras se mueve: puesto siempre, el navegador amplía la
+// página tal como la pintó a su tamaño y la letra sale borrosa. Al quitarlo, ya
+// quieta, la vuelve a pintar con toda su resolución.
+let zoomQuieto = 0;
 window.aplicarZoomVisor = (conTransicion) => {
     const z = window.zoomVisor;
     const modal = document.getElementById('modal-visor');
@@ -175,6 +179,10 @@ window.aplicarZoomVisor = (conTransicion) => {
         // imagen tiene que ir pegada a los dedos.
         z.img.style.transition = conTransicion ? 'transform 0.18s ease-out' : 'none';
         z.img.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.escala})`;
+        const img = z.img;
+        img.style.willChange = 'transform';
+        clearTimeout(zoomQuieto);
+        zoomQuieto = setTimeout(() => { img.style.willChange = ''; }, 220);
     }
 
     const ampliado = z.escala > 1.01;

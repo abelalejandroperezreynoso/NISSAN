@@ -951,7 +951,6 @@ textarea:focus {
     /* El zoom se aplica aquí, así que la transformación tiene que salir del
        centro: es lo que suponen las cuentas de `ponerZoomVisor`. */
     transform-origin: center center;
-    will-change: transform;
     user-select: none;
     -webkit-user-select: none;
     -webkit-user-drag: none;
@@ -8162,6 +8161,8 @@ a.fila-ios { text-decoration: none; color: inherit; }
     box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.35), 0 11px 18px -4px rgba(70, 45, 0, 0.45);
 }
 #modal-visor.en-carpeta .visor-papel--acostado { aspect-ratio: 11 / 8.5; }
+/* Ampliada va sin sombra ni esquinas: con ellas Safari la amplía como una foto de sí misma. */
+#modal-visor.en-carpeta.esta-ampliado .visor-img-item[style*="scale"] { box-shadow: none; border-radius: 0; }
 /* La página ampliada pasa por encima de las otras. */
 #modal-visor.en-carpeta.esta-ampliado .visor-image-wrapper:has([style*="scale"]) { z-index: 101; }
 #modal-visor.en-carpeta .al-fondo .visor-img-item { display: none; }

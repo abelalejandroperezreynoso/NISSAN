@@ -562,7 +562,7 @@
     // llenado no van, que eso ya lo hace la aplicación; en el Excel sí.
     const hojasDeRiesgos = async (riesgos, todos, supervisor, mes, imagen) => {
         const fotos = new Map(await Promise.all(riesgos.map(async r => [r, r.foto ? await imagen(r.foto) : null])));
-        const E = 3, ANCHO = 1224, ALTO = 792, M = 24, UTIL = ANCHO - M * 2, FONDO = ALTO - 38;
+        const E = 3.5, ANCHO = 1224, ALTO = 792, M = 24, UTIL = ANCHO - M * 2, FONDO = ALTO - 38;
         const C = { azul: '#B4C6E7', naranja: '#F4B084', verde: '#C6E0B4', rosa: '#FF66CC', amarillo: '#FFFF00', menta: '#00FF99', fuerte: '#FF6600', nivel: '#FFCCCC', gris: '#D9D9D9' };
         const lienzos = [];
         let c, y;

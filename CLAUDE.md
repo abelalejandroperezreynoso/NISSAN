@@ -856,6 +856,9 @@ Las reglas para usarlo:
     mueve la imagen. `aplicarZoomVisor` guarda por dónde iba la lista y lo
     devuelve al volver al tamaño, o cerrar el zoom dejaría el documento en la
     primera página.
+  - **`will-change` sólo mientras se mueve** (`aplicarZoomVisor`), y ampliada en la
+    carpeta va sin sombra ni esquinas: con cualquiera de las dos Safari amplía la
+    página como la pintó a su tamaño y la letra sale borrosa. Chromium no lo enseña.
   - **La imagen no se sale de su marco** (`acotarZoomVisor`): ampliada 2× sólo
     puede moverse la mitad de lo que le sobra por cada lado. Sin eso se pierde
     de vista y no hay manera de traerla de vuelta. Se cuenta con `offsetWidth`,
