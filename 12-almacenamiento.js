@@ -181,6 +181,9 @@ window.fotosUsadasEnRespuestas = async () => {
     const { data: despliegues, error: errDesp } = await sb.from('despliegue_horizontal').select('foto').not('foto', 'is', null).limit(1000);
     if (errDesp || despliegues.length === 1000) { console.error(errDesp); return null; }
     despliegues.forEach(d => window.rutasDeFotosEnRespuesta({ foto: d.foto }, bucket, usados));
+    const { data: riesgos, error: errRiesgos } = await sb.from('riesgos').select('foto').not('foto', 'is', null).limit(1000);
+    if (errRiesgos || riesgos.length === 1000) { console.error(errRiesgos); return null; }
+    riesgos.forEach(d => window.rutasDeFotosEnRespuesta({ foto: d.foto }, bucket, usados));
     if (ids.length === 0) return usados;   // no hay ninguna que pueda nombrar nada
 
     for (let pagina = 0; pagina < window.MAX_PAGINAS_COMPROBACION; pagina++) {

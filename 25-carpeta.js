@@ -42,15 +42,16 @@
     };
 
     const cargar = async (id) => {
-        const [resp] = await Promise.all([
+        const [resp, riesgos] = await Promise.all([
             sb.from('evaluation_responses').select('id, evaluation_id, submitted_at, review_status, grades_json')
                 .eq('employee_id', String(id)).neq('review_status', 'Falsa')
                 .order('submitted_at', { ascending: false }).order('id', { ascending: false }),
+            window.documentosDeRiesgos(id),
             window.cargarEncuestasQuePuntuan()
         ]);
         if (resp.error) throw resp.error;
         const ids = [...new Set((resp.data || []).map(r => r.evaluation_id))];
-        if (!ids.length) return [];
+        if (!ids.length) return riesgos;
         // Las de más dicen a quién del grupo le tocaba cada incidente.
         const evs = await sb.from('evaluations').select(await window.camposConOrigen(await window.camposConAplica(await window.camposConVigencia(
             'id, title, category, description, mode, created_at, is_obligatory, target_employees, target_positions, target_departments')))).in('id', ids);
@@ -58,7 +59,7 @@
         const porId = new Map((evs.data || []).map(e => [String(e.id), e]));
         const despliegues = await window.desplieguesDeLaCarpeta(evs.data || [], id);
         return resp.data.filter(r => porId.has(String(r.evaluation_id)))
-            .map(r => ({ r, ev: porId.get(String(r.evaluation_id)), despliegue: despliegues[String(r.evaluation_id)] || null }));
+            .map(r => ({ r, ev: porId.get(String(r.evaluation_id)), despliegue: despliegues[String(r.evaluation_id)] || null })).concat(riesgos);
     };
 
     // ---------- La carpeta abierta ----------
@@ -159,10 +160,10 @@
         // arriba al jalarla hacia abajo.
         const hojas = abierta ? [...grupos.get(separador).hojas].reverse() : [];
         el('hojas-carpeta').innerHTML = hojas.length ? hojas.map((i, n) => {
-            const { r, ev, despliegue } = docs[i];
+            const { r, ev, despliegue, pie } = docs[i];
             return `
             <button type="button" class="carpeta-hoja" data-hoja="${i}" style="--p:${hojas.length - 1 - n}">
-                <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(despliegue ? window.resumenDeDespliegue(despliegue) : estadoDe(r))}</b></span>
+                <span class="carpeta-hoja-pie"><span>${esc(dia(r.submitted_at))}</span><b>${esc(pie || (despliegue ? window.resumenDeDespliegue(despliegue) : estadoDe(r)))}</b></span>
                 <span class="carpeta-hoja-titulo">${esc(ev.title)}</span>
                 <span class="carpeta-hoja-renglones" aria-hidden="true"></span>
             </button>`;
@@ -730,6 +731,13 @@
             const mapa = hechas;
             const p = (async () => {
                 const d = docs[i], id = d.ev.id;
+                // La evaluación de riesgos de un mes no es una encuesta: se dibuja sola.
+                if (d.dibujar) {
+                    const suyas = (await d.dibujar(imagen)).map(b => URL.createObjectURL(b));
+                    if (mapa !== hechas) { suyas.forEach(u => URL.revokeObjectURL(u)); throw new Error('carpeta cerrada'); }
+                    urls.push(...suyas);
+                    return { suyas, zona: null, material: [] };
+                }
                 const [resp, preg, portadas] = await Promise.all([
                     sb.from('evaluation_responses').select('*').eq('id', d.r.id).single(),
                     preguntasDe[id] ? { data: preguntasDe[id] } : sb.from('evaluation_questions').select('*').eq('evaluation_id', id).order('order_index'),

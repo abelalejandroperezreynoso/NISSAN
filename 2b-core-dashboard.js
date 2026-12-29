@@ -3774,6 +3774,7 @@ window.renderizarVistaRapidaEquipo = (forzarRender = false) => {
     if (btnGrupo) btnGrupo.style.display = misDirectos.some(e => window.empleadoActivo(e)) ? 'flex' : 'none';
     
     if (window.pintarBotonesDeSeguimiento) window.pintarBotonesDeSeguimiento();
+    if (window.pintarBotonDeRiesgos) window.pintarBotonDeRiesgos();
 
     // Por nombre y no por pendientes: las cuentas del equipo ya no se calculan
     // solas, y con unas sí y otras no las caras cambiarían de sitio.
@@ -4100,6 +4101,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             }
 
             let countEvals = 0, countDespliegues = 0;
+            const countRiesgos = (await window.riesgosPendientes(empStrId)).length;
             if (activeEvals && activeEvals.length > 0) {
                 const evalsQueLeTocan = activeEvals.filter(ev => {
                     let targetEmps = ev.target_employees;
@@ -4345,7 +4347,8 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                 porCalificar: countPorCalificar,
                 cursos: countCursos,
                 despliegues: countDespliegues,
-                total: countEvals + countPorCalificar + countCursos + countDespliegues
+                riesgos: countRiesgos,
+                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos
             };
 
             window.statsPendientes[empId] = stats;
@@ -4564,7 +4567,8 @@ window.listaDePendientesDePersona = (stats) => {
     const filas = [
         ['Encuestas', stats.evaluaciones, '#7c3aed'],
         ['Por calificar', stats.porCalificar, '#ea580c'],
-        ['Incidentes por desplegar', stats.despliegues, '#0f766e']
+        ['Incidentes por desplegar', stats.despliegues, '#0f766e'],
+        ['Evaluación de riesgos', stats.riesgos, '#0f766e']
     ].filter(([, n]) => n > 0);
 
     if (filas.length === 0) {
@@ -4901,7 +4905,7 @@ const colorDePuntaje = (p) => (p !== null && p !== undefined && typeof window.ge
 // Lo que le falta al equipo: la suma de las cuentas de cada quien, las mismas
 // del globo de su foto. Sin las de quien está de baja, que no cuentan.
 window.pendientesDelEquipo = (miembros) => {
-    const suma = { total: 0, evaluaciones: 0, porCalificar: 0, despliegues: 0 };
+    const suma = { total: 0, evaluaciones: 0, porCalificar: 0, despliegues: 0, riesgos: 0 };
     // Con la cuenta de unos cuantos todavía se está calculando: la suma a medias
     // diría menos de lo que hay.
     const cuentas = miembros.map(emp => (window.statsPendientes || {})[emp.id]);

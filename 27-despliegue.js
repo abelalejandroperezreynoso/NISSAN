@@ -292,13 +292,14 @@
             : !hecha && !t('despliegue-fecha') ? 'Pon la fecha compromiso.'
             : hecha && !a.foto && !(a.fila && a.fila.foto) ? 'Agrega la foto de la contramedida.' : '';
         if (falta) { alert(falta); return; }
+        if (a.fila && a.fila.aplica && !aplica && !confirm('Al decir que no aplica se quita también de tu evaluación de riesgos. ¿Seguir?')) return;
 
         a.guardando = true;
         const btn = el('btn-guardar-despliegue');
         btn.disabled = true;
         window.ponerIndicadorDeActividad(btn, true);
         el('sub-despliegue').innerText = 'Guardando…';
-        let guardada = null;
+        let guardada = null, riesgo = null;
         try {
             let foto = (a.fila && a.fila.foto) || null;
             if (hecha && a.foto) foto = await window.subirFotoEvaluacion(a.foto, `despliegue-${a.ev.id}-${yo.id}`);
@@ -316,6 +317,9 @@
             if (error) throw error;
             if (!data || !data.length) throw new Error('la base no lo guardó (sin permiso).');
             guardada = fila;
+            // Lo que aplica en su área es un riesgo de su evaluación.
+            try { riesgo = await window.sincronizarRiesgoDelIncidente(fila, a.ev); }
+            catch (e) { console.error('Riesgo:', e); alert('Se guardó tu respuesta, pero no se pudo pasar a la evaluación de riesgos: ' + (e.message || e)); }
         } catch (e) {
             alert('No se pudo guardar: ' + (e.message || e));
         } finally {
@@ -333,5 +337,7 @@
         if (visible('modal-evaluaciones-flotante')) window.abrirHistorialEvaluacion(a.ev.id, a.ev.title, true);
         if (window.invalidarCacheDashboard) window.invalidarCacheDashboard();
         window.calcularPendientesBatch([yo.id]);
+        // Recién creado, o reabierto: lo que falta es evaluarlo.
+        if (riesgo && (window.nivelDeRiesgo(riesgo) === null || (riesgo.cerrada_en && window.nivelDeRiesgo(riesgo, '2') === null))) window.abrirRiesgo(riesgo.id);
     };
 })();
