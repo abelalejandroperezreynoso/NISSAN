@@ -2637,14 +2637,9 @@ window.verDetalleRespuesta = async (resp) => {
         // `guardarCalificacionAdmin` parte de una copia de `answers_json`, así
         // que la URL sobrevive intacta.
         else if (window.esPreguntaDeFirma(q)) {
-            const urlFirma = typeof rawRespuesta === 'string' ? rawRespuesta.trim() : '';
-            contentHtml = urlFirma
-                ? `<div style="background:white; border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
-                       <img src="${window.sanitizeForHTML(urlFirma)}" alt="Firma"
-                            onclick="window.abrirVisorImagen && window.abrirVisorImagen('${window.sanitizeForHTML(urlFirma)}')"
-                            style="width:100%; border-radius:6px; display:block; cursor:pointer;" title="Toca para ampliar">
-                       <div style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">Firmado${diaDeLaRespuesta ? ` el ${window.sanitizeForHTML(diaDeLaRespuesta)}` : ''} &middot; no cuenta para la calificación</div>
-                   </div>`
+            const firma = window.datosDeFirma(rawRespuesta, resp);
+            contentHtml = firma
+                ? window.selloDeFirmaHtml(firma)
                 : `<div style="background:#f8fafc; padding:15px; border-radius:8px; color:#94a3b8; font-size:0.95rem; border:1px solid #cbd5e1;">(Sin firmar)</div>`;
         }
         // Una evidencia se mira y ya: su respuesta es la URL de la foto y lo
@@ -2908,6 +2903,10 @@ window.puntuacionDePregunta = (q, grade, raw) => {
 window.respuestaEnTexto = (q, raw) => {
     if (raw === undefined || raw === null || raw === '') return '';
     if (window.esPreguntaDeCursoPrevio(q)) return window.textoDeCursoTomado(raw) || '';
+    if (window.esPreguntaDeFirma(q)) {
+        const f = window.datosDeFirma(raw);
+        return !f ? '' : f.conPin ? `${f.titulo} de ${f.nombre || f.numero} · ${f.cuando} · ${f.codigo}` : f.titulo;
+    }
     if (Array.isArray(raw)) return raw.join(q.question_type === 'list_match' ? '\n' : ', ');
     if (typeof raw === 'object') return JSON.stringify(raw);
     return String(raw);
@@ -5639,7 +5638,6 @@ window.cerrarVistaPrevia = () => {
     window.preguntasCacheActual = [];
     window.evalIdRespondiendo = null;
     window.fotosPreguntaListas = {};
-    window.trazosDeFirma = {};
 
     const hoja = document.getElementById('modal-crear-eval');
     if (hoja) {
@@ -6781,7 +6779,7 @@ window.agregarCampoPregunta = (t="",c="",id=null,tp="text",op=[]) => {
     </div>
 
     <div class="signature-info-container" style="display:${showSignatureInfo?'block':'none'}; margin-top:15px; padding:10px; background:#f5f3ff; border:1px dashed #ddd6fe; border-radius:8px; font-size:0.85rem; color:#6d28d9;">
-        🖊️ <b>Firma:</b> el enunciado de arriba dice de qué se deja constancia («Recibí la capacitación y entendí las reglas»). Debajo sale el recuadro donde se firma con el dedo, y lo que se pide escribir es <b>el primer nombre</b>, no la firma oficial: una rúbrica hecha con el dedo no vale como la del documento de identidad y un nombre escrito a mano sí se lee. <b>No cuenta para la calificación</b> y nadie tiene que revisarla.
+        🖊️ <b>Firma:</b> el enunciado de arriba dice de qué se deja constancia («Recibí la capacitación y entendí las reglas»). Quien contesta firma <b>con su PIN</b>, sin dibujar nada, y queda un sello con su nombre, la fecha y la hora. <b>No cuenta para la calificación</b> y nadie tiene que revisarla.
     </div>
 
     <div class="course-info-container" style="display:${showCourseInfo?'block':'none'}; margin-top:15px; padding:10px; background:#ecfeff; border:1px dashed #a5f3fc; border-radius:8px; font-size:0.85rem; color:#0e7490;">

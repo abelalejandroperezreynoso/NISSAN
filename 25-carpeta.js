@@ -401,7 +401,7 @@
         const suyas = preguntas.filter(q => !(q.created_at && +new Date(q.created_at) > +enviada + 60000 && !respuestas[q.id]));
         const fotoArea = window.fotoDeArea(r);
         const fotos = new Map(await Promise.all([
-            ...suyas.filter(q => (window.esPreguntaDeFoto(q) || window.esPreguntaDeFirma(q)) && respuestas[q.id])
+            ...suyas.filter(q => window.esPreguntaDeFoto(q) && respuestas[q.id])
                 .map(async q => [String(q.id), await imagen(respuestas[q.id])]),
             ...(fotoArea ? [(async () => ['area', await imagen(fotoArea)])()] : [])
         ]));
@@ -535,7 +535,7 @@
             // siguiente. Sólo una que se lleve más de media hoja se deja partir.
             const comun = mide(enunciado, anchoEnunciado, 15, 'bold') + 4 + (motivo ? mide(`Comentario: ${motivo}`, UTIL - 28, 14, 'italic') : 0);
             const entera = comun + (dicho ? mide(dicho, UTIL - 28) : 0);
-            cabe(!suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + (window.esPreguntaDeFirma(q) ? 186 : Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12));
+            cabe(window.esPreguntaDeFirma(q) ? comun + 126 : !suya ? (entera < ALTO / 2 ? Math.max(70, entera) : 70) : comun + Math.min(altoFoto, 1.6 * suya.naturalHeight, UTIL * suya.naturalHeight / suya.naturalWidth) + 12);
             fuente(15, 'bold'); c.fillStyle = NEGRO; c.fillText(`${i + 1}.`, M, y + 15);
             if (nota) { c.textAlign = 'right'; c.fillText(nota, ANCHO - M, y + 15); c.textAlign = 'left'; }
             parrafo(enunciado, { x: X, ancho: anchoEnunciado, estilo: 'bold' });
@@ -543,12 +543,21 @@
 
             const img = suya;
             if (window.esPreguntaDeFirma(q)) {
-                cabe(150);
-                if (img) foto(img, X, 300, 110); else y += 40;
-                raya(X, X + 300, y);
-                y += 3;
-                parrafo(valor ? (emp.name || (usuario() || {}).name || '') : 'Sin firma', { x: X, talla: 13 });
-                if (valor) parrafo(`${img ? 'Firmó' : 'Firmó (la imagen no se pudo cargar)'} el ${dia(r.submitted_at, true)}`, { x: X, talla: 12, color: GRIS });
+                // El sello en vez del dibujo, también en las de antes.
+                const f = window.datosDeFirma(valor, r);
+                if (!f) parrafo('Sin firma', { x: X, color: GRIS });
+                else {
+                    const LADO = 112, xt = X + LADO + 18;
+                    if (!enSeco) window.dibujarPatronDeFirma(c, X, y + 4, LADO, f.numero, f.codigo);
+                    const abajo = y + LADO + 12;
+                    y += 14;
+                    parrafo(f.titulo.toUpperCase(), { x: xt, ancho: ANCHO - M - xt, talla: 10, estilo: 'bold', color: GRIS });
+                    parrafo(f.nombre || (usuario() || {}).name || '', { x: xt, ancho: ANCHO - M - xt, talla: 15, estilo: 'bold' });
+                    parrafo(`No. ${f.numero}`, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
+                    parrafo(f.cuando, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
+                    parrafo(f.codigo, { x: xt, ancho: ANCHO - M - xt, talla: 12, color: GRIS });
+                    y = Math.max(y, abajo);
+                }
             } else if (window.esPreguntaDeFoto(q)) {
                 if (img) foto(img, M, UTIL, altoFoto, true);
                 else parrafo(valor ? 'La fotografía no se pudo cargar.' : 'Sin fotografía', { x: X, color: GRIS });

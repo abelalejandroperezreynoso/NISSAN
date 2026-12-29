@@ -6161,86 +6161,62 @@ html.fondo-anclado body {
 }
 
 /* =========================================
-   FIRMAR DENTRO DE UNA ENCUESTA
+   LA FIRMA ELECTRÓNICA
    =========================================
-   El mismo gesto que la firma de enterado de una difusión, pero como un tipo de
-   pregunta más. Lo que se pide escribir es el primer nombre y no la firma
-   oficial: una rúbrica hecha con el dedo no vale como la del documento de
-   identidad y un nombre a mano sí se lee. */
-/* **Una sola caja, que es el lienzo.** Esto fue un recuadro punteado con su
-   relleno alrededor de otro recuadro —el del lienzo—, dentro a su vez de la
-   tarjeta blanca de la pregunta: tres marcos anidados para un control que es
-   justo el que más sitio necesita, porque se escribe con el dedo. El punteado
-   se lo quedó el lienzo, que es donde dice lo que tenía que decir —«escribe
-   aquí»—, y con los 10px de relleno que había a cada lado el renglón para
-   firmar gana 20px de ancho y, por su proporción, otros 8 de alto.
-
-   El envoltorio se queda porque de él cuelga `esta-firmada`, que es lo que
-   pintan `marcarFirmaHecha` y `limpiarFirmaPregunta`; lo que ya no tiene es
-   caja propia. */
-.firma-pregunta {
-    display: block;
+   Se marca en la pregunta, se firma con el PIN y se enseña como un sello. */
+.firma-electronica-patron {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    margin-left: auto;
+    opacity: 0.3;
+    transition: opacity 0.25s;
 }
 
-/* `touch-action: none` es lo que deja dibujar: sin él el dedo desplaza la hoja
-   y el trazo no llega a empezar. Va con el `preventDefault` del `touchmove`,
-   que es la otra mitad y la que entienden los Safari viejos.
+.firma-electronica.esta-marcado .firma-electronica-patron { opacity: 1; }
 
-   El lienzo mide siempre lo mismo por dentro —600×240— y aquí se estira: así lo
-   dibujado no depende del ancho de la pantalla ni se pierde al girar el
-   teléfono. */
-.firma-lienzo {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 5 / 2;
-    background: white;
-    border: 1px dashed #cbd5e1;
-    border-radius: 12px;
-    touch-action: none;
-    cursor: crosshair;
-}
-
-.firma-pie {
+.sello-firma {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 8px;
+    gap: 14px;
+    padding: 12px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
 }
 
-.firma-ayuda {
+.sello-firma-patron { flex-shrink: 0; width: 96px; height: 96px; }
+
+.sello-firma-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
     font-size: 0.8rem;
     color: #64748b;
-    min-width: 0;
 }
 
-/* Firmada: el recuadro lo dice sin gastar otro renglón. Ahora el recuadro es el
-   lienzo, así que el punteado pasa a línea continua y se tiñe ahí —el fondo se
-   queda blanco, que es sobre lo que está escrito el nombre—. */
-.firma-pregunta.esta-firmada .firma-lienzo {
-    border-style: solid;
-    border-color: #a78bfa;
-}
+.sello-firma-titulo { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.sello-firma-nombre { font-size: 0.95rem; font-weight: 700; color: #1c1c1e; }
+.sello-firma-codigo { font-variant-numeric: tabular-nums; }
 
-.firma-pregunta.esta-firmada .firma-ayuda {
-    color: #6d28d9;
-    font-weight: 600;
-}
+.firma-hoja-patron { display: block; width: 120px; height: 120px; margin: 4px auto 10px; }
+.firma-hoja-texto { margin: 0 0 16px; text-align: center; font-size: 0.9rem; line-height: 1.4; color: #6b7280; }
+.firma-hoja-error { min-height: 1.3em; margin: 10px 0; text-align: center; font-size: 0.85rem; font-weight: 500; color: #ff3b30; }
 
-.firma-borrar {
-    flex-shrink: 0;
-    background: white;
-    border: 1px solid #cbd5e1;
-    color: #475569;
-    border-radius: 8px;
-    padding: 6px 14px;
-    font-size: 0.8rem;
+.firma-hoja-boton {
+    width: 100%;
+    min-height: 50px;
+    border: none;
+    border-radius: 14px;
+    background: #007aff;
+    color: white;
+    font: inherit;
     font-weight: 600;
     cursor: pointer;
 }
 
-.firma-borrar:active { transform: scale(0.96); }
+.firma-hoja-boton:disabled { opacity: 0.5; }
 
 /* ==========================================
    EL CURSO QUE HAY QUE HABER TOMADO ANTES

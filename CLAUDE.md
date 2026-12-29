@@ -50,6 +50,7 @@ Los mensajes de commit van en español.
 | `23-resumen-grupo.js` | «Ver Resumen de mi Grupo»: toda la rama de quien tiene gente a su cargo; las cuentas las saca `18-asistente.js` |
 | `24-tapar-imagen.js` | Tapar partes de una imagen antes de guardarla: pintar los recuadros y la hoja donde se corrigen |
 | `25-carpeta.js` | «Mi carpeta»: los documentos de cada quien, dibujados como hojas impresas, para una auditoría |
+| `26-firma.js` | La firma electrónica: el sello que se dibuja en vez de la firma y la hoja que pide el PIN |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -176,14 +177,12 @@ Las reglas para usarlo:
   - **El PIN se guarda como huella bcrypt** y no se puede leer ni devolver. Lo
     que se le da a quien lo olvidó es un **PIN temporal**, que al entrar
     obliga a crear el suyo (`pin_temporal`).
-  - **No hay bloqueo ni PIN prohibidos, a petición del usuario.** Al quinto
-    fallo seguido se bloqueaba el número 15 minutos, doblando hasta 24 h, y se
-    rechazaban los PIN obvios —0000, 1234, parte del número de empleado—.
-    Las dos cosas se quitaron: `acceso_fallo` sólo devuelve el motivo y
-    `acceso_pin_debil` sólo comprueba que sean 4 números. **Con eso un PIN de
-    cuatro cifras se adivina probando**, y lo sabe quien lo pidió. Las columnas
-    `intentos`, `bloqueos` y `bloqueado_hasta` y el texto de `bloqueado` siguen
-    ahí por si se vuelve a poner.
+  - **Cinco fallos seguidos bloquean el número 15 minutos** (`acceso_fallo`, en
+    `sql/firma-electronica.sql`). Se había quitado a petición del usuario y volvió
+    con la firma electrónica: un PIN que se adivina probando no firma nada. Lo
+    levanta también restablecer el PIN. Los PIN obvios (0000, 1234) siguen
+    permitidos. El `select … for update` es lo que impide saltarse el límite con
+    muchos intentos a la vez: no se quita.
   - **La migración**: quien no tiene PIN entra una vez con su número —que era
     la contraseña de antes; el nombre era el usuario y estaba a la vista en la
     lista de sugerencias, así que pedirlo no protege nada— y ahí crea su PIN y
@@ -270,8 +269,7 @@ Las reglas para usarlo:
   - Para probar sin encenderlo, el encabezado `x-sesion-estricta: 1`: aprieta esa
     petición y nunca afloja.
   - **Lo que no cierra**: un empleado con sesión sigue pudiendo leer lo de todos,
-    las imágenes se abren por su dirección pública, y un PIN de cuatro cifras sin
-    bloqueo se adivina probando.
+    las imágenes se abren por su dirección pública.
 
 - **Un teléfono puede llevar semanas con el JavaScript viejo.** No hay service
   worker ni paso de compilación: el navegador se guarda los `.js` y el `.html`
@@ -1869,114 +1867,32 @@ Las reglas para usarlo:
   `'Mal Revisada'`** —es el veredicto de alguien que miró la respuesta— ni
   `grades_json`, que reescribir puntajes pasados podría tumbar una certificación
   ya dada.
-- **La firma es un tipo de pregunta más, y no puntúa.** Recoge **la firma de
-  quien contesta** trazada con el dedo, que es el mismo gesto con el que se firma
-  de enterado una difusión de incidentes desde siempre; lo que cambia es que
-  aquí va dentro de una encuesta, así que se ordena, se edita y se borra como
-  cualquier otra pregunta. El enunciado dice de qué se deja constancia
-  —«Recibí la capacitación y entendí las reglas»— y debajo sale el renglón donde
-  se firma.
+- **La firma es electrónica: se firma con el PIN y no se guarda ningún dibujo**
+  (`26-firma.js`, `sql/firma-electronica.sql`). Se trazaba con el dedo y la imagen
+  quedaba en un bucket público: es un dato personal que se puede copiar.
 
   ```js
-  window.TIPO_PREGUNTA_FIRMA        // 'signature'
-  window.esPreguntaDeFirma(pregunta)
-  window.ANCHO_LIENZO_FIRMA  window.ALTO_LIENZO_FIRMA  window.MAX_BYTES_FIRMA
-  window.TEXTO_PEDIR_FIRMA          // «No es necesario que utilices tu firma oficial»
-
-  window.trazosDeFirma              // { idPregunta: true } mientras la hoja está abierta
-  window.montarFirmasDePreguntas()  // engancha los lienzos ya insertados
-  window.marcarFirmaHecha(qid)  window.limpiarFirmaPregunta(qid)
+  window.datosDeFirma(valor, respuesta)   // { nombre, numero, cuando, codigo, conPin } o null
+  window.dibujarPatronDeFirma(c, x, y, lado, persona, codigo)
+  window.selloDeFirmaHtml(datos)
+  await window.pedirFirma({ id, nombre, evaluacion })   // el valor a guardar, o null
   ```
 
-  **No es la firma oficial de nadie, y el recuadro lo dice con esas palabras.**
-  Una rúbrica hecha con el dedo sobre un cristal no se parece a la del documento
-  de identidad y no vale como tal; con que se lea y se reconozca quién firmó
-  basta para dejar constancia de quién estuvo. El pie del lienzo pone **«No es
-  necesario que utilices tu firma oficial»**, que es lo único que hay que
-  quitarle de la cabeza a quien va a firmar —quien intenta reproducir la suya
-  con el dedo se atasca ahí—.
-
-  Decía «Escribe tu primer nombre con el dedo», que es una instrucción donde
-  hacía falta un permiso: mandaba qué escribir sin decir por qué, y con el dedo
-  ya encima del cristal eso se lee tarde. Que un nombre a mano se reconoce mejor
-  que un garabato sigue siendo verdad y se sigue contando **a quien crea la
-  encuesta**, en el `detalle` del tipo de pregunta y en la ayuda de la hoja de
-  calificar; lo que cambió es lo que se le dice a quien firma. El texto vive en
-  un solo sitio (`TEXTO_PEDIR_FIRMA`) y lo leen los dos extremos: el pie al
-  dibujarse y `limpiarFirmaPregunta` al devolverlo tras «Borrar» —firmada, ese
-  renglón dice «Firmado»—.
-
-  Cabe en **dos renglones** a 375px sin echar fuera al botón «Borrar»
-  (`.firma-ayuda` lleva `min-width: 0`, y el pie es un flex con `gap`), así que
-  la tarjeta de la pregunta mide lo mismo que antes.
-
-  **Y no cuenta para la calificación**: es una de las tres que dejan constancia
-  y no puntúan —la regla entera está arriba, con la evidencia—. No se le escribe
-  nota, así que `calcularScoreRespuesta` ni la ve, pero cuenta como resuelta
-  (`autoGradedCount++`) para no dejar un pendiente de revisión donde no hay nada
-  que decidir.
-
-  Por eso **sí entra en `TIPOS_EN_MODO_JEFE`**: esa encuesta se guarda ya
-  calificada y sólo admite lo que se puntúa solo o no puntúa nada.
-
-  Una encuesta hecha **sólo de firmas** se guarda entonces `'Revisado'` con
-  `grades_json` vacío, que es el caso general de las tres: lo tapa
-  `tieneCalificaciones` en todas las pantallas que enseñan o comparan un
-  puntaje.
-
-  Seis cosas que hay que mantener:
-
-  - **La firma se sube al enviar, no al trazarla**, y por el mismo camino que la
-    evidencia: se comprime con `comprimirDibujo` —el único motor de compresión
-    de la aplicación, que además pone el blanco debajo porque el lienzo va
-    transparente y en JPEG eso sale negro— y se sube con `subirFotoEvaluacion`
-    al bucket `fotos-evaluaciones`. **No hay ningún script nuevo que correr**:
-    es una imagen más, y pesa menos de 3 KB. Se sube **después** de validar
-    toda la encuesta, o cada arrepentimiento dejaría un archivo huérfano.
-  - **El lienzo mide siempre 600×240 por dentro y la hoja de estilos lo
-    estira.** Así lo dibujado no depende del ancho de la pantalla ni se pierde
-    al girar el teléfono, y las coordenadas del dedo se llevan a esas unidades
-    con una regla de tres contra el recuadro medido: sin ella la firma sale
-    desplazada en cuanto la pantalla no mide 600px.
-  - **Y la caja es una sola, la del lienzo.** Fue un recuadro punteado con su
-    relleno alrededor de otro recuadro —el del lienzo— dentro de la tarjeta
-    blanca de la pregunta: tres marcos anidados encima del control que más
-    sitio necesita, porque se escribe con el dedo y no se teclea. El punteado
-    se lo quedó `.firma-lienzo`, que es donde dice lo que tenía que decir
-    —«escribe aquí»—, y `.firma-pregunta` se queda sin caja: en un iPhone de
-    375 el renglón para firmar pasa de 255×103 a **277×112**, un 18% más de
-    superficie. El envoltorio no se puede quitar aunque ya no se vea: de él
-    cuelga `esta-firmada`, que es lo que ponen y quitan `marcarFirmaHecha` y
-    `limpiarFirmaPregunta`, y lo que agrupa el lienzo con su pie.
-
-    **Firmada se dice en el borde del lienzo**, que pasa de punteado a línea
-    continua morada, y **el fondo se queda blanco**: teñirlo de morado
-    ensuciaría el nombre que se acaba de escribir encima, que es lo que hay que
-    ver. El renglón de ayuda lo acompaña diciendo «Firmado».
-  - **`touch-action: none` y `preventDefault` van juntos.** Sin ellos el dedo
-    desplaza la hoja en lugar de dibujar y el trazo no llega a empezar; los
-    oyentes de toque son no pasivos por lo mismo que el gesto de las hojas.
-  - **Si hay trazo lo dice `trazosDeFirma`, no el dibujo.** El lienzo tiene
-    píxeles igual cuando está vacío, así que no se le puede preguntar. De ahí
-    sale «falta contestar» al enviar: una encuesta se entrega entera, y una
-    firma sin trazar es una pregunta sin contestar.
-  - **Los lienzos se enganchan después de insertar las tarjetas**
-    (`montarFirmasDePreguntas`, al final del dibujo de las preguntas): el
-    marcado entra de una vez con `insertAdjacentHTML` y un `onclick` no sirve
-    para dibujar. El «soltar» del ratón es **uno solo para toda la aplicación**,
-    o cada encuesta que se abriera dejaría los suyos muertos detrás.
-  - **Al calificar se mira y ya**: la insignia dice **FIRMADA** o **SIN
-    FIRMAR** —«PENDIENTE» diría que alguien tiene que hacer algo con ella— y no
-    lleva los botones de correcto e incorrecto que llevan las de texto, como
-    ninguna de las tres que dejan constancia. Ni en modo administrador se ofrece
-    un campo para editarla: lo que se corregiría es quién firmó, y eso se arregla
-    borrando la respuesta.
-
-  Es un tipo nuevo, así que **cae de lleno en la trampa del teléfono con el
-  JavaScript viejo** (la primera de esta lista): ese código no conoce
-  `signature`, no entra en ninguna rama del `if` que dibuja los controles y
-  enseña el enunciado con nada debajo. Por eso la versión se sube en el mismo
-  cambio.
+  - **Se marca en la pregunta y el PIN se pide al enviar**, una vez por encuesta,
+    después de validar y antes de subir nada. Cancelar no pierde lo contestado.
+    Quien no tiene PIN lo crea ahí; uno temporal no firma, que lo conoce otro.
+  - **Firma quien contesta** (`quienFirma`): en prestado el colaborador, en modo
+    jefe el jefe.
+  - En `answers_json` va `{ firma: 'pin', codigo, en, por, nombre }`. La hora y el
+    código los pone la base (`acceso_firmar`), que los apunta en
+    `firmas_electronicas`, una tabla que la aplicación no puede leer ni escribir.
+  - **El sello**: las curvas salen del número de empleado —siempre las mismas para
+    esa persona— y el aro, del código. No prueba nada por sí solo.
+  - **Las firmas de antes son la dirección de una imagen** y se enseñan también con
+    su sello, como «Firma registrada»: nunca «electrónica», que no llevaron PIN. Sus
+    imágenes siguen en `signatures` y `fotos-evaluaciones`; borrarlas está pendiente
+    de que el usuario lo confirme.
+  - No puntúa y entra en `TIPOS_EN_MODO_JEFE`, como toda constancia.
 
 - **El registro de asistencia no se contesta: se confirma.** Es para pasar
   lista de una junta o una capacitación. La encuesta se dirige a quien tenía

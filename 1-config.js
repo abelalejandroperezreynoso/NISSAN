@@ -30,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-29-1';
+window.VERSION_APP = '2026-12-29-2';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -986,38 +986,14 @@ window.esPreguntaDeFoto = (pregunta) =>
 // ==========================================
 // LA FIRMA DE QUIEN CONTESTA
 // ==========================================
-// Una pregunta de firma no pregunta nada: recoge **la firma de quien contesta**
-// trazada con el dedo, que es como se firma de enterado una difusión de
-// incidentes desde que existe la aplicación. Sirve para lo mismo que allí —dejar
-// constancia de que esa persona estuvo y lo dio por recibido— pero dentro de una
-// encuesta, así que se ordena, se edita y se borra como cualquier otra pregunta.
+// Una pregunta de firma no pregunta nada: deja constancia de que esa persona lo
+// dio por recibido. Se firma con el PIN y no se guarda ningún dibujo; lo que se
+// enseña es un sello. Todo eso vive en `26-firma.js`.
 //
-// **No es la firma oficial de nadie**: una rúbrica hecha con el dedo en un
-// cristal no se parece a la del documento de identidad y no vale como tal; con
-// que se lea y se reconozca quién firmó basta para dejar constancia. Y eso es lo
-// que dice el recuadro —«No es necesario que utilices tu firma oficial»—, que
-// es lo único que hay que quitarle de la cabeza a quien va a firmar: pedirle
-// además qué escribir era una instrucción donde hacía falta un permiso. El
-// texto vive en un solo sitio.
-//
-// **Y no puntúa.** No se acierta ni se falla una firma, así que no entra en
-// `grades_json` —de modo que `calcularScoreRespuesta` la ignora— y tampoco
-// deja un pendiente de revisión donde no hay nada que decidir: el envío la da
-// por resuelta. Es la regla que comparte con la evidencia y la asistencia, y
-// está contada entera en `esPreguntaDeConstancia`.
+// **Y no puntúa**: ver `esPreguntaDeConstancia`.
 window.TIPO_PREGUNTA_FIRMA = 'signature';
 window.esPreguntaDeFirma = (pregunta) =>
     !!pregunta && pregunta.question_type === window.TIPO_PREGUNTA_FIRMA;
-
-// El lienzo se guarda a medida fija y la hoja de estilos lo estira: así el
-// dibujo no depende de lo ancha que sea la pantalla ni hay que rehacerlo al
-// girar el teléfono —lo que se mide es el recuadro, y las coordenadas del dedo
-// se llevan a estas unidades—. Tres a uno es la proporción de un renglón de
-// firma y lo que deja sitio para un nombre sin que el dedo se salga.
-window.ANCHO_LIENZO_FIRMA = 600;
-window.ALTO_LIENZO_FIRMA = 240;
-window.MAX_BYTES_FIRMA = 60 * 1024;
-window.TEXTO_PEDIR_FIRMA = 'No es necesario que utilices tu firma oficial';
 
 // Una pregunta de asistencia no se contesta: se confirma. Sirve para pasar
 // lista de una junta o una capacitación —la encuesta se dirige a quien tenía
@@ -1841,7 +1817,7 @@ window.TIPOS_DE_PREGUNTA = [
     {
         valor: window.TIPO_PREGUNTA_FIRMA,
         nombre: 'Firma',
-        detalle: 'Se firma con el dedo en la pantalla, como la de enterado de una difusi\u00f3n. Se pide escribir el primer nombre y no la firma oficial. Queda como constancia y no cuenta para la calificaci\u00f3n.',
+        detalle: 'Se firma con el PIN de quien contesta, sin dibujar nada, y queda un sello con su nombre, la fecha y la hora. Queda como constancia y no cuenta para la calificación.',
         enunciado: 'De qu\u00e9 se deja constancia al firmar\u2026'
     },
     {
@@ -5538,6 +5514,7 @@ window.textoDeAcceso = (r) => {
         case 'ya_tiene_pin': return 'Ya tienes PIN. Entra con tu número de empleado y tu PIN.';
         case 'sesion': return 'Para esto hace falta haber entrado con tu número y tu PIN. Cierra sesión y vuelve a entrar.';
         case 'sin_permiso': return 'Sólo puedes restablecer el PIN de la gente a tu cargo.';
+        case 'temporal': return 'Tu PIN es temporal y no sirve para firmar. Cierra sesión, entra con él y crea el tuyo.';
         case 'propio': return 'Tu propio PIN se cambia desde tu perfil, con «Cambiar mi PIN».';
         case 'inactivo': return 'Esa persona está dada de baja.';
         case 'no_existe': return 'No hay nadie con ese número de empleado.';
