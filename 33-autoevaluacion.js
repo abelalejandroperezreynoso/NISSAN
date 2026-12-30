@@ -118,74 +118,104 @@
         return salida;
     };
 
-    // ---------- La hoja ----------
-    const E = 2.6, ANCHO = 620, ALTO = 802, X = 24, W = ANCHO - X * 2, AZUL = '#1e3a5f', GRIS = '#eef2f7';
-    window.hojaDeAutoevaluacion = async (r, lista) => {
-        const resp = r.answers_json || {}, niveles = resp[window.LLAVE_NIVELES] || {}, a = resp[window.LLAVE_AUDITORIA], f = ficha(r.employee_id) || {};
-        const filas = lista.filter(q => niveles[q.id]).map(q => ({ n: punto(q), t: q.question_text, m: niveles[q.id], v: suma(niveles[q.id]), c: (window.motivosDeRespuesta(r) || {})[q.id] || '' })).sort((x, y) => x.n - y.n);
-        const media = (l) => l.length ? (l.reduce((s, x) => s + x.v, 0) / l.length).toFixed(1) : '—';
-        const lienzos = [];
-        let c;
-        const nueva = () => { const l = document.createElement('canvas'); l.width = Math.round(ANCHO * E); l.height = Math.round(ALTO * E); c = l.getContext('2d'); c.scale(E, E); c.fillStyle = '#fff'; c.fillRect(0, 0, ANCHO, ALTO); lienzos.push(l); };
-        const letra = (px, b) => { c.font = `${b ? 'bold ' : ''}${px}px Calibri, Carlito, Helvetica, Arial, sans-serif`; };
-        const partir = (t, w) => { const o = []; String(t).split('\n').forEach(p => { let s = ''; p.split(/\s+/).filter(Boolean).forEach(q => { const j = s ? `${s} ${q}` : q; if (s && c.measureText(j).width > w) { o.push(s); s = q; } else s = j; }); o.push(s); }); return o; };
-        const celda = (x, y, w, h, t, { px = 9.5, b, a: al = 'left', color = '#222', fondo } = {}) => {
+    // ---------- La hoja: el formato V3 ----------
+    // El resumen y sus tres tablas, con los textos, las columnas y los colores del Excel de
+    // la auditoría, que están en `33-formato-5rgsm.json`. Cada tabla va en una hoja carta
+    // de pie, para que conviva en el montón con las demás; se amplía para leerla.
+    let formato = null;
+    const traerFormato = () => formato || (formato = fetch(`33-formato-5rgsm.json?v=${window.VERSION_APP}`).then(r => { if (!r.ok) throw new Error('no se encontró el formato'); return r.json(); }).catch(e => { formato = null; throw e; }));
+    const OSCURO = '#44546a', SALMON = '#f8cbad';
+    const COLOR = { 1: ['#c6efce', '#166534', '1 · Cumple'], 0.5: ['#ffeb9c', '#8a4b08', '0.5 · A medias'], 0: ['#ffc7ce', '#991b1b', '0 · No cumple'] };
+    // Una hoja en blanco de `ancho` unidades, con lo que se usa para dibujar en ella.
+    const hojaNueva = (ancho, pixeles) => {
+        const l = document.createElement('canvas'), alto = Math.round(ancho * 802 / 620), e = pixeles / ancho;
+        l.width = pixeles; l.height = Math.round(alto * e);
+        const c = l.getContext('2d');
+        c.scale(e, e); c.fillStyle = '#fff'; c.fillRect(0, 0, ancho, alto);
+        const letra = (px, b) => { c.font = `${b ? 'bold ' : ''}${px}px Arial, Helvetica, sans-serif`; };
+        const partir = (t, w) => { const o = []; String(t ?? '').split('\n').forEach(p => { let s = ''; p.split(/\s+/).filter(Boolean).forEach(q => { const j = s ? `${s} ${q}` : q; if (s && c.measureText(j).width > w) { o.push(s); s = q; } else s = j; }); o.push(s); }); return o; };
+        const mide = (t, w, px, b) => { letra(px, b); return t ? partir(t, w - 8).length * px * 1.2 + 6 : 0; };
+        const celda = (x, y, w, h, t, { px = 9.5, b, a = 'left', arriba, color = '#111', fondo } = {}) => {
             if (fondo) { c.fillStyle = fondo; c.fillRect(x, y, w, h); }
-            c.strokeStyle = '#888'; c.lineWidth = 0.6; c.strokeRect(x, y, w, h);
+            c.strokeStyle = '#333'; c.lineWidth = 0.7; c.strokeRect(x, y, w, h);
             let s;
-            for (;; px -= 0.5) { letra(px, b); s = partir(t ?? '', w - 8); if (px <= 5.5 || (s.length * px * 1.2 <= h - 2 && s.every(q => c.measureText(q).width <= w - 6))) break; }
-            c.fillStyle = color; c.textAlign = al;
-            s.forEach((q, i) => c.fillText(q, al === 'center' ? x + w / 2 : x + 4, y + h / 2 - s.length * px * 0.6 + px * 1.2 * i + px * 0.95));
+            for (;; px -= 0.5) { letra(px, b); s = partir(t, w - 8); if (px <= 5 || (s.length * px * 1.2 <= h - 2 && s.every(q => c.measureText(q).width <= w - 4))) break; }
+            c.fillStyle = color; c.textAlign = a;
+            const y0 = arriba ? y + 3 : y + h / 2 - s.length * px * 0.6;
+            s.forEach((q, i) => c.fillText(q, a === 'center' ? x + w / 2 : x + 4, y0 + px * 1.2 * i + px * 0.95));
             c.textAlign = 'left';
         };
-        const COL = [20, 146, 22, 22, 22, 22, 22, 34]; COL.push(W - COL.reduce((s, x) => s + x, 0));
-        const FIRMAS = 104, FIN = ALTO - 30;
-        let y;
-        const titulos = () => { let x = X; ['No.', 'Punto', 'N1', 'N2', 'N3', 'N4', 'N5', 'Calif.', 'Comentarios'].forEach((t, i) => { celda(x, y, COL[i], 18, t, { b: 1, a: i === 1 || i === 8 ? 'left' : 'center', fondo: '#dbe4ef' }); x += COL[i]; }); y += 18; };
-        nueva();
-        y = 22;
-        celda(X, y, W, 28, 'Autoevaluación de las 5 Reglas de Seguridad en Mantenimiento', { px: 15, b: 1, a: 'center', color: '#fff', fondo: AZUL });
-        y += 28;
-        [['Supervisor', nombre(r.employee_id), 'Fecha', fecha(r.submitted_at)], ['Departamento', f.department || f.dept || '', 'Promedio', `${media(filas)} de 5`]].forEach(([k, v, k2, v2]) => {
-            celda(X, y, 80, 19, k, { b: 1, fondo: GRIS }); celda(X + 80, y, W - 230, 19, v, { px: 10.5 });
-            celda(X + W - 150, y, 62, 19, k2, { b: 1, fondo: GRIS }); celda(X + W - 88, y, 88, 19, v2, { px: 10.5, b: k2 === 'Promedio' }); y += 19;
-        });
-        y += 6;
-        titulos();
-        // La letra más grande con la que cabe todo en una hoja; si ninguna, sigue en otra.
-        const alto = (x, px) => { letra(px); const h = partir(x.c, COL[8] - 8).length * px * 1.2 + 5; letra(9, 1); return Math.max(h, partir(x.t, COL[1] - 8).length * 10.8 + 4, 18); };
-        const total = (px) => filas.reduce((s, x) => s + alto(x, px), 0) + BLOQUES.length * 15;
-        const px = [9.5, 9, 8.5, 8, 7.5, 7].find(p => y + total(p) <= FIN - FIRMAS) || 8.5;
-        const COLOR = { 1: ['#dcfce7', '#166534', '1'], 0.5: ['#ffedd5', '#9a3412', '0.5'], 0: ['#fee2e2', '#991b1b', '0'] };
+        const parada = (x, y, w, h, t) => { c.strokeStyle = '#333'; c.lineWidth = 0.7; c.strokeRect(x, y, w, h); c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(-Math.PI / 2); letra(11, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(t, 0, 4); c.restore(); };
+        return { l, c, alto, letra, partir, mide, celda, parada };
+    };
+    const resumen = (F, r, puntos, a) => {
+        const X = 34, W = 552, { l, c, letra, partir, celda } = hojaNueva(620, 1612), f = ficha(r.employee_id) || {}, media = (de, al) => { const s = puntos.filter(p => p.n >= de && p.n <= al); return s.length ? (s.reduce((t, p) => t + p.v, 0) / s.length).toFixed(1) : '—'; };
+        let y = 28;
+        letra(12.5, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(F.resumen, 310, y + 8); c.textAlign = 'left';
+        y += 24;
+        [['Supervisor', nombre(r.employee_id), 'Fecha', fecha(r.submitted_at)], ['Departamento', f.department || f.dept || '', 'Folio', r.id]].forEach(([k, v, k2, v2]) => { celda(X, y, 90, 20, k, { b: 1, fondo: '#e7e6e6' }); celda(X + 90, y, W - 230, 20, v, { px: 10.5 }); celda(X + W - 140, y, 50, 20, k2, { b: 1, fondo: '#e7e6e6' }); celda(X + W - 90, y, 90, 20, v2, { px: 10.5 }); y += 20; });
+        y += 12;
+        const COL = [124, 232, 40, 52, 52, 52], xs = COL.reduce((l2, w) => l2.concat(l2[l2.length - 1] + w), [X]), cab = { b: 1, a: 'center', color: '#fff', fondo: OSCURO, px: 10.5 };
+        celda(xs[0], y, COL[0] + COL[1], 22, 'Activity Item', cab); celda(xs[2], y, 40, 22, 'No.', cab); celda(xs[3], y, 52, 22, 'Score', cab); celda(xs[4], y, 104, 22, 'Average', cab);
+        y += 22;
+        const arriba = y, H = 25;
         BLOQUES.forEach(([t, de, al]) => {
-            const son = filas.filter(x => x.n >= de && x.n <= al);
-            if (!son.length) return;
-            if (y + 40 > FIN) { nueva(); y = 24; titulos(); }
-            celda(X, y, W, 15, `${t} · promedio ${media(son)}`, { b: 1, px: 9.5, color: AZUL, fondo: GRIS }); y += 15;
-            son.forEach(q => {
-                const h = alto(q, px);
-                if (y + h > FIN) { nueva(); y = 24; titulos(); }
-                let x = X;
-                celda(x, y, COL[0], h, q.n, { a: 'center', b: 1 }); x += COL[0];
-                celda(x, y, COL[1], h, q.t, { px: 9, b: 1 }); x += COL[1];
-                [1, 2, 3, 4, 5].forEach(n => { const m = COLOR[q.m[n]]; celda(x, y, 22, h, m ? m[2] : '—', { a: 'center', b: 1, fondo: m && m[0], color: m ? m[1] : '#888' }); x += 22; });
-                celda(x, y, COL[7], h, q.v, { a: 'center', b: 1, px: 11.5 }); x += COL[7];
-                celda(x, y, COL[8], h, q.c, { px }); y += h;
-            });
+            const h = (al - de + 1) * H;
+            celda(xs[0], y, COL[0], h, t, { px: 10.5, a: 'center' }); celda(xs[4], y, 52, h, media(de, al), { px: 12, b: 1, a: 'center' });
+            for (let n = de; n <= al; n++) { const p = puntos.find(q => q.n === n); celda(xs[1], y, COL[1], H, F.nombres[n], { px: 9.5 }); celda(xs[2], y, 40, H, n, { a: 'center', px: 10.5 }); celda(xs[3], y, 52, H, p ? p.v : '—', { a: 'center', b: 1, px: 12 }); y += H; }
         });
-        if (y > FIN - FIRMAS) { nueva(); y = 24; }
-        const yo = FIN - FIRMAS + 6, w2 = W / 2;
-        celda(X, yo, w2, 17, 'Autoevaluó: supervisor', { b: 1, a: 'center', fondo: GRIS }); celda(X + w2, yo, w2, 17, 'Revisó: jefe inmediato', { b: 1, a: 'center', fondo: GRIS });
-        celda(X, yo + 17, w2, 77, `${nombre(r.employee_id)}\nNo. ${r.employee_id} · ${fecha(r.submitted_at)}\nFolio ${r.id}`, { px: 10.5 });
-        c.strokeRect(X + w2, yo + 17, w2, 77);
+        celda(xs[5], arriba, 52, y - arriba, media(1, 17), { a: 'center', b: 1, px: 16 });
+        y += 14;
+        const w = W / 2, h = 98;
+        celda(X, y, w, 18, 'Autoevaluó: supervisor', { b: 1, a: 'center', fondo: '#e7e6e6' }); celda(X + w, y, w, 18, 'Revisó: jefe inmediato', { b: 1, a: 'center', fondo: '#e7e6e6' });
+        celda(X, y + 18, w, h, `${nombre(r.employee_id)}\nNo. ${r.employee_id} · ${fecha(r.submitted_at)}`, { px: 10.5 }); c.strokeRect(X + w, y + 18, w, h);
         if (a && a.firma) {
-            window.dibujarQrDeFirma(c, X + w2 + 5, yo + 22, 56, a.por, a.firma.codigo);
-            let z = yo + 31;
-            const pon = (t, p, b, max) => { letra(p, b); c.fillStyle = '#222'; partir(t, w2 - 76).slice(0, max).forEach(s => { c.fillText(s, X + w2 + 68, z); z += p * 1.25; }); };
-            pon(a.nombre, 10, 1, 2); pon(`No. ${a.por} · ${fecha(a.firma.en)} · ${a.firma.codigo}`, 8, 0, 2); pon(a.comentario, 8.5, 0, 4);
-        } else { letra(10.5); c.fillStyle = '#b91c1c'; c.textAlign = 'center'; c.fillText('Pendiente de firma', X + w2 * 1.5, yo + 58); c.textAlign = 'left'; }
-        lienzos.forEach((l, i) => { const k = l.getContext('2d'); k.font = '7.5px Helvetica, Arial, sans-serif'; k.fillStyle = '#666'; k.fillText('1: cumple · 0.5: a medias · 0: no cumple. La calificación es la suma de los niveles. Formato V3, abril de 2026.', X, ALTO - 14); k.textAlign = 'right'; k.fillText(`Hoja ${i + 1} de ${lienzos.length}`, X + W, ALTO - 14); });
-        return Promise.all(lienzos.map(l => new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.92))));
+            window.dibujarQrDeFirma(c, X + w + 6, y + 25, 58, a.por, a.firma.codigo);
+            let z = y + 34;
+            [[a.nombre, 10, 1, 2], [`No. ${a.por} · ${fecha(a.firma.en)} · ${a.firma.codigo}`, 8, 0, 2], [a.comentario, 8.5, 0, 5]].forEach(([t, px, b, max]) => { letra(px, b); c.fillStyle = '#222'; partir(t, w - 78).slice(0, max).forEach(s => { c.fillText(s, X + w + 70, z); z += px * 1.25; }); });
+        } else { letra(11); c.fillStyle = '#b91c1c'; c.textAlign = 'center'; c.fillText('Pendiente de firma', X + w * 1.5, y + 70); c.textAlign = 'left'; }
+        return l;
+    };
+    const tabla = (F, son, puntos) => {
+        const X = 20, k = hojaNueva(1100, 2530), { l, c, alto, letra, mide, celda, parada } = k;
+        // Bloque, punto, No., objetivo, requisitos, rótulo, los cinco niveles y la calificación.
+        const COL = [22, 66, 24, 96, 118, 58, 126, 126, 126, 126, 126, 46], xs = COL.reduce((o, w) => o.concat(o[o.length - 1] + w), [X]), NIV = xs[11] - xs[6], RES = 15;
+        let y = 34;
+        letra(14, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(F.titulo, 550, y - 6); c.textAlign = 'left';
+        const cab = { b: 1, a: 'center', color: '#fff', fondo: OSCURO, px: 9.5 };
+        celda(xs[0], y, COL[0] + COL[1], 24, 'Elementos de actividad', cab);
+        ['No.', 'Objetivo de evaluación', 'Resumen de requisitos', '', 'Nivel 1', 'Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5', 'Score'].forEach((t, i) => celda(xs[i + 2], y, COL[i + 2], 24, t, cab));
+        y += 24;
+        const datos = son.map(p => ({ p, d: puntos.find(q => q.n === p.n) }));
+        const medir = (px) => datos.map(({ p, d }) => {
+            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => mide(t, COL[6 + i], px)), 20)), com = Math.max(26, mide(d ? d.c : '', NIV, px + 1.5));
+            const propio = filas.reduce((s, h) => s + h, 0) + RES + com, total = Math.max(propio, mide(p.objetivo, COL[3], px), mide(p.requisitos, COL[4], px), mide(p.nombre, COL[1], px + 1, 1));
+            return { filas, com: com + total - propio, total };
+        });
+        const FIN = alto - 24, entra = (m) => y + m.reduce((s, x) => s + x.total, 0) <= FIN;
+        let px = 10, m = medir(px);
+        while (!entra(m) && px > 5) m = medir(px -= 0.25);
+        const desde = y;
+        BLOQUES.forEach(([t, de, al]) => { const h = datos.reduce((s, x, i) => s + (x.p.n >= de && x.p.n <= al ? m[i].total : 0), 0); if (h) { parada(xs[0], y, COL[0], h, h < 170 ? t.split(' de las ')[0] : t); y += h; } });
+        y = desde;
+        datos.forEach(({ p, d }, i) => {
+            const { filas, com, total } = m[i], marca = (d || {}).m || {};
+            celda(xs[1], y, COL[1], total, p.nombre, { px: px + 1, b: 1, a: 'center' }); celda(xs[2], y, COL[2], total, p.n, { px: 11, a: 'center' });
+            celda(xs[3], y, COL[3], total, p.objetivo, { px }); celda(xs[4], y, COL[4], total, p.requisitos, { px }); celda(xs[11], y, COL[11], total, d ? d.v : '—', { px: 20, b: 1, a: 'center' });
+            p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null })); y += filas[j]; });
+            celda(xs[5], y, COL[5], RES, 'Resultado', { px: 8.5, a: 'center', fondo: SALMON });
+            [1, 2, 3, 4, 5].forEach(n => { const o = COLOR[marca[n]]; celda(xs[5 + n], y, COL[5 + n], RES, o ? o[2] : '—', { px: 9, b: 1, a: 'center', color: o && o[1], fondo: o && o[0] }); });
+            y += RES;
+            celda(xs[5], y, COL[5], com, 'Comentarios', { px: 8.5, a: 'center', fondo: SALMON }); celda(xs[6], y, NIV, com, d ? d.c : '', { px: px + 1.5 }); y += com;
+        });
+        return l;
+    };
+    window.hojaDeAutoevaluacion = async (r, lista) => {
+        const F = await traerFormato(), resp = r.answers_json || {}, niveles = resp[window.LLAVE_NIVELES] || {}, motivos = window.motivosDeRespuesta(r) || {};
+        const puntos = lista.filter(q => niveles[q.id]).map(q => ({ n: punto(q), m: niveles[q.id], v: suma(niveles[q.id]), c: motivos[q.id] || '' }));
+        const lienzos = [resumen(F, r, puntos, resp[window.LLAVE_AUDITORIA]), ...F.hojas.map(h => tabla(F, h, puntos))];
+        lienzos.forEach((l, i) => { const k = l.getContext('2d'), e = i ? 1100 : 620, H = l.height / (l.width / e); k.font = `${i ? 9 : 7.5}px Arial, Helvetica, sans-serif`; k.fillStyle = '#666'; k.fillText(`${nombre(r.employee_id)} · ${fecha(r.submitted_at)} · Folio ${r.id}`, 20, H - 9); k.textAlign = 'right'; k.fillText(`Hoja ${i + 1} de ${lienzos.length}`, e - 20, H - 9); });
+        return Promise.all(lienzos.map(l => new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9))));
     };
 
     // ---------- Quien la revisa ----------
@@ -233,7 +263,7 @@
             el('sub-modal-autoevaluacion').innerText = nombre(r.employee_id);
             el('cuerpo-modal-autoevaluacion').innerHTML = `
                 <button type="button" class="observacion-miniatura" onclick="window.verAutoevaluacionAbierta()" aria-label="Ver la hoja en grande"><img src="${urls[0]}" alt="Hoja de la autoevaluación"></button>
-                <div class="observacion-nota">Toca la hoja para leerla en grande.</div>
+                <div class="observacion-nota">Toca la hoja para ver las 4 páginas en grande, con los comentarios.</div>
                 <div class="hoja-grupo-titulo">Tu comentario</div>
                 <div class="hoja-grupo"><textarea id="autoevaluacion-comentario" rows="3" maxlength="240" placeholder="Qué revisaste, o qué tiene que corregir"></textarea></div>
                 <button type="button" class="riesgo-boton" data-revisar onclick="window.revisarAutoevaluacion(true)">Firmar con mi PIN</button>

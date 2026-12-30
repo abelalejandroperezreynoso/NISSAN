@@ -1,0 +1,407 @@
+{
+ "titulo": "Tabla de evaluación de las actividades de seguridad basadas en las Cinco Reglas de Seguridad del Mantenimiento",
+ "resumen": "Resultado de las Actividades de Seguridad de Mantenimiento: Resumen de Evaluación",
+ "nombres": {
+  "1": "Evaluación de riesgos",
+  "2": "Junta de seguridad",
+  "3": "Despliegue horizontal de contramedidas derivadas de incidentes en otros departamentos",
+  "4": "Patrulla de seguridad",
+  "5": "Para・Avisa・Espera",
+  "6": "Capacitación en seguridad",
+  "7": "Reglas de seguridad",
+  "8": "Actividad crítica para la seguridad",
+  "9": "Concientizar sobre la seguridad en el trabajo diario",
+  "10": "Observación de Trabajo",
+  "11": "Instrucción sobre el ''KY-Antes-de-trabajo'' (Evaluación de riesgos)",
+  "12": "Implementación de 5S",
+  "13": "El trabajo se debe llevar a cabo mediante ‘Trabajo en equipo’",
+  "14": "Seleccionar un ‘’Líder de trabajo’",
+  "15": "‘''KY-antes-del trabajo’ (evaluación de riesgos) y ‘KY-Punto-de-cambio’.",
+  "16": "Des-energice y coloque la tarjeta de seguridad/candado.",
+  "17": "Compruebe y garantice la seguridad del área de trabajo y dispositivos/equipos que se utilizan"
+ },
+ "hojas": [
+  [
+   {
+    "n": 1,
+    "nombre": "Evaluación de riesgos",
+    "objetivo": "Además del KY antes del trabajo, se identifican y se verifican de forma planificada y periódica los factores de riesgo en los equipos, el entorno de trabajo y las tareas, se implementan contramedidas.",
+    "requisitos": "Debe ser capaz de explicar los siguientes puntos utilizando documentos escritos, cómo se implementa la evaluación de riesgos (incluida la explicación de la hoja de evaluación de riesgos), las reglas de operación, el estado de los riesgos identificados y las contramedidas aplicadas.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Se han identificado riesgos (0.2 casos o más por persona al mes).",
+      "",
+      "",
+      "· Todos los miembros identifican riesgos (al menos un caso por persona al mes).\n· Los riesgos se detectan a través del KY antes del trabajo, los memos de casi accidente (Hiyari hatto), la revisión del HOE, las reuniones de seguridad y las patrullas de seguridad.",
+      ""
+     ],
+     [
+      "Ítem de evaluación",
+      "Se han implementado parcialmente contramedidas para los riesgos de alto nivel (riesgos que pueden derivar en accidentes laborales si no se atienden; niveles 3 y 4, aplicables solo a NML), pero la mayoría aún no se ha implementado.",
+      "Se han implementado contramedidas en un 50% o más frente a riesgos altos. (riesgos que, si no se abordan, pueden derivar en accidentes laborales; niveles 3 y 4, aplicables únicamente a NML).",
+      "Se han implementado contramedidas para todos los riesgos altos. (Riesgos que, si no se abordan, pueden causar accidentes laborales; niveles 3 y 4, aplicables únicamente a NML)",
+      "",
+      "Se han implementado contramedidas para todos los niveles de riesgo, y su contenido ha sido compartido entre todos los miembros del grupo."
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "nombre": "Junta de Seguridad",
+    "objetivo": "Verifique si se realizan juntas de seguridad a nivel de planta, del departamento de mantenimiento y de cada grupo. Además, asegúrese de que todos los miembros estén informados sobre el contenido de dichas reuniones.",
+    "requisitos": "Debe poder explicar, mediante un documento escrito, lo siguiente: el contenido de las reuniones de seguridad a nivel de planta, del departamento y de cada grupo; el método de difusión de la información, la evidencia de que dicha información ha sido efectivamente compartida, el propósito de cada una de estas reuniones.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Se celebra una reunión de seguridad a nivel de planta, y al menos una vez al mes se informa al SV sobre los resultados de las actividades de seguridad y los problemas detectados.",
+      "El contenido de la reunión de seguridad a nivel de planta se comunica a todos los miembros. La información de la reunión se explica de forma clara y existe evidencia de que todos han sido informados, como una lista de asistencia con las firmas de los participantes.",
+      "Se lleva a cabo una reunión sobre la seguridad a nivel del departamento de mantenimiento. En esta reunión se informan los resultados de las actividades de seguridad y los problemas detectados, y se discute el avance de las contramedidas correspondientes.",
+      "Se lleva a cabo una reunión sobre la seguridad a nivel de grupo (SV), en la que se informan los resultados de las actividades de seguridad, los problemas detectados y se discute el avance de las contramedidas correspondientes.",
+      "La reunión de seguridad se lleva a cabo a nivel de grupo (SV) , en la que se analizan los resultados de las actividades de seguridad, las contramedidas frente a los problemas detectados, y todos los miembros del grupo están debidamente informados sobre su contenido."
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "nombre": "Despliegue horizontal de contramedidas derivadas de incidentes en otros departamentos",
+    "objetivo": "Se difunde la información sobre las lesiones laborales ocurridas en el área de mantenimiento, así como en otros departamentos y plantas. Con base en esa información, se han implementado contramedidas adaptadas al propio lugar de trabajo.",
+    "requisitos": "Debe poder explicar lo siguiente con el documento escrito: Cómo se difunde la información sobre las lesiones laborales y accidentes ocurridos en otros departamentos.\nCómo se gestionan las contramedidas y cuál es el estado de progreso de dichas acciones. La razón por la cual es necesario establecer contramedidas específicas para su propio lugar de trabajo. Además, la explicación debe basarse en documentos que contengan toda esta información.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Se difunde/comparte información sobre accidentes laborales del área de mantenimiento que ocurrieron en otros shops y otras plantas.",
+      "También se difunde/comparte información sobre accidentes laborales ocurridos en departamentos distintos al de mantenimiento.",
+      "Con base a la información desplegada horizontalmente, se llevan a cabo las siguientes actividades, instruidas por el departamento de Recursos Humanos y los niveles superiores: revisión de equipos y trabajos similares, implementación de contramedidas, seguimiento y gestión del progreso.",
+      "En caso de que ocurran accidentes en el área de mantenimiento, además de las instrucciones de A5S, del departamento de seguridad de la planta, de BM2 y de los superiores, el SV también toma la iniciativa de analizar el accidente, adaptarlo a las tareas de su propio lugar de trabajo, y formular y ejecutar contramedidas.",
+      "Incluso en el caso de accidentes laborales que ocurren fuera del área de mantenimiento, el SV toma la iniciativa de adaptar el accidente a las tareas de su propio lugar de trabajo y formular y ejecutar contramedidas."
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "nombre": "Patrulla de Seguridad",
+    "objetivo": "Asegúrese de lo siguiente:\n* ¿Se realiza una actividad (patrulla de seguridad) para verificar el estado de los equipos y las condiciones de trabajo?\n* ¿Se implementan contramedidas basadas en los hallazgos de la patrulla?\n* ¿La patrulla de seguridad contribuye a aumentar la conciencia sobre la seguridad?",
+    "requisitos": "Debe poder explicar lo siguiente mediante documentos escritos:\n* Cómo se lleva a cabo la patrulla de seguridad.\n* Cómo se gestionan las contramedidas derivadas de la patrulla de seguridad y cuál es el estado de avance de dichas contramedidas.\n* Debe poder explicar lo anterior utilizando documentos en los que dicha información esté registrada.\n* Puede explicar utilizando los documentos que documentos escritos: como realiza la patrulla de seguridad, como administra las contramedidas basadas en la patrulla de seguridad, el progreso de contramedidas",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Se lleva a cabo una actividad para verificar las condiciones de seguridad de los equipos y las tareas. (Patrulla de seguridad)",
+      "La actividad (patrulla de seguridad) se lleva a cabo de forma periódica, conforme al plan establecido, enfocándose en el propio lugar de trabajo para verificar el estado de seguridad de los equipos y las operaciones.",
+      "Los factores de riesgo detectados durante la patrulla de seguridad en el propio lugar de trabajo se registran en una lista, y las contramedidas se planifican con una gestión adecuada del cronograma.",
+      "Las contramedidas frente a los factores de riesgo detectados durante la patrulla de seguridad en el propio lugar de trabajo se implementan de manera oportuna, sin presentar retrasos.",
+      "En la patrulla de seguridad participan no solo los SVs, sino también todos los integrantes (técnicos) del grupo."
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "nombre": "Detente-Avisa-Espera",
+    "objetivo": "Verifique si se comprende y se aplica la interpretación de 'Detente-Avisa-Espera' de mantenimiento.",
+    "requisitos": "Todos deben ser capaces de explicar la interpretación específica de \"Detente-Avisa-Espera\" para mantenimiento. También deben poder describir casos en los que realmente detuvieron algo o fueron llamados después de detención. Esta explicación debe poder presentarse en documentos escritos.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Todos los SSVs y SVs conocen la regla de 'Detente-Avisa-Espera' y pueden explicar la interpretación específica para mantenimiento de cada acción según lo descrito en el manual)",
+      "El líder de grupo y el líder de trabajo conocen la regla de 'Detente-Avisa-Espera' y pueden explicar la interpretación específica de mantenimiento de cada acción según lo descrito en el manual).",
+      "Algunos técnicos de mantenimiento conocen la regla de 'Detente-Avisa-Espera' y pueden explicar la interpretación específica de mantenimiento de cada acción según lo descrito en el manual.",
+      "Todos los técnicos de mantenimiento conocen la regla de 'Detente-Avisa-Espera' y pueden explicar la interpretación específica de mantenimiento de cada acción según lo descrito en el manual).",
+      "Cuando ocurre una anomalía durante el trabajo de mantenimiento, se practica la regla de 'Detente-Avisa-Espera'. (El SV puede explicar ejemplos pasados en los que fue llamado por un problema de seguridad)."
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "nombre": "Capacitación en seguridad",
+    "objetivo": "Verifique si se lleva acabo capacitación sobre los estándares de seguridad, las habilidades en seguridad y la sensibilización ante los riesgos.",
+    "requisitos": "Se puede explicar la planificación y el estado de implementación de la capacitación sobre todas las normas de seguridad (tanto las de la planta como las del lugar de trabajo). También se puede explicar que se enseñan los puntos clave de seguridad dentro de las habilidades de mantenimiento. Todo esto se puede demostrar utilizando documentos como reglas, manuales y planes de capacitación.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Se imparte capacitación sobre las reglas y los estándares de seguridad que deben cumplirse.",
+      "Se imparte capacitación en seguridad a los trabajadores de mantenimiento que regresan de una ausencia prolongada.",
+      "La capacitación en seguridad se lleva a cabo conforme al plan o cronograma establecido.",
+      "Se imparte capacitación para aumentar la sensibilidad ante los riesgos, incluyendo formación en KYT (entrenamiento para identificar factores de riesgo en el trabajo) y en los métodos de ejecución del KY-antes-de-trabajo.",
+      "Se llevan a cabo simulacros (entrenamientos vivenciales), como el uso de equipos que simulan situaciones de atrapamiento en maquinaria, con el fin de concienciar sobre la gravedad de los accidentes y aumentar aún más la sensibilidad ante los riesgos."
+     ],
+     [
+      "Ítem de evaluación",
+      "Se enseñan los puntos clave de seguridad relacionados con las habilidades técnicas fundamentales (como la limadura, el taladrado, el roscado y otros trabajos manuales) y las habilidades técnicas básicas.",
+      "Se comprende el propósito, el momento oportuno de evaluación y las herramientas utilizadas en las actividades de reducción de carga de trabajo (ergonomía).",
+      "En cuanto a las habilidades técnicas específicas del taller (por ejemplo, trabajos de reparación de equipos propios del área), las normas de seguridad que deben cumplirse están descritas en las HOE, los estándares de inspección, OPL y otros documentos. (Se detallan las precauciones relacionadas con trabajos de alto riesgo, tales como: labores en zonas con riesgo de atrapamiento, trabajos en altura o dentro de fosas, manipulación de cargas pesadas, trabajos con fuentes de calor, maniobras con eslingas y transporte con vehículos motorizados, entre otros. )",
+      "",
+      "Se imparte de forma periódica una formación de refrescamiento sobre los puntos clave de seguridad relacionados con las habilidades técnicas fundamentales."
+     ],
+     [
+      "Ítem de evaluación",
+      "",
+      "",
+      "",
+      "",
+      "Existe un sistema para evaluar individualmente a cada técnico de mantenimiento en materia de seguridad, y con base en los resultados de dicha evaluación, se proporciona capacitación enfocada en sus áreas de mejora (debilidades)."
+     ]
+    ]
+   },
+   {
+    "n": 7,
+    "nombre": "Reglas de Seguridad",
+    "objetivo": "Verifique si todos los miembros han comprendido las 5 Reglas de Seguridad y sus detalles, y si están actuando conforme a ellas en el desempeño de sus tareas.",
+    "requisitos": "Todos los miembros deben ser capaces de explicar lo siguiente: los trabajos que permiten realizarse en solitario, los trabajos que requieren trabajo en equipo en cualquier circunstancia, el rol del líder de trabajo y el rol de colaboradores del grupo.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Todos los SSV y SV conocen las 5 Reglas de Seguridad de Mantenimiento. (Pueden explicar en detalle cada una de ellas, tal como están descritas en el manual.)",
+      "Algunos líderes de equipo y líderes de trabajo conocen las 5 Reglas de Seguridad de Mantenimiento. (Pueden explicar los detalles de cada regla descrita en el manual).",
+      "Todos los líderes de equipo y líderes de trabajo conocen las 5 Reglas de Seguridad de Mantenimiento. (Pueden explicar en detalle cada una de ellas, tal como están descritas en el manual).",
+      "Todos los técnicos de mantenimiento conocen las 5 Reglas de Seguridad de Mantenimiento. (Pueden explicar en detalle cada una de ellas, tal como están descritas en el manual).",
+      "Todos los técnicos de mantenimiento pueden explicar cómo se aplican las 5 Reglas de Seguridad de Mantenimiento en su lugar de trabajo mediante ejemplos concretos. (Por ejemplo, pueden describir un trabajo en solitario autorizado conforme a las 5 Reglas, o explicar las contramedidas implementadas para garantizar la seguridad en una zona específica de trabajo."
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "n": 8,
+    "nombre": "Actividades criticas para la seguridad",
+    "objetivo": "Verifique que el SV tenga conocimiento de la situación real de las actividades de seguridad dentro del grupo, que haya definido actividades prioritarias y que esté involucrando activamente a los miembros en su implementación.",
+    "requisitos": "El SV debe ser capaz de explicar, utilizando los documentos necesarios (como, el AOP), cómo se comunica a todos los miembros la importancia de las actividades de seguridad y las actividades prioritarias.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Las actividades de seguridad están claramente establecidas.",
+      "Las actividades de seguridad están claramente especificadas en el AOP del SV (Plan Anual de Objetivos). Se realiza un seguimiento del progreso de dichas actividades, y en caso de retrasos, se implementan contramedidas para su recuperación.",
+      "Se han establecido actividades de seguridad propias del grupo del SV",
+      "Se han establecido actividades prioritarias (de máxima importancia), con una justificación claramente explicada. El progreso de estas actividades se gestiona adecuadamente y no presentan retrasos.",
+      "Todos los miembros participan activamente en las actividades de seguridad establecidas basadas en el AOP del grupo SV."
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "nombre": "Concientizar sobre la seguridad en el trabajo diario",
+    "objetivo": "Verifique si el SV , en su trabajo diario, llama la atención de los miembros del grupo sobre los aspectos relacionados con la seguridad y promueve la conciencia sobre la misma.",
+    "requisitos": "El SV debe ser capaz de explicar cómo alerta diariamente a los miembros del grupo, ya sea durante la reunión de inicio de turno, al dar instrucciones de trabajo o al finalizar las tareas, con el fin de fomentar la conciencia sobre la seguridad.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Cuando hay reuniones o se presentan temas relacionados con la seguridad, se comparte la información con los miembros del grupo.",
+      "El SV hace comentarios relacionados con la seguridad durante la reunión de inicio de turno y constantemente recuerda a los miembros la importancia de estos temas.",
+      "El SV hace comentarios relacionados con la seguridad durante la reunión de inicio de turno, citando ejemplos concretos de reglas de seguridad y accidentes laborales ocurridos en el pasado, y constantemente llama la atención de los miembros para mantener el enfoque en la seguridad.",
+      "El SV proporciona instrucciones de seguridad al dar indicaciones a los técnicos sobre sus tareas de mantenimiento.",
+      "Al dar instrucciones sobre los trabajos de mantenimiento, el SV indica de forma específica los puntos de seguridad que deben ser considerados por los técnicos."
+     ]
+    ]
+   },
+   {
+    "n": 10,
+    "nombre": "Observación de la operación",
+    "objetivo": "Verifique si el SV realiza la observación del trabajo y brinda orientación a los miembros del grupo, y si el SSV supervisa y orienta al SV en la realización de dicha observación.",
+    "requisitos": "El SV puede explicar las reglas de ejecución de la observación del trabajo, el contenido observado, los problemas detectados y las acciones de mejora (Kaizen), utilizando el formato de observación de una tarea ya realizada. También puede explicar, mediante la hoja de evaluación de la observación del trabajo y otros documentos relacionados, las reglas de aplicación de la evaluación de la observación del trabajo realizada por el SSV , su estado de implementación, los resultados obtenidos y el progreso en el desarrollo de sus habilidades de observación como resultado de la orientación recibida.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "El SV realiza la observación del trabajo de los técnicos utilizando el formato de observación del trabajo de las 5 Reglas de Seguridad de Mantenimiento.",
+      "El SV realiza la observación del trabajo de los técnicos con la frecuencia establecida.",
+      "El SV realiza la observación del trabajo de los técnicos desde las perspectivas de seguridad, calidad y operatividad.",
+      "El SV identifica problemas durante la observación del trabajo, analiza propuestas de mejora y las implementación de forma planificada.",
+      "El SV implementa medidas físicas, según sea necesario, para resolver los problemas detectados durante la observación del trabajo."
+     ],
+     [
+      "Ítem de evaluación",
+      "",
+      "Todos los apartados del formato de observación de trabajo de las 5 Reglas de Seguridad de Mantenimiento están completados.",
+      "Se han identificado los problemas importantes durante la observación del trabajo.",
+      "Los comentarios en el formato están redactados con descripciones concretas y específicas.",
+      "El SV verifica el estado actual de las mejoras implementadas en respuesta a los problemas o hallazgos detectados durante una observación de trabajo anterior."
+     ],
+     [
+      "Ítem de evaluación",
+      "",
+      "",
+      "El SV recibe una evaluación por parte del SSV sobre cómo llevó a cabo su observación de trabajo. (Observación de la observación )",
+      "El SV realiza observaciones del trabajo y el SSV supervisa y evalúa dichas observaciones con la frecuencia establecida.",
+      "La orientación brindada por el SSV durante la observación del trabajo ha contribuido al desarrollo de las habilidades de observación del SV."
+     ]
+    ]
+   },
+   {
+    "n": 11,
+    "nombre": "Instrucción sobre KY antes del trabajo",
+    "objetivo": "Verifique si el SV utiliza los KY antes del trabajo realizados por los miembros del equipo de mantenimiento para dar instrucciones y realizar mejoras (KAIZEN).",
+    "requisitos": "El SV puede explicar cómo desarrolla la habilidad de KY en los miembros de su equipo utilizando el KY antes del trabajo.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "El SV ocasionalmente revisa los KY antes del trabajo después de que los técnicos han terminado la tarea de mantenimiento.",
+      "El SV revisa diariamente los KY antes del trabajo después de que los técnicos han terminado la tarea de mantenimiento.",
+      "El SV revisa los KY antes del trabajo después de que los técnicos han terminado la tarea de mantenimiento. Si detecta algún problema, se comunica con ellos y les brinda orientación sobre cómo realizar correctamente el KY antes del trabajo.",
+      "El SV revisa el KY antes del trabajo después de que los técnicos han terminado la tarea de mantenimiento. Además, implementa mejoras en los procedimientos, las herramientas y los equipos utilizados.",
+      "Después de que los técnicos han terminado la tarea, el SV revisa y analiza el KY antes del trabajo. A partir de este análisis, identifica las debilidades en la seguridad del equipo y las incorpora en las actividades de seguridad del grupo. Cuando es necesario, también proporciona retroalimentación a la evaluación de riesgos."
+     ]
+    ]
+   },
+   {
+    "n": 12,
+    "nombre": "Implementación de 5S",
+    "objetivo": "Verifique si las actividades de 5S se están llevando a cabo de acuerdo con el estándar de 5s y si las áreas de trabajo se mantienen limpias y ordenadas.",
+    "requisitos": "Se debe lograr lo siguiente: \n· Existe un estándar de 5S. \n· Hay un plan para las actividades de 5S y estas se llevan a cabo de acuerdo con dicho plan.\n· Las condiciones del lugar de trabajo (taller, oficina, etc.) se mantienen conforme al estándar.\n· La realización de mejoras adicionales (Kaizen) puede confirmarse mediante documentos escritos y/o el estado del lugar de trabajo.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Hay un estándar de 5S para el grupo.",
+      "El SV asigna los roles y responsabilidades de cada técnico y ejecuta las actividades de 5S conforme a un plan orientado a mantener el estado de 5S del grupo.",
+      "El SV realiza diagnósticos de 5S y patrullas de 5S dentro de su grupo con el fin de identificar desviaciones. Cuando se detecta alguna desviación, se implementan acciones de inmediato y se restablece la condición estándar de 5S.",
+      "Los problemas relacionados con el estándar 5S se identifican a partir de los resultados de los diagnósticos y patrullas 5S. Con base en estos hallazgos, se elabora un plan de mejora del estándar y se implementan las mejoras correspondientes. \nExisten varios ejemplos de mejoras (Kaizen) realizadas.",
+      "Basado en el diagnóstico de 5S, se identifican los problemas relacionados con el estándar 5S, se elabora un plan de mejora del estándar y se ejecutan las acciones correspondientes. Todos los planes de mejora han sido implementados y completados. Las áreas de trabajo junto a la línea, tanto en el mantenimiento planificado como en el mantenimiento por fallas repentinas, se mantienen siempre ordenadas y limpias."
+     ],
+     [
+      "Ítem de evaluación",
+      "Se comprende la importancia de las actividades de 5S.",
+      "",
+      "",
+      "",
+      ""
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "n": 13,
+    "nombre": "Trabajo en Grupo",
+    "objetivo": "Verifique la compresión de los miembros respecto al estándar relacionado con el trabajo en equipo, así como el estado de su aplicación en la práctica.",
+    "requisitos": "En el lugar de trabajo se puede verificar lo siguiente: el trabajo en grupo se realiza conforme a las reglas y los colaboradores se comunican verbalmente entre sí durante la ejecución de las tareas.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Todos los trabajos se realizan conforme a las reglas establecidas para el trabajo en equipo y el trabajo en solitario. Los roles y responsabilidades de los colaboradores están claramente definidos.",
+      "Los técnicos realizan sus tareas conforme a los roles asignados.",
+      "Cuando el líder de trabajo detecta algún factor de riesgo, advierte verbalmente al equipo antes de continuar con la tarea. Los colaboradores responden con gestos o verbalmente para confirmar que han recibido la advertencia.",
+      "Cuando hay algún factor de riesgo durante un trabajo en equipo, todos los colaboradores, incluido el líder del grupo, se advierten mutuamente antes de continuar con la tarea. Los colaboradores responden mediante gestos o verbalmente para confirmar que han recibido la advertencia.",
+      "En cada etapa del trabajo, todos los colaboradores, incluido el líder del grupo, se comunican verbalmente entre sí para advertirse mutuamente sobre posibles riesgos."
+     ]
+    ]
+   },
+   {
+    "n": 14,
+    "nombre": "Seleccionar a un líder de Trabajo",
+    "objetivo": "Verifique que los miembros comprendan el estándar relacionado con el líder de trabajo y observe su comportamiento en una situación real de trabajo.",
+    "requisitos": "Se debe verificar que el líder de trabajo haya sido designado conforme a las reglas establecidas, que el sistema relacionado con su rol esté siendo implementado correctamente y que en el lugar de trabajo se pueda confirmar que el líder desempeña sus funciones de acuerdo con dichas reglas.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "El sistema del líder de trabajo está implementado.\nLos líderes de trabajo están designados conforme al sistema establecido.\nEl líder de trabajo puede ser identificado fácilmente mediante una insignia o brazalete visible.",
+      "El SSV o el SV designa al líder de trabajo.",
+      "Cuando el SSV o el SV están presentes en el área de trabajo durante cada turno, designan al líder de trabajo conforme al sistema de clasificación/jerarquía previamente establecido (ranking). En caso de ausencia del SSV y del SV, el líder de trabajo asume el rol según dicha clasificación.",
+      "",
+      ""
+     ],
+     [
+      "Contexto (razón) \no fundamento de la evaluación",
+      "",
+      "",
+      "La clasificación/jerarquía (ranking) para la designación del líder de trabajo indica el orden de prioridad al asignar esta función. Esta clasificación/jerarquía es definida por el SV y/o el SSV. Cuando el SV o el SSV no estén presentes y sea necesario nombrar un líder de trabajo, elegirlo según esta clasificación/jerarquía tiene el mismo valor que si hubiera sido designado directamente por el SV o el SSV.",
+      "",
+      ""
+     ],
+     [
+      "Ítem de evaluación",
+      "Existe una capacitación para los líderes de trabajo, y ellos han recibido dicha formación.",
+      "",
+      "El líder de trabajo explica a los colaboradores del equipo los procedimientos y la distribución de las tareas, y los ubica en sus puestos correspondientes.\nCuando detecta factores de riesgo, el líder de trabajo advierte previamente al grupo y toma las medidas necesarias.",
+      "En cada etapa del trabajo, el líder da instrucciones sobre el siguiente paso, emite advertencias cuando es necesario y toma las medidas correspondientes.",
+      "En cada etapa del trabajo, el líder de trabajo indica a los colaboradores que llamen la atención y emitan advertencias cuando sea necesario, y también fomenta que los colaboradores alerten al líder y entre ellos para prevenir riesgos."
+     ]
+    ]
+   },
+   {
+    "n": 15,
+    "nombre": "KY Antes Del Trabajo",
+    "objetivo": "Verifique la comprensión por parte de los miembros del grupo sobre el estándar del KY antes del trabajo y del KY puntos de cambio, así como el estado de implementación real y su contenido durante la ejecución del trabajo.",
+    "requisitos": "Se debe verificar lo siguiente mediante los KY actuales, los KY anteriores y las observaciones del trabajo: \n · El sistema del KY antes del trabajo se aplica conforme a las reglas.\n · El contenido registrado en el KY antes del trabajo es adecuado\n · Se implementan contramedidas para los riesgos identificados en el KY",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "El KY antes del trabajo se realiza en algunas actividades.",
+      "El KY antes del trabajo se realiza en todos los trabajos en los que está establecido como obligatorio. (En el caso de NML, se lleva a cabo en cada etapa del trabajo de mantenimiento planificado).",
+      "Cuando hay un cambio en alguno de los 4M, se realiza el KY punto de cambio.",
+      "",
+      "El KY antes del trabajo se realiza en todas las actividades sin excepción."
+     ],
+     [
+      "Ítem de evaluación",
+      "La actividad de KY antes del trabajo se realiza utilizando la hoja de KY.",
+      "En el KY antes del trabajo, todos los elementos están registrados en la hoja y los comentarios se expresan de manera específica.",
+      "Las contramedidas identificadas durante el KY antes del trabajo son verificadas e implementadas.",
+      "EL KY puntos de cambio se realiza correctamente.",
+      "En los trabajos de mantenimiento planificado, se realiza una actividad de KY en cada etapa del proceso."
+     ],
+     [
+      "Ítem de evaluación",
+      "El KY antes del trabajo se realiza con la participación de todos los trabajadores involucrados.",
+      "",
+      "El líder del trabajo comunica verbalmente a todos los trabajadores involucrados los puntos de riesgo.",
+      "",
+      "Los trabajadores se advierten mutuamente en voz alta sobre los riesgos o peligros durante el trabajo."
+     ]
+    ]
+   },
+   {
+    "n": 16,
+    "nombre": "Apagar la alimentación del equipo",
+    "objetivo": "Verifique la comprensión de los miembros sobre el estándar relacionado con la desconexión de las fuentes de alimentación, así como su aplicación práctica durante el trabajo.",
+    "requisitos": "Todos los miembros comprenden el estándar relacionado con la desconexión de las fuentes de alimentación. En los casos necesarios, el lugar de trabajo cuenta con un estándar completo que incorpora las 5 Reglas de Seguridad de Mantenimiento. Se puede confirmar que estos estándares se cumplen correctamente durante las operaciones en el sitio.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "Existe un estándar establecido para el uso y la gestión de las tarjetas de seguridad y los candados de bloqueo.",
+      "· Existe un estándar para realizar trabajos con el equipo energizado, como en el caso de pruebas o ajustes. \n · Todos los miembros, desde el líder de trabajo en adelante, conocen este estándar sobre el uso y la gestión de las tarjetas de seguridad y los candados de bloqueo (y son capaces de explicarlo).",
+      "Todos los miembros de mantenimiento conocen el estándar sobre el uso y la gestión de las tarjetas de seguridad y los candados de bloqueo. (y son capaces de explicarlo).",
+      "Todos los miembros, desde el líder de trabajo en adelante, conocen el estándar para realizar trabajos con equipos energizados, como en el caso de ajustes (y son capaces de explicarlo).",
+      "Todos los miembros de mantenimiento conocen el estándar para realizar trabajos con equipos energizados, como en el caso de ajustes (y son capaces de explicarlo)."
+     ],
+     [
+      "Ítem de evaluación",
+      "Las tarjetas de seguridad y los candados se gestionan conforme al estándar establecido.",
+      "El uso de tarjetas de seguridad y candados durante los trabajos de reparación se realiza conforme al estándar establecido.",
+      "",
+      "Las acciones y las contramedidas durante trabajos con el equipo energizado, como los ajustes, se implementan conforme a los estándares establecidos.",
+      ""
+     ],
+     [
+      "Ítem de evaluación",
+      "Antes de iniciar el trabajo, se retira la llave de alimentación. Esta llave la lleva el líder del trabajo o se guarda en el lugar designado.",
+      "",
+      "",
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "n": 17,
+    "nombre": "Compruebe y garantice la seguridad del área de trabajo y dispositivos/equipos que se utilizan",
+    "objetivo": "Verifique que las herramientas y equipos utilizados en los trabajos de mantenimiento están en condiciones seguras y que se hayan implementado contramedidas frente los factores de riesgo, asegurando que las tareas se realicen de manera segura.",
+    "requisitos": "Mediante la observación del trabajo, se puede confirmar que las herramientas y equipos utilizados por los miembros de mantenimiento están en condiciones seguras. También se puede confirmar que se han implementado contramedidas frente a los factores de riesgo y que las tareas se realizan de manera segura.",
+    "filas": [
+     [
+      "Ítem de evaluación",
+      "·Las herramientas y equipos de mantenimiento, como cables, martillos y máquinas de soldar, han sido inspeccionados y no presentan condiciones inseguras.\n·Los técnicos utilizan correctamente el EPP adecuado.\n·Visten de manera adecuada la ropa de trabajo.",
+      "Se utilizan las herramientas adecuadas correctamente para cada tarea y no se emplean herramientas de sustitución.",
+      "Las herramientas, los equipos de mantenimiento y los materiales se mantienen en condiciones seguras durante su uso y después de este, hasta que vuelvan a ser utilizados. (Se eliminan los factores de riesgo que puedan provocar accidentes laborales y lesiones a los técnicos o a terceros por descuido).",
+      "· Las herramientas de fabricación interna solo se utilizan con la aprobación del responsable (Manager) del área.\n · Existe un registro de gestión para estas herramientas.",
+      "Las herramientas de fabricación interna se inspeccionan regularmente para garantizar que no presenten daños ni deformaciones."
+     ],
+     [
+      "Ítem de evaluación",
+      "En las actividades principales que se realizan en lugares donde existe riesgo de atrapamiento, caída de objetos o caídas desde altura, se implementan contramedidas.\n* Las actividades principales se refieren a trabajos como reparación, inspección o ajuste.",
+      "",
+      "Se identifican los riesgos en tareas secundarias, como el desplazamiento, la circulación dentro del área de trabajo o la preparación de tareas, y se implementan contramedidas.",
+      "",
+      "· Los riesgos identificados en los niveles 1 y 3 se han abordado mediante la mejora de los equipos y herramientas, así como la elaboración de la HOE, para garantizar que el trabajo pueda realizarse de forma segura en todo momento.\n · Se han identificado los factores de riesgo y se han implementado contramedidas en toda la planta, incluidos los pasillos y las rutas desde el área de trabajo hasta el sitio de operación. \n · Se han mejorado las tareas difíciles de realizar, así como aquellas que requieren posturas forzadas que podrían causar dolor lumbar."
+     ]
+    ]
+   }
+  ]
+ ]
+}

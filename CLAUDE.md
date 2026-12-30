@@ -1757,6 +1757,9 @@ Las reglas para usarlo:
   - Los criterios de un nivel se separan con « · », no con saltos: el campo de la hoja de
     edición es de un renglón y se los comería.
   - Comentario obligatorio siempre. Borrador en ese teléfono.
+  - **La hoja es el formato V3**, a petición del usuario: el resumen y sus tres tablas, con
+    los textos de `33-formato-5rgsm.json`, que salen del Excel y no de las preguntas. Lo
+    nuestro es el renglón «Resultado» y un solo comentario por punto.
   - La firma el jefe inmediato (`autoevaluacionesPorFirmar`, badge y panel) o la devuelve:
     queda `'Falsa'` con su motivo en `__auditoria` y se le abre al supervisor con lo que
     había puesto. Las de antes, sin `__niveles`, no piden firma.
