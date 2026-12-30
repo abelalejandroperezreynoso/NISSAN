@@ -174,12 +174,13 @@
             let z = y + 34;
             [[a.nombre, 10, 1, 2], [`No. ${a.por} · ${fecha(a.firma.en)} · ${a.firma.codigo}`, 8, 0, 2], [a.comentario, 8.5, 0, 5]].forEach(([t, px, b, max]) => { letra(px, b); c.fillStyle = '#222'; partir(t, w - 78).slice(0, max).forEach(s => { c.fillText(s, X + w + 70, z); z += px * 1.25; }); });
         } else { letra(11); c.fillStyle = vieja ? '#666' : '#b91c1c'; c.textAlign = 'center'; c.fillText(vieja ? 'Anterior a la firma en la aplicación' : 'Pendiente de firma', X + w * 1.5, y + 70); c.textAlign = 'left'; }
+        if (vieja) { letra(9); c.fillStyle = '#666'; c.fillText('Contestada con una calificación por punto, sin detalle por nivel.', X, y + 18 + h + 16); }
         return l;
     };
     const tabla = (F, son, puntos) => {
         const X = 20, k = hojaNueva(1100, 2530), { l, c, alto, letra, mide, celda, parada } = k;
         // Bloque, punto, No., objetivo, requisitos, rótulo, los cinco niveles y la calificación.
-        const COL = [22, 66, 24, 96, 118, 58, 126, 126, 126, 126, 126, 46], xs = COL.reduce((o, w) => o.concat(o[o.length - 1] + w), [X]), NIV = xs[11] - xs[6], RES = 15;
+        const COL = [22, 66, 24, 96, 118, 58, 126, 126, 126, 126, 126, 46], xs = COL.reduce((o, w) => o.concat(o[o.length - 1] + w), [X]), RES = 15;
         let y = 34;
         letra(14, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(F.titulo, 550, y - 6); c.textAlign = 'left';
         const cab = { b: 1, a: 'center', color: '#fff', fondo: OSCURO, px: 9.5 };
@@ -188,9 +189,9 @@
         y += 24;
         const datos = son.map(p => ({ p, d: puntos.find(q => q.n === p.n) }));
         const medir = (px) => datos.map(({ p, d }) => {
-            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => mide(t, COL[6 + i], px)), 20)), com = Math.max(26, mide(d ? d.c : '', NIV, px + 1.5));
-            const propio = filas.reduce((s, h) => s + h, 0) + RES + com, total = Math.max(propio, mide(p.objetivo, COL[3], px), mide(p.requisitos, COL[4], px), mide(p.nombre, COL[1], px + 1, 1));
-            return { filas, com: com + total - propio, total };
+            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => mide(t, COL[6 + i], px)), 20)), res = d && !d.m ? 0 : RES, com = Math.max(26, mide(d ? d.c : '', COL[6], px));
+            const propio = filas.reduce((s, h) => s + h, 0) + res + com, total = Math.max(propio, mide(p.objetivo, COL[3], px), mide(p.requisitos, COL[4], px), mide(p.nombre, COL[1], px + 1, 1));
+            return { filas, res, com: com + total - propio, total };
         });
         const FIN = alto - 24, entra = (m) => y + m.reduce((s, x) => s + x.total, 0) <= FIN;
         let px = 10, m = medir(px);
@@ -199,15 +200,17 @@
         BLOQUES.forEach(([t, de, al]) => { const h = datos.reduce((s, x, i) => s + (x.p.n >= de && x.p.n <= al ? m[i].total : 0), 0); if (h) { parada(xs[0], y, COL[0], h, h < 170 ? t.split(' de las ')[0] : t); y += h; } });
         y = desde;
         datos.forEach(({ p, d }, i) => {
-            const { filas, com, total } = m[i], marca = (d || {}).m || {};
+            const { filas, res, com, total } = m[i], marca = (d || {}).m || {};
             celda(xs[1], y, COL[1], total, p.nombre, { px: px + 1, b: 1, a: 'center' }); celda(xs[2], y, COL[2], total, p.n, { px: 11, a: 'center' });
             celda(xs[3], y, COL[3], total, p.objetivo, { px }); celda(xs[4], y, COL[4], total, p.requisitos, { px }); celda(xs[11], y, COL[11], total, d ? d.v : '—', { px: 20, b: 1, a: 'center' });
             p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null })); y += filas[j]; });
-            celda(xs[5], y, COL[5], RES, 'Resultado', { px: 8.5, a: 'center', fondo: SALMON });
-            if (d && !d.m) celda(xs[6], y, NIV, RES, 'Se calificó con un solo número, sin detalle por nivel', { px: 8.5, a: 'center', color: '#666' });
-            else [1, 2, 3, 4, 5].forEach(n => { const o = COLOR[marca[n]]; celda(xs[5 + n], y, COL[5 + n], RES, o ? o[2] : '—', { px: 9, b: 1, a: 'center', color: o && o[1], fondo: o && o[0] }); });
-            y += RES;
-            celda(xs[5], y, COL[5], com, 'Comentarios', { px: 8.5, a: 'center', fondo: SALMON }); celda(xs[6], y, NIV, com, d ? d.c : '', { px: px + 1.5 }); y += com;
+            // Las de antes no traen los niveles, así que van sin ese renglón.
+            if (res) {
+                celda(xs[5], y, COL[5], RES, 'Resultado', { px: 8.5, a: 'center', fondo: SALMON });
+                [1, 2, 3, 4, 5].forEach(n => { const o = COLOR[marca[n]]; celda(xs[5 + n], y, COL[5 + n], RES, o ? o[2] : '—', { px: 9, b: 1, a: 'center', color: o && o[1], fondo: o && o[0] }); });
+                y += RES;
+            }
+            celda(xs[5], y, COL[5], com, 'Comentarios', { px: 8.5, a: 'center', fondo: SALMON }); [1, 2, 3, 4, 5].forEach(n => celda(xs[5 + n], y, COL[5 + n], com, d && d.k === n ? d.c : '', { px, arriba: 1 })); y += com;
         });
         return l;
     };
@@ -216,6 +219,8 @@
         // Las de antes traen un solo número por punto: se dibujan igual, sin inventarles los niveles.
         const vieja = !resp[window.LLAVE_NIVELES], hay = (q) => vieja ? resp[q.id] !== undefined && resp[q.id] !== null && resp[q.id] !== '' : niveles[q.id];
         const puntos = lista.filter(q => window.sePorNivel(q) && hay(q)).map(q => ({ n: punto(q), m: niveles[q.id], v: vieja ? Number(resp[q.id]) : suma(niveles[q.id]), c: motivos[q.id] || '' }));
+        // El comentario va en la columna del primer nivel que no se cumplió completo; con todos, en el 5.
+        puntos.forEach(p => { p.k = (p.m ? [1, 2, 3, 4, 5].find(n => Number(p.m[n]) !== 1) : Math.floor(p.v) + 1) || 5; p.k = Math.min(5, p.k); });
         const lienzos = [resumen(F, r, puntos, resp[window.LLAVE_AUDITORIA], vieja), ...F.hojas.map(h => tabla(F, h, puntos))];
         lienzos.forEach((l, i) => { const k = l.getContext('2d'), e = i ? 1100 : 620, H = l.height / (l.width / e); k.font = `${i ? 9 : 7.5}px Arial, Helvetica, sans-serif`; k.fillStyle = '#666'; k.fillText(`${nombre(r.employee_id)} · ${fecha(r.submitted_at)} · Folio ${r.id}`, 20, H - 9); k.textAlign = 'right'; k.fillText(`Hoja ${i + 1} de ${lienzos.length}`, e - 20, H - 9); });
         return Promise.all(lienzos.map(l => new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9))));
