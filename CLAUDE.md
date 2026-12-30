@@ -1759,12 +1759,13 @@ Las reglas para usarlo:
   - Comentario obligatorio siempre. Borrador en ese teléfono.
   - **La hoja es el formato V3**, a petición del usuario: el resumen y sus tres tablas, con
     los textos de `33-formato-5rgsm.json`, que salen del Excel y no de las preguntas. Lo
-    nuestro es el renglón «Resultado» y un solo comentario por punto.
+    nuestro es un solo comentario por punto.
   - La firma el jefe inmediato (`autoevaluacionesPorFirmar`, badge y panel) o la devuelve:
     queda `'Falsa'` con su motivo en `__auditoria` y se le abre al supervisor con lo que
     había puesto. Las de antes, sin `__niveles`, no piden firma y
-    salen en el mismo formato con su número, sin el renglón «Resultado».
-  - El comentario va en la columna del **primer nivel que no se cumplió completo**, a petición
+    salen en el mismo formato con su número.
+  - Debajo de cada «Ítem de evaluación» va su renglón de comentarios, como en el Excel. El
+    comentario va en la columna del **primer nivel que no se cumplió completo**, a petición
     del usuario; en las de antes, el que sigue a la parte entera de su número.
   - Cada nivel lleva el **triángulo** del Excel, lleno, a la mitad o vacío; en las de antes se
     llenan en orden con su número.

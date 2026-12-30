@@ -125,7 +125,6 @@
     let formato = null;
     const traerFormato = () => formato || (formato = fetch(`33-formato-5rgsm.json?v=${window.VERSION_APP}`).then(r => { if (!r.ok) throw new Error('no se encontró el formato'); return r.json(); }).catch(e => { formato = null; throw e; }));
     const AZUL = '#2f5597', OSCURO = '#44546a', SALMON = '#f8cbad';
-    const COLOR = { 1: ['#c6efce', '#166534', '1 · Cumple'], 0.5: ['#ffeb9c', '#8a4b08', '0.5 · A medias'], 0: ['#ffc7ce', '#991b1b', '0 · No cumple'] };
     // Una hoja en blanco de `ancho` unidades, con lo que se usa para dibujar en ella.
     const hojaNueva = (ancho, pixeles) => {
         const l = document.createElement('canvas'), alto = Math.round(ancho * 802 / 620), e = pixeles / ancho;
@@ -180,7 +179,7 @@
     const tabla = (F, son, puntos) => {
         const X = 20, k = hojaNueva(1100, 2530), { l, c, alto, letra, mide, celda, parada } = k;
         // Bloque, punto, No., objetivo, requisitos, rótulo, los cinco niveles y la calificación.
-        const COL = [22, 66, 24, 96, 118, 58, 126, 126, 126, 126, 126, 46], xs = COL.reduce((o, w) => o.concat(o[o.length - 1] + w), [X]), RES = 15;
+        const COL = [22, 66, 24, 96, 118, 58, 126, 126, 126, 126, 126, 46], xs = COL.reduce((o, w) => o.concat(o[o.length - 1] + w), [X]);
         let y = 34;
         letra(14, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(F.titulo, 550, y - 6); c.textAlign = 'left';
         const cab = { b: 1, a: 'center', color: '#fff', fondo: OSCURO, px: 9.5 };
@@ -198,9 +197,13 @@
         const alcanza = (d, n) => d.m ? Number(d.m[n]) || 0 : Math.max(0, Math.min(1, d.v - n + 1));
         const datos = son.map(p => ({ p, d: puntos.find(q => q.n === p.n) }));
         const medir = (px) => datos.map(({ p, d }) => {
-            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => t ? mide(t, COL[6 + i], px) + 12 : 0), 20)), res = d && !d.m ? 0 : RES, com = Math.max(26, mide(d ? d.c : '', COL[6], px));
-            const propio = filas.reduce((s, h) => s + h, 0) + res + com, total = Math.max(propio, mide(p.objetivo, COL[3], px), mide(p.requisitos, COL[4], px), mide(p.nombre, COL[1], px + 1, 1));
-            return { filas, res, com: com + total - propio, total };
+            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => t ? mide(t, COL[6 + i], px) + 12 : 0), 20));
+            // Un renglón de comentarios por ítem; el comentario va en el primero que tiene ese nivel.
+            const con = p.filas.map(g => !/^contexto/i.test(g[0])), suyo = d ? Math.max(0, p.filas.findIndex((g, j) => con[j] && g[d.k])) : -1;
+            const com = p.filas.map((g, j) => con[j] ? Math.max(22, j === suyo ? mide(d.c, COL[6], px) : 0) : 0);
+            const propio = filas.concat(com).reduce((s, h) => s + h, 0), total = Math.max(propio, mide(p.objetivo, COL[3], px), mide(p.requisitos, COL[4], px), mide(p.nombre, COL[1], px + 1, 1));
+            const sobra = (total - propio) / con.filter(Boolean).length;
+            return { filas, com: com.map(h => h && h + sobra), suyo, total };
         });
         const FIN = alto - 24, entra = (m) => y + m.reduce((s, x) => s + x.total, 0) <= FIN;
         let px = 10, m = medir(px);
@@ -209,17 +212,15 @@
         BLOQUES.forEach(([t, de, al]) => { const h = datos.reduce((s, x, i) => s + (x.p.n >= de && x.p.n <= al ? m[i].total : 0), 0); if (h) { parada(xs[0], y, COL[0], h, h < 170 ? t.split(' de las ')[0] : t); y += h; } });
         y = desde;
         datos.forEach(({ p, d }, i) => {
-            const { filas, res, com, total } = m[i], marca = (d || {}).m || {};
+            const { filas, com, suyo, total } = m[i];
             celda(xs[1], y, COL[1], total, p.nombre, { px: px + 1, b: 1, a: 'center' }); celda(xs[2], y, COL[2], total, p.n, { px: 11, a: 'center' });
             celda(xs[3], y, COL[3], total, p.objetivo, { px }); celda(xs[4], y, COL[4], total, p.requisitos, { px }); celda(xs[11], y, COL[11], total, d ? d.v : '—', { px: 20, b: 1, a: 'center' });
-            p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => { celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null }); if (t && d && !/^contexto/i.test(g[0])) triangulo(xs[7 + n] - 3, y + filas[j] - 3, alcanza(d, n + 1)); }); y += filas[j]; });
-            // Las de antes no traen los niveles, así que van sin ese renglón.
-            if (res) {
-                celda(xs[5], y, COL[5], RES, 'Resultado', { px: 8.5, a: 'center', fondo: SALMON });
-                [1, 2, 3, 4, 5].forEach(n => { const o = COLOR[marca[n]]; celda(xs[5 + n], y, COL[5 + n], RES, o ? o[2] : '—', { px: 9, b: 1, a: 'center', color: o && o[1], fondo: o && o[0] }); });
-                y += RES;
-            }
-            celda(xs[5], y, COL[5], com, 'Comentarios', { px: 8.5, a: 'center', fondo: SALMON }); [1, 2, 3, 4, 5].forEach(n => celda(xs[5 + n], y, COL[5 + n], com, d && d.k === n ? d.c : '', { px, arriba: 1 })); y += com;
+            p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => { celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null }); if (t && d && !/^contexto/i.test(g[0])) triangulo(xs[7 + n] - 3, y + filas[j] - 3, alcanza(d, n + 1)); }); y += filas[j];
+                if (!com[j]) return;
+                celda(xs[5], y, COL[5], com[j], 'Comentarios', { px: 8.5, a: 'center', fondo: SALMON });
+                [1, 2, 3, 4, 5].forEach(n => celda(xs[5 + n], y, COL[5 + n], com[j], j === suyo && d.k === n ? d.c : '', { px, arriba: 1 }));
+                y += com[j];
+            });
         });
         return l;
     };
