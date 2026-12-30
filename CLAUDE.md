@@ -1725,10 +1725,14 @@ Las reglas para usarlo:
   - **Sólo un certificado sale como líder en la observación**, de su grupo o de su
     departamento, con los designados por delante. Lo pidió el usuario; quien no tenga
     ninguno sólo puede registrar trabajo en solitario.
-  - Firma el supervisor y aprueba su jefe inmediato; actualizarlo borra la aprobación. La
-    fila guarda las cifras del día en que se firmó. Se pide actualizar si cambia el grupo, si
-    un designado pierde la certificación o si alguien la obtiene. Badge y panel:
-    `lideresPendientes`. En la carpeta va al frente de su clasificación.
+  - **El ranking se hace solo** (`rankingDe`), a petición del usuario: certificados primero,
+    por la práctica y después por los exámenes, y todos quedan designados. El supervisor
+    sólo puede quitar a uno escribiendo el motivo; ése no sale en su observación. La hoja de
+    la carpeta se dibuja con lo de hoy, tenga firmas o no.
+  - `lideres_grupo` guarda la validación: firma el supervisor y aprueba su jefe. Vale
+    mientras los certificados sean los mismos (`porQueCambiar`); una calificación que no
+    cambia quiénes son no la quita, y sin ninguno no se pide. Badge y panel:
+    `lideresPendientes`.
   - **Sin nadie certificado, el supervisor desarrolla a uno** (`lideres_desarrollo`,
     `sql/lideres-desarrollo.sql`): elige a quién y una fecha, 30 días como mucho. Mientras
     corre no le sale; vencida vuelve en rojo. Al elegido le salen los exámenes que reprobó

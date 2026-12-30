@@ -5,11 +5,12 @@
 //     Reglas»** —los exámenes y la práctica—, contestadas en los últimos doce meses
 //     (`window.estadosDeLider`). Sólo un certificado se puede designar, y sólo un
 //     certificado sale como líder en la observación (`29-observacion.js`).
-//   - El supervisor ordena a su gente, designa y firma con su PIN; su jefe inmediato lo
-//     aprueba con el suyo. Una fila por supervisor en `lideres_grupo`, con las cifras
-//     de ese día: es lo que se firmó.
-//   - Se pide actualizarlo cuando cambia el grupo, cuando un designado pierde la
-//     certificación y cuando alguien la obtiene (`porQueCambiar`).
+//   - **El ranking se hace solo** (`rankingDe`), con los resultados de hoy: primero los
+//     certificados, por su práctica y después por los exámenes. Todo certificado queda
+//     designado; el supervisor puede quitar a uno escribiendo el motivo.
+//   - Lo que se guarda en `lideres_grupo` es la validación: la firma del supervisor y la
+//     de su jefe sobre **quiénes** son los certificados. Se vuelve a pedir sólo cuando
+//     cambian ellos (`porQueCambiar`), no con cada calificación; sin ninguno, nunca.
 //   - Badge y panel cuentan con `lideresPendientes`.
 //   - **Sin nadie certificado, el supervisor desarrolla a uno** (`lideres_desarrollo`):
 //     elige a quién y para cuándo, 30 días como mucho. A esa persona le salen los
@@ -85,18 +86,37 @@
         if (error) throw error;
         return data;
     };
-    // Los designados de un supervisor, en su orden.
-    window.lideresDesignados = async (sup) => { const d = await traer(sup); return d ? d.lista.filter(p => p.designado).map(p => String(p.id)) : []; };
-    const porQueCambiar = (d, estados) => {
-        const gente = suGente(d.supervisor_id), hoy = new Set(gente.map(e => String(e.id))), antes = new Map(d.lista.map(p => [String(p.id), p]));
-        const l = (que, t) => que.length ? [`${que.join(', ')} ${t(que.length > 1)}.`] : [];
-        const est = (id) => (estados.get(String(id)) || {}).certificado;
+    // Quiénes estaban certificados cuando se firmó, y a quién se dejó fuera y por qué.
+    const firmados = (d) => ((d && d.lista) || []).filter(p => p.certificado);
+    // El ranking de hoy: { d, lista, porque, vigente }. `vigente`: la firma es de estos mismos.
+    const armar = (sup, d, estados) => {
+        const antes = new Map(firmados(d).map(p => [String(p.id), p]));
+        const lista = suGente(sup).map(e => {
+            const { certificado, vence, practica, teoria } = estados.get(String(e.id)), v = antes.get(String(e.id));
+            const motivo = (certificado && v && !v.designado && v.motivo) || '';
+            return { id: String(e.id), nombre: e.name, certificado, vence, practica, teoria, designado: certificado && !motivo, motivo };
+        }).sort((x, y) => y.certificado - x.certificado || (y.practica || 0) - (x.practica || 0) || (y.teoria || 0) - (x.teoria || 0) || x.nombre.localeCompare(y.nombre));
+        const porque = porQueCambiar(d, lista);
+        return { d, lista, porque, vigente: !!d && !porque && lista.some(p => p.certificado) };
+    };
+    const porQueCambiar = (d, lista) => {
+        const hoy = lista.filter(p => p.certificado), antes = firmados(d), en = (l, p) => l.some(x => String(x.id) === String(p.id));
+        if (!hoy.length) return '';
+        const l = (que, t) => que.length ? [`${que.map(p => p.nombre).join(', ')} ${t(que.length > 1)}.`] : [];
         return [
-            ...l(gente.filter(e => !antes.has(String(e.id))).map(e => e.name), v => v ? 'entraron a tu grupo' : 'entró a tu grupo'),
-            ...l(d.lista.filter(p => !hoy.has(String(p.id))).map(p => p.nombre), v => v ? 'ya no están en tu grupo' : 'ya no está en tu grupo'),
-            ...l(d.lista.filter(p => hoy.has(String(p.id)) && p.designado && !est(p.id)).map(p => p.nombre), v => v ? 'ya no están certificados' : 'ya no está certificado'),
-            ...l(d.lista.filter(p => hoy.has(String(p.id)) && !p.certificado && est(p.id)).map(p => p.nombre), v => v ? 'ya se certificaron' : 'ya se certificó')
+            ...l(hoy.filter(p => !en(antes, p)), v => v ? 'están certificados' : 'está certificado'),
+            ...l(antes.filter(p => !en(lista, p)), v => v ? 'ya no están en tu grupo' : 'ya no está en tu grupo'),
+            ...l(antes.filter(p => en(lista, p) && !en(hoy, p)), v => v ? 'ya no están certificados' : 'ya no está certificado')
         ].join(' ');
+    };
+    const rankingDe = async (sup, estados) => {
+        const [d, e] = await Promise.all([traer(sup), estados || window.estadosDeLider(suGente(sup).map(x => x.id))]);
+        return { ...armar(sup, d, e), estados: e };
+    };
+    // Los designados de un supervisor, en su orden, y a quiénes dejó fuera.
+    window.lideresDesignados = async (sup) => {
+        const { lista } = await rankingDe(sup);
+        return { designados: lista.filter(p => p.designado).map(p => p.id), quitados: lista.filter(p => p.motivo).map(p => p.id) };
     };
 
     // ---------- Desarrollar a uno, cuando no hay ninguno ----------
@@ -136,11 +156,11 @@
         return (yo ? pasos(String(empId), 'examen', x => x.mode !== 'boss', n => `Sacaste ${n}% y necesitas`) : [])
             .concat(suyos.flatMap(id => pasos(id, 'practica', x => x.mode === 'boss', n => `Sacó ${n}% y necesita`)));
     };
-    const pendientesDeDesarrollo = async (empId) => {
+    const pendientesDeDesarrollo = async (empId, estados) => {
         const salida = await pendientesDeSupervisores(empId), yo = ficha(empId) || {};
         encuestasContadas = (await encuestasDeLider()).length;
         if (haceRanking(empId)) {
-            const p = await planDe(empId);
+            const p = await planDe(empId, estados);
             if (!p.sobra && !p.fila) { const c = porCercania(empId, p.estados)[0]; salida.push({ paso: 'desarrollar', sup: String(empId), detalle: `Nadie de tu grupo está certificado. El más cercano es ${c.e.name}: ${loQueFalta(c.s)}.` }); }
             if (p.fila) {
                 const s = p.estados.get(p.fila.empleado_id);
@@ -162,33 +182,32 @@
         try {
             await asegurarPlantilla();
             const salida = [], suyos = (window.todosLosEmpleadosData || []).filter(e => String(e.supId) === String(empId) && window.empleadoActivo(e) && haceRanking(e.id));
+            let estados = null;
             if (haceRanking(empId)) {
-                const d = await traer(empId);
-                if (!d) salida.push({ paso: 'hacer', sup: String(empId) });
-                else {
-                    const porque = porQueCambiar(d, await window.estadosDeLider(suGente(empId).map(e => e.id)));
-                    if (porque) salida.push({ paso: 'actualizar', sup: String(empId), porque });
-                }
+                const k = await rankingDe(empId);
+                estados = k.estados;
+                if (k.porque) salida.push({ paso: 'validar', sup: String(empId), porque: k.porque });
             }
             if (suyos.length) {
-                const { data, error } = await sb.from('lideres_grupo').select('supervisor_id').in('supervisor_id', suyos.map(e => String(e.id))).is('firma_jefe', null);
+                const { data, error } = await sb.from('lideres_grupo').select('*').in('supervisor_id', suyos.map(e => String(e.id))).is('firma_jefe', null);
                 if (error) throw error;
-                data.forEach(d => salida.push({ paso: 'aprobar', sup: d.supervisor_id }));
+                // Una firma que ya no es de los de hoy la repone antes el supervisor.
+                const est = data.length ? await window.estadosDeLider(data.flatMap(d => suGente(d.supervisor_id).map(e => e.id))) : null;
+                data.filter(d => armar(d.supervisor_id, d, est).vigente).forEach(d => salida.push({ paso: 'aprobar', sup: d.supervisor_id }));
             }
-            return salida.concat(await pendientesDeDesarrollo(empId).catch(e => { console.warn('Desarrollo de líderes:', e.message || e); return []; }));
+            return salida.concat(await pendientesDeDesarrollo(empId, estados).catch(e => { console.warn('Desarrollo de líderes:', e.message || e); return []; }));
         } catch (e) { console.warn('Ranking de líderes:', e.message || e); return []; }
     };
     window.tarjetaDeLideres = ({ paso, sup, porque, detalle: texto, ev, emp, vencido }) => {
-        const [titulo, chapa, detalle, boton] = paso === 'hacer' ? ['Haz el ranking de líderes de tu grupo', 'Ranking de líderes', 'Designa a tus líderes de trabajo y pon el orden en que toman el mando.', 'Hacer']
-            : paso === 'actualizar' ? ['Actualiza tu ranking de líderes', 'Ranking de líderes', porque, 'Actualizar']
+        const [titulo, chapa, detalle, boton] = paso === 'validar' ? ['Valida a los líderes de tu grupo', 'Líderes de trabajo', `${porque} Revísalo y firma.`, 'Revisar']
             : paso === 'desarrollar' ? ['Desarrolla a un líder de trabajo', 'Sin líder certificado', texto, 'Elegir']
             : paso === 'desarrollo_vencido' ? ['Tu grupo sigue sin líder de trabajo', 'Compromiso vencido', texto, 'Ver']
             : paso === 'practica' ? [`Evalúa a ${nombre(emp)}: ${ev.title}`, vencido ? 'Líder · vencido' : 'Desarrollo de líder', texto, 'Evaluar']
             : paso === 'examen' ? [`Repite: ${ev.title}`, vencido ? 'Líder · vencido' : 'Desarrollo de líder', texto, 'Repetir']
-            : [nombre(sup), 'Ranking de líderes por aprobar', 'Revisa a quién designó y firma.', 'Revisar'];
+            : [nombre(sup), 'Líderes de trabajo por aprobar', 'Revisa a quiénes designó y firma.', 'Revisar'];
         // Los nombres se buscan al tocar: uno con apóstrofo partiría el atributo.
         const color = vencido || paso === 'desarrollo_vencido' ? '#b91c1c' : '#b45309';
-        const accion = ev ? `window.abrirPasoDeDesarrollo(${Number(ev.id)}, '${esc(emp || '')}')` : /^desarroll/.test(paso) ? 'window.abrirDesarrolloDeLider()' : `window.abrirRankingDeLideres('${esc(sup)}'${paso === 'aprobar' ? '' : ', true'})`;
+        const accion = ev ? `window.abrirPasoDeDesarrollo(${Number(ev.id)}, '${esc(emp || '')}')` : /^desarroll/.test(paso) ? 'window.abrirDesarrolloDeLider()' : `window.abrirRankingDeLideres('${esc(sup)}')`;
         return `
         <div class="incident-card" style="border-left: 5px solid ${color};">
             <div class="card-header" style="align-items: flex-start;">
@@ -203,8 +222,11 @@
     };
 
     // ---------- La hoja ----------
-    const estadoEnHoja = (p) => p.designado ? 'Líder designado' : p.certificado ? 'Certificado' : 'En formación';
-    window.hojaDeLideres = async (d) => {
+    const estadoEnHoja = (p) => p.designado ? 'Líder designado' : p.certificado ? 'No designado' : 'En formación';
+    // La de hoy, siempre: lo único guardado son las firmas, y sólo salen si siguen valiendo.
+    window.hojaDeLideres = async (sup, k) => {
+        k = k || await rankingDe(sup);
+        const d = { supervisor_id: String(sup), lista: k.lista, ...(k.vigente ? { firma: k.d.firma, firma_jefe: k.d.firma_jefe } : {}) }, hay = d.lista.some(p => p.certificado);
         const E = 2.6, ANCHO = 620, ALTO = 802, X = 26, W = ANCHO - X * 2, f = ficha(d.supervisor_id) || {};
         const l = document.createElement('canvas');
         l.width = Math.round(ANCHO * E); l.height = Math.round(ALTO * E);
@@ -225,7 +247,7 @@
         let y = 24;
         celda(X, y, W, 38, 'Ranking de líderes de trabajo', { px: 19, b: 1, a: 'center', color: '#fff', fondo: '#1e3a5f' });
         y += 38;
-        [['Supervisor', nombre(d.supervisor_id), 'Fecha', fecha(d.actualizado_en)], ['Departamento', f.department || f.dept || '', 'Integrantes', String(d.lista.length)]].forEach(([a, b, k, v]) => {
+        [['Supervisor', nombre(d.supervisor_id), 'Al día', fecha(new Date())], ['Departamento', f.department || f.dept || '', 'Integrantes', String(d.lista.length)]].forEach(([a, b, k, v]) => {
             celda(X, y, 90, 26, a, { b: 1, fondo: '#eef2f7' }); celda(X + 90, y, W - 270, 26, b);
             celda(X + W - 180, y, 80, 26, k, { b: 1, fondo: '#eef2f7' }); celda(X + W - 100, y, 100, 26, v);
             y += 26;
@@ -248,12 +270,13 @@
         letra(11.5);
         [`Certificado: ${window.UMBRAL_CERTIFICACION}% o más en cada examen de «Líder 5 Reglas» y en la evaluación práctica, con vigencia de 12 meses.`,
             'El supervisor asigna al líder de cada trabajo. Si no está en el taller, toma el mando el líder designado presente con el número más bajo.',
-            'Quien está en formación no dirige trabajos.'].forEach(t => {
+            'Se ordena solo con los resultados: primero los certificados, por su práctica y después por los exámenes. Quien está en formación no dirige trabajos.',
+            ...d.lista.filter(p => p.motivo).map(p => `No designado: ${p.nombre}. Motivo: ${p.motivo}`)].forEach(t => {
             c.fillStyle = '#333';
             partir(t, W - 14).forEach((r, i) => { if (!i) c.fillText('•', X, y + 9); c.fillText(r, X + 12, y + 9); y += 14.5; });
         });
         // Sin nadie certificado, a quién se está desarrollando: el plan, no sólo el hueco.
-        const plan = await planDe(d.supervisor_id).catch(() => ({}));
+        const plan = await planDe(d.supervisor_id, k.estados).catch(() => ({}));
         if (plan.fila) {
             const s = plan.estados.get(plan.fila.empleado_id), h = Math.min(74, ALTO - 24 - FIRMAS - y - 8);
             if (h >= 40) celda(X, y + 2, W, h, `En desarrollo como líder: ${nombre(plan.fila.empleado_id)}\nFecha compromiso: ${diaDe(plan.fila.fecha)}${plan.vencido ? ' (vencida)' : ''}${plan.fila.veces > 1 ? ` · compromiso número ${plan.fila.veces}` : ''}\nLe falta: ${s.falta.join(', ')}`, { px: 11.5, fondo: '#fff7ed', color: '#7c2d12' });
@@ -263,7 +286,7 @@
             const w = W / 2, x = X + w * i, Q = 62;
             celda(x, y, w, 22, rol, { b: 1, a: 'center', fondo: '#eef2f7' });
             c.strokeRect(x, y + 22, w, FIRMAS - 22);
-            if (!s) { letra(12); c.fillStyle = '#b91c1c'; c.textAlign = 'center'; c.fillText('Pendiente de firma', x + w / 2, y + 64); c.textAlign = 'left'; return; }
+            if (!s) { letra(12); c.textAlign = 'center'; c.fillStyle = hay ? '#b91c1c' : '#64748b'; c.fillText(hay ? 'Pendiente de firma' : 'Sin líderes que validar todavía', x + w / 2, y + 64); c.textAlign = 'left'; return; }
             window.dibujarQrDeFirma(c, x + 6, y + 28, Q, id, s.codigo);
             letra(11.5, 1); c.fillStyle = '#222';
             let z = y + 42;
@@ -275,64 +298,54 @@
     };
 
     // ---------- Verlo, hacerlo y aprobarlo ----------
-    let abierto = null;   // { sup, d, estados, lista (al editar), url, ocupado }
-    const cambioDeLista = (a) => {
-        // El orden que ya tenía; los nuevos, al final. Los certificados van siempre delante.
-        const antes = new Map(((a.d && a.d.lista) || []).map((p, i) => [String(p.id), { ...p, i }]));
-        const l = suGente(a.sup).map(e => { const s = a.estados.get(String(e.id)), v = antes.get(String(e.id)); return { id: String(e.id), nombre: e.name, ...s, designado: s.certificado && (!v || !v.certificado || v.designado), i: v && !!v.certificado === s.certificado ? v.i : 999 }; });
-        return l.sort((x, y) => y.certificado - x.certificado || x.i - y.i || (y.practica || 0) - (x.practica || 0) || (y.teoria || 0) - (x.teoria || 0) || x.nombre.localeCompare(y.nombre)).map(({ i, repetir, desde, faltan, de, ...p }) => p);
-    };
-    const FLECHA = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+    let abierto = null;   // { sup, k: el ranking de hoy, lista (al validar), url, ocupado }
     const pintarEdicion = () => {
-        const a = abierto, c = el('cuerpo-modal-lideres'), arriba = c.scrollTop;
+        const a = abierto, c = el('cuerpo-modal-lideres'), arriba = c.scrollTop, son = a.lista.filter(p => p.certificado);
         el('btn-guardar-lideres').hidden = false;
-        el('sub-modal-lideres').innerText = 'Ordena y designa';
-        const hay = a.lista.some(p => p.certificado);
+        el('sub-modal-lideres').innerText = 'Revisa y firma';
         c.innerHTML = `
-            <div class="riesgo-aviso">${hay ? 'El 1 es quien toma el mando cuando no estás. Marca a quienes designas como líderes: sólo se puede a los certificados.' : 'Nadie de tu grupo está certificado todavía. Fírmalo así: queda registrado qué le falta a cada quien, y se te pide actualizarlo cuando alguien lo logre.'}</div>
-            <div class="lista-ios">${a.lista.map((p, i) => `<div class="fila-ios lideres-fila">
+            <div class="riesgo-aviso">${a.k.porque ? esc(a.k.porque) + ' ' : ''}El orden sale solo con los resultados y todos los certificados quedan como líderes. Si alguno no debe serlo, quítalo y di por qué.</div>
+            <div class="lista-ios">${son.map((p, i) => `<div class="fila-ios lideres-fila">
                 <span class="lideres-numero${p.designado ? ' designado' : ''}">${i + 1}</span>
                 <span class="fila-ios-texto"><span class="fila-ios-titulo mejora-punto">${esc(p.nombre)}</span>
-                    <span class="fila-ios-detalle fila-ios-detalle--envuelve">Práctica ${pct(p.practica)} · Teoría ${pct(p.teoria)}${p.certificado ? `<br>Certificado hasta el ${fecha(p.vence)}` : `<br>Le falta: ${esc(p.falta.join(', '))}`}</span>
-                    ${p.certificado ? `<label class="lideres-designar"><input type="checkbox" ${p.designado ? 'checked' : ''} onchange="window.designarLider(${i}, this.checked)"> Líder designado</label>` : '<span class="lideres-formacion">En formación</span>'}</span>
-                <span class="lideres-flechas">
-                    <button type="button" onclick="window.moverLider(${i}, -1)" ${i && a.lista[i - 1].certificado === p.certificado ? '' : 'disabled'} aria-label="Subir a ${esc(p.nombre)}">${FLECHA('M6 15l6-6 6 6')}</button>
-                    <button type="button" onclick="window.moverLider(${i}, 1)" ${a.lista[i + 1] && a.lista[i + 1].certificado === p.certificado ? '' : 'disabled'} aria-label="Bajar a ${esc(p.nombre)}">${FLECHA('M6 9l6 6 6-6')}</button></span></div>`).join('')}</div>
-            <button type="button" id="btn-firmar-lideres" class="eval-accion-secundaria" onclick="window.guardarLideres()">Firmar con mi PIN</button>
+                    <span class="fila-ios-detalle fila-ios-detalle--envuelve">Práctica ${pct(p.practica)} · Teoría ${pct(p.teoria)}<br>Certificado hasta el ${fecha(p.vence)}</span>
+                    <label class="lideres-designar"><input type="checkbox" ${p.designado ? 'checked' : ''} onchange="window.designarLider('${esc(p.id)}', this.checked)"> Líder designado</label>
+                    ${p.designado ? '' : `<textarea rows="2" maxlength="120" class="lideres-motivo" placeholder="Por qué no debe ser líder" aria-label="Por qué ${esc(p.nombre)} no debe ser líder" oninput="window.motivoDeLider('${esc(p.id)}', this.value)">${esc(p.motivo)}</textarea>`}</span></div>`).join('')}</div>
+            <button type="button" id="btn-firmar-lideres" class="riesgo-boton" onclick="window.guardarLideres()">Firmar con mi PIN</button>
             <div class="observacion-nota">Después lo aprueba tu jefe inmediato.</div>`;
         c.scrollTop = arriba;
     };
-    window.moverLider = (i, paso) => { const l = abierto && !abierto.ocupado && abierto.lista; if (!l || !l[i + paso]) return; [l[i], l[i + paso]] = [l[i + paso], l[i]]; pintarEdicion(); };
-    window.designarLider = (i, si) => { if (!abierto || abierto.ocupado || !abierto.lista[i].certificado) return; abierto.lista[i].designado = si; pintarEdicion(); };
+    const deLaLista = (id) => abierto && !abierto.ocupado && abierto.lista && abierto.lista.find(p => p.id === id);
+    window.designarLider = (id, si) => { const p = deLaLista(id); if (!p) return; p.designado = si; if (si) p.motivo = ''; pintarEdicion(); };
+    window.motivoDeLider = (id, t) => { const p = deLaLista(id); if (p) p.motivo = t; };
     const pintarVista = async () => {
-        const a = abierto, { d } = a, u = String(usuario().id), url = URL.createObjectURL(await window.hojaDeLideres(d));
+        const a = abierto, { k } = a, u = String(usuario().id), url = URL.createObjectURL(await window.hojaDeLideres(a.sup, k));
         if (a !== abierto) { URL.revokeObjectURL(url); return; }
         if (a.url) URL.revokeObjectURL(a.url);
         a.url = url;
+        a.lista = null;
         el('btn-guardar-lideres').hidden = true;
-        el('sub-modal-lideres').innerText = d.firma_jefe ? 'Aprobado' : 'Falta que lo apruebe su jefe inmediato';
-        const esMio = u === a.sup, esJefe = String((ficha(a.sup) || {}).supId) === u, porque = porQueCambiar(d, a.estados);
+        el('sub-modal-lideres').innerText = estadoDelRanking(k, 'Falta la firma del supervisor', 'Falta que lo apruebe su jefe inmediato');
+        const esMio = u === a.sup, esJefe = String((ficha(a.sup) || {}).supId) === u, hay = k.lista.some(p => p.certificado);
         el('cuerpo-modal-lideres').innerHTML = `
             <button type="button" class="observacion-miniatura" onclick="window.abrirVisorImagenes([this.firstElementChild.src])" aria-label="Ver la hoja en grande"><img src="${url}" alt="Ranking de líderes de trabajo"></button>
-            ${porque ? `<div class="riesgo-aviso">${esc(porque)}${esMio ? ' Actualízalo.' : ''}</div>` : ''}
-            ${esJefe && !d.firma_jefe ? '<button type="button" id="btn-aprobar-lideres" class="riesgo-boton" onclick="window.aprobarLideres()">Aprobar y firmar</button><div class="observacion-nota">Si algo no está bien, pídele que lo actualice antes de firmar.</div>' : ''}
-            ${esMio && a.estados.size && !hayLider(a.estados) ? '<button type="button" class="riesgo-boton" onclick="window.cerrarLideres(); window.abrirDesarrolloDeLider()">Desarrollar a un líder</button>' : ''}
-            ${esMio ? '<button type="button" class="eval-accion-secundaria" onclick="window.editarLideres()">Actualizar ranking</button><div class="observacion-nota">Al actualizarlo se vuelve a firmar.</div>' : ''}`;
+            ${esJefe && k.vigente && !k.d.firma_jefe ? '<button type="button" id="btn-aprobar-lideres" class="riesgo-boton" onclick="window.aprobarLideres()">Aprobar y firmar</button><div class="observacion-nota">Si algo no está bien, pídele que lo cambie antes de firmar.</div>' : ''}
+            ${esMio && !hay ? '<button type="button" class="riesgo-boton" onclick="window.cerrarLideres(); window.abrirDesarrolloDeLider()">Desarrollar a un líder</button>' : ''}
+            ${esMio && hay ? `<button type="button" class="eval-accion-secundaria" onclick="window.editarLideres()">${k.vigente ? 'Cambiar a los designados' : 'Revisar y firmar'}</button>${k.vigente ? '<div class="observacion-nota">Al cambiarlos se vuelve a firmar.</div>' : ''}` : ''}`;
     };
-    window.editarLideres = () => { if (!abierto || abierto.ocupado) return; abierto.lista = cambioDeLista(abierto); pintarEdicion(); el('cuerpo-modal-lideres').scrollTop = 0; };
-    window.abrirRankingDeLideres = async (sup, editar) => {
+    const estadoDelRanking = (k, sinFirma, sinJefe) => !k.lista.some(p => p.certificado) ? 'Nadie certificado todavía' : !k.vigente ? sinFirma : k.d.firma_jefe ? 'Aprobado' : sinJefe;
+    window.editarLideres = () => { if (!abierto || abierto.ocupado) return; abierto.lista = abierto.k.lista.map(p => ({ ...p })); pintarEdicion(); el('cuerpo-modal-lideres').scrollTop = 0; };
+    window.abrirRankingDeLideres = async (sup) => {
         const u = usuario();
         if (!u) return;
         document.body.style.cursor = 'wait';
         try {
             await asegurarPlantilla();
             sup = String(sup || u.id);
-            const [d, estados] = await Promise.all([traer(sup), window.estadosDeLider(suGente(sup).map(e => e.id))]);
-            const esMio = sup === String(u.id);
-            if (!d && !esMio) throw new Error('todavía no lo ha hecho.');
+            const k = await rankingDe(sup);
             montar('modal-lideres', 1000002, 'Ranking de líderes', `<button id="btn-guardar-lideres" type="button" onclick="window.guardarLideres()" class="ios-boton-icono" title="Firmar" aria-label="Firmar">${PALOMITA}</button>`, 'window.cerrarLideres()');
-            abierto = { sup, d, estados, lista: null, url: null, ocupado: false };
-            if (esMio && (!d || (editar && porQueCambiar(d, estados)))) window.editarLideres(); else await pintarVista();
+            abierto = { sup, k, lista: null, url: null, ocupado: false };
+            if (sup === String(u.id) && k.porque) window.editarLideres(); else await pintarVista();
             el('modal-lideres').style.display = 'flex';
         } catch (e) { alert('No se pudo abrir: ' + (e.message || e)); } finally { document.body.style.cursor = 'default'; }
     };
@@ -356,20 +369,22 @@
             d = contar(await escribir(firma, a))[0];
         } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); } finally { a.ocupado = false; if (!d) sub.innerText = antes; }
         if (!d) return;
-        a.d = d;
+        a.k = { ...armar(a.sup, d, a.k.estados), estados: a.k.estados };
         await pintarVista();
         refrescar();
     };
     window.guardarLideres = () => {
         const a = abierto;
         if (!a || a.ocupado || !a.lista) return;
-        const faltan = a.lista.some(p => p.certificado) && !a.lista.some(p => p.designado);
-        if (faltan) { alert('Designa al menos a un líder.'); return; }
+        if (!a.lista.some(p => p.designado)) { alert('Deja al menos a un líder designado.'); return; }
+        a.lista.forEach(p => { p.motivo = p.motivo.trim(); });
+        const mudo = a.lista.find(p => p.certificado && !p.designado && !p.motivo);
+        if (mudo) { alert(`Escribe por qué ${mudo.nombre} no debe ser líder.`); return; }
         return firmar(a.sup, (firma) => sb.from('lideres_grupo').upsert({ supervisor_id: a.sup, lista: a.lista, firma, firma_jefe: null, actualizado_en: new Date().toISOString() }, { onConflict: 'supervisor_id' }).select('*'));
     };
     // Si lo cambió mientras se veía, esa firma no es de lo que hay ahora.
     window.aprobarLideres = () => firmar(String(usuario().id), (firma, a) =>
-        sb.from('lideres_grupo').update({ firma_jefe: firma }).eq('supervisor_id', a.sup).eq('actualizado_en', a.d.actualizado_en).is('firma_jefe', null).select('*'));
+        sb.from('lideres_grupo').update({ firma_jefe: firma }).eq('supervisor_id', a.sup).eq('actualizado_en', a.k.d.actualizado_en).is('firma_jefe', null).select('*'));
 
     // ---------- A quién desarrolla ----------
     window.abrirPasoDeDesarrollo = async (evId, emp) => {
@@ -432,20 +447,23 @@
             await asegurarPlantilla();
             let html = '';
             if (haceRanking(u.id)) html += `<div class="pase-tarjeta"><div class="pase-rotulo">Ranking de líderes</div>
-                <div class="pase-nota">A quién designas como líder de trabajo y en qué orden.</div>
+                <div class="pase-nota">Quiénes son los líderes de trabajo de tu grupo y en qué orden toman el mando. Se hace solo con los resultados.</div>
                 <button type="button" class="eval-accion-secundaria" onclick="window.abrirRankingDeLideres()">Ver mi ranking</button></div>`;
             if (imparte) {
-                const { data, error } = await sb.from('lideres_grupo').select('supervisor_id, lista, firma_jefe').limit(1000);
+                const { data, error } = await sb.from('lideres_grupo').select('*').limit(1000);
                 if (error) throw error;
                 const por = new Map(data.map(d => [d.supervisor_id, d]));
                 const sups = window.todosLosEmpleadosData.filter(e => window.empleadoActivo(e) && haceRanking(e.id));
-                const si = sups.filter(e => por.has(String(e.id))).map(e => { const d = por.get(String(e.id)), n = d.lista.filter(p => p.designado).length; return { ...e, puesto: `${n === 1 ? '1 líder' : `${n} líderes`} de ${d.lista.length}${d.firma_jefe ? '' : ' · falta aprobarlo'}` }; });
-                html += `<div class="pase-tarjeta"><div class="pase-rotulo">Ranking de líderes por supervisor</div><div class="pase-cifra"><span class="pase-cifra-numero">${si.length}</span><span class="pase-cifra-total">de ${sups.length} lo tienen</span></div>
-                    ${window.listaDePaseDeLista('Lo tienen', si, 'asistio')}${window.listaDePaseDeLista('Falta', sups.filter(e => !por.has(String(e.id))), 'falto')}</div>`;
+                const suyos = await window.estadosDeLider(sups.flatMap(e => suGente(e.id).map(x => x.id)));
+                const filas = sups.map(e => { const k = armar(String(e.id), por.get(String(e.id)) || null, suyos), n = k.lista.filter(p => p.certificado).length;
+                    return { ...e, n, listo: k.vigente && !!k.d.firma_jefe, puesto: n ? `${n} de ${k.lista.length} certificados · ${estadoDelRanking(k, 'falta su firma', 'falta la de su jefe')}` : `0 de ${k.lista.length} certificados` }; });
+                const con = filas.filter(x => x.n);
+                html += `<div class="pase-tarjeta"><div class="pase-rotulo">Supervisores con líderes en su grupo</div><div class="pase-cifra"><span class="pase-cifra-numero">${con.length}</span><span class="pase-cifra-total">de ${filas.length}</span></div>
+                    ${window.listaDePaseDeLista('Validados', con.filter(x => x.listo), 'asistio')}${window.listaDePaseDeLista('Faltan firmas', con.filter(x => !x.listo), 'falto')}${window.listaDePaseDeLista('Sin nadie certificado', filas.filter(x => !x.n), 'falto')}</div>`;
                 const todos = window.todosLosEmpleadosData.filter(esSupervisor), est = await window.estadosDeLider(todos.map(e => e.id));
-                const con = (si) => todos.filter(e => est.get(String(e.id)).certificado === si).map(e => ({ ...e, puesto: `${e.dept || ''} · ${si ? 'hasta el ' + fecha(est.get(String(e.id)).vence) : certificacionDe(est.get(String(e.id))).split(': ')[1]}` }));
-                html += `<div class="pase-tarjeta"><div class="pase-rotulo">Supervisores certificados como líder</div><div class="pase-cifra"><span class="pase-cifra-numero">${con(true).length}</span><span class="pase-cifra-total">de ${todos.length}</span></div>
-                    ${window.listaDePaseDeLista('Certificados', con(true), 'asistio')}${window.listaDePaseDeLista('Sin certificar', con(false), 'falto')}</div>`;
+                const cert = (si) => todos.filter(e => est.get(String(e.id)).certificado === si).map(e => ({ ...e, puesto: `${e.dept || ''} · ${si ? 'hasta el ' + fecha(est.get(String(e.id)).vence) : certificacionDe(est.get(String(e.id))).split(': ')[1]}` }));
+                html += `<div class="pase-tarjeta"><div class="pase-rotulo">Supervisores certificados como líder</div><div class="pase-cifra"><span class="pase-cifra-numero">${cert(true).length}</span><span class="pase-cifra-total">de ${todos.length}</span></div>
+                    ${window.listaDePaseDeLista('Certificados', cert(true), 'asistio')}${window.listaDePaseDeLista('Sin certificar', cert(false), 'falto')}</div>`;
             }
             return html;
         } catch (e) { console.warn('Ranking de líderes:', e.message || e); return ''; }
@@ -453,11 +471,10 @@
     window.documentosDeLideres = async (empId) => {
         try {
             await asegurarPlantilla();
-            const d = await traer(empId);
-            if (!d) return [];
-            const evs = await encuestasDeLider(), id = 'ranking-lideres';
-            return [{ r: { id, evaluation_id: id, submitted_at: d.actualizado_en }, ev: { id, title: 'Ranking de líderes de trabajo', category: (evs[0] || {}).category || 'Líder 5 Reglas' },
-                pie: d.firma_jefe ? 'Aprobado' : 'Falta la firma de tu jefe', dibujar: async () => [await window.hojaDeLideres(d)] }];
+            if (!haceRanking(empId)) return [];
+            const k = await rankingDe(empId), evs = await encuestasDeLider(), id = 'ranking-lideres';
+            return [{ r: { id, evaluation_id: id, submitted_at: new Date().toISOString() }, ev: { id, title: 'Ranking de líderes de trabajo', category: (evs[0] || {}).category || 'Líder 5 Reglas' },
+                pie: estadoDelRanking(k, 'Falta tu firma', 'Falta la firma de tu jefe'), dibujar: async () => [await window.hojaDeLideres(empId, k)] }];
         } catch (e) { console.warn('Ranking de líderes:', e.message || e); return []; }
     };
 })();

@@ -275,7 +275,7 @@
         if (lideres) {
             const son = (l) => l.filter(e => (lideres.estados.get(String(e.id)) || {}).certificado), des = lideres.designados.map(x => son(g).find(e => String(e.id) === x)).filter(Boolean);
             const bloque = (t, l, html) => l.length ? `<optgroup label="${t}">${html}</optgroup>` : '';
-            const otros = son(g).filter(e => !des.includes(e)), depa = son(mismos), yo = son([ficha(d.observador.id)].filter(Boolean));
+            const otros = son(g).filter(e => !des.includes(e) && !lideres.quitados.includes(String(e.id))), depa = son(mismos), yo = son([ficha(d.observador.id)].filter(Boolean));
             return `<option value="">${vacia}</option>${bloque('Tus líderes designados', des, des.map(op).join(''))}${bloque('Tu grupo, certificados', otros, lista(otros))}${bloque('Tú', yo, yo.map(op).join(''))}${bloque('Tu departamento, certificados', depa, lista(depa))}`;
         }
         return `<option value="">${vacia}</option><optgroup label="Tu grupo">${lista(g)}</optgroup>${mismos.length ? `<optgroup label="Tu departamento">${lista(mismos)}</optgroup>` : ''}`;
@@ -283,7 +283,7 @@
     const participa = (h, id) => [h.lider, ...(h.tecnicos || [])].some(p => p && String(p.id) === String(id));
     const pintarGente = () => {
         const { d } = abierta;
-        el('observacion-lider').innerHTML = opcionesDeGente('Elige…', d.lider && d.lider.id, abierta.lideres || { estados: new Map(), designados: [] })
+        el('observacion-lider').innerHTML = opcionesDeGente('Elige…', d.lider && d.lider.id, abierta.lideres || { estados: new Map(), designados: [], quitados: [] })
             .replace('</option>', `</option><option value="solitario" ${d.solitario ? 'selected' : ''}>${SOLITARIO}</option>`);
         document.querySelector('#modal-observacion [data-k="comLider"]').closest('.form-group').hidden = !!d.solitario;
         el('observacion-tecnico').innerHTML = opcionesDeGente(d.tecnicos.length ? 'Agregar otro…' : 'Agregar…');
@@ -407,10 +407,10 @@
             abierta.lideres = null;
             try {
                 const miFicha = ficha(id) || {}, depa = window.todosLosEmpleadosData.filter(e => window.empleadoActivo(e) && (String(e.supId) === id || (e.department || e.dept) === (miFicha.department || miFicha.dept)));
-                const [estados, designados] = await Promise.all([window.estadosDeLider(depa.map(e => e.id)), window.lideresDesignados(id).catch(() => [])]);
-                abierta.lideres = { estados, designados };
+                const [estados, suyos] = await Promise.all([window.estadosDeLider(depa.map(e => e.id)), window.lideresDesignados(id).catch(() => ({ designados: [], quitados: [] }))]);
+                abierta.lideres = { estados, ...suyos };
                 // El borrador pudo guardar a uno que no lo está.
-                if (d.lider && !(estados.get(String(d.lider.id)) || {}).certificado) { d.lider = null; d.firmas = {}; }
+                if (d.lider && (!(estados.get(String(d.lider.id)) || {}).certificado || suyos.quitados.includes(String(d.lider.id)))) { d.lider = null; d.firmas = {}; }
             } catch (e) { console.warn('Líderes certificados:', e.message || e); }
             if (!el('modal-observacion')) {
                 montarHoja('modal-observacion', 'Observación de Trabajo', boton('btn-ver-observacion', 'window.verObservacion()', 'Ver cómo queda la hoja', OJO)
