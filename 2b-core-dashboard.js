@@ -3723,7 +3723,7 @@ const cargarDatosEmpleadosAhora = async () => {
         const areaNombre = d.areas ? d.areas.nombre : "Sin Área";
 
         window.todosLosEmpleadosData.push({
-            date: fecha, dept: depto, area: areaNombre, sup: supervisorNombre, supId: supervisorId,
+            date: fecha, dept: depto, area: areaNombre, area_id: d.area_id || null, sup: supervisorNombre, supId: supervisorId,
             id: String(d.employee_id), name: d.name, puesto: puesto,
             // Los encargos extra son otro corte del desglose de estadísticas.
             // Sin la columna en la base llegan vacíos y todo el mundo cae en
@@ -4552,6 +4552,10 @@ const datoDePersona = (icono, texto, rotulo) => `
 window.fichaDePersona = (emp, empId, nombre, puesto) => {
     const area = emp && emp.area && emp.area !== 'Sin Área' ? emp.area : '';
     const deBaja = emp && emp.isActive === false;
+    let yo = null;
+    try { yo = JSON.parse(localStorage.getItem('usuarioLogueado')); } catch (e) { /* sin sesión */ }
+    // La gente cambia de área seguido: la propia se cambia aquí mismo.
+    const esMia = yo && String(yo.id) === String(empId) && emp && !deBaja;
     return `
         <div class="persona-ficha">
             <div id="persona-foto-hueco">${window.fotoDePersona(emp, empId)}</div>
@@ -4560,6 +4564,7 @@ window.fichaDePersona = (emp, empId, nombre, puesto) => {
                 <div class="panel-usuario-puesto">${escPersona(puesto || 'Colaborador')}</div>
                 ${datoDePersona(window.ICONO_DEPARTAMENTO, (emp && emp.dept) || 'General', 'Departamento')}
                 ${area ? datoDePersona(window.ICONO_AREA, area, 'Área') : ''}
+                ${esMia ? `<button type="button" class="persona-cambiar-area" onclick="window.cambiarMiArea()">${area ? 'Cambiar mi área' : 'Elegir mi área'}</button>` : ''}
                 ${deBaja ? '<span class="persona-baja">Dado de baja</span>' : ''}
             </div>
         </div>`;
@@ -4577,7 +4582,7 @@ window.listaDePendientesDePersona = (stats) => {
         ['Evaluación de riesgos', stats.riesgos, '#0f766e'],
         ['Observaciones por firmar', stats.observaciones, '#7c3aed'],
         ['Mejoras de 5S', stats.mejoras, '#0f766e'],
-        ['Estándares de 5S por firmar', stats.estandares, '#0f766e']
+        ['Estándares de 5S', stats.estandares, '#0f766e']
     ].filter(([, n]) => n > 0);
 
     if (filas.length === 0) {

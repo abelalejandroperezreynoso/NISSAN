@@ -1699,10 +1699,16 @@ Las reglas para usarlo:
   - **El estándar de cada zona** (`31-estandar-5s.js`, `estandares_5s` y
     `estandares_5s_personas`) es el Anexo 6 del PAI-038 (la hoja no lo dice, a petición del usuario), con sello de QR en vez de
     firma. Va una fila por persona porque firman en turnos distintos; al que falta le sale
-    como pendiente. Cambiar la zona, la foto o los puntos borra las firmas. Se hace **una vez
-    por zona**, no por periodo: es pendiente de quien contesta la evaluación mientras no
-    tenga uno —propio, o de otro donde va como supervisor— y, al año sin tocarse, se le pide
-    confirmar que sigue igual (`revisado_en`). Badge y panel: `estandares5SPendientes`.
+    como pendiente. Cambiar la zona, la foto o los puntos borra las firmas. **Cuelga del
+    área** (`area_id`), no de quien lo hizo: la gente cambia de área seguido y el estándar se
+    queda. Es pendiente de quien contesta la evaluación mientras su área no tenga ninguno; de
+    cada responsable se guarda el área que tenía, y si ya no es la suya se pide actualizarlos.
+    Al año sin tocarse se pide confirmar que sigue igual (`revisado_en`). Badge y panel:
+    `estandares5SPendientes`.
+  - **El área de cada quien es la que evalúa, y la cambia él mismo** (`guardarAreaDe`), a
+    petición del usuario: desde su hoja, el estándar o la evaluación, que pregunta antes. Se
+    lee de la ficha (`areaDeFicha`), nunca de la sesión. «Sin Area Asignada» se apagó: sin
+    área se pide elegirla antes de contestar.
   - El puesto **RT ya no existe**: pasó a Staff ese mismo día.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**

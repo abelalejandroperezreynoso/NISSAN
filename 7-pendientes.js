@@ -727,7 +727,7 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 date: window.diaLocal(new Date()), tipo: 'Mejora', grado: 'Pendiente', virtual_type: 'mejoras_5s'
             }));
             (await window.estandares5SPendientes(user.id, activeEvals)).forEach(d => items.push({
-                id: `estandar5s_${d.paso}_${d.d ? d.d.id : ''}`, title: d.d ? d.d.zona : 'Haz tu estándar de 5S', estandar: d,
+                id: `estandar5s_${d.paso}_${d.d ? d.d.id : ''}`, title: d.d ? d.d.nombre : 'Haz tu estándar de 5S', estandar: d,
                 date: window.diaLocal(new Date()), tipo: 'Estándar', grado: 'Pendiente', virtual_type: 'estandar_5s'
             }));
             (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({

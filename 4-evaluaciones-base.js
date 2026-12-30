@@ -119,80 +119,75 @@ window.getColorScore = (score) => {
     return '#ef4444'; // Rojo
 };
 
-// --- LÓGICA PARA PEDIR ÁREA (USANDO AREA_ID) ---
-window.pedirAreaUsuario = async () => {
-    document.getElementById('modal-pedir-area').style.display = 'flex';
-    const selectEl = document.getElementById('sel-user-area');
-    
-    selectEl.innerHTML = '<option value="">Cargando áreas...</option>';
-    
-    try {
-        // Traemos ID (UUID) y Nombre
-        const { data: areasData, error } = await sb.from('areas')
-            .select('id, nombre')
-            .eq('activa', true)
-            .order('nombre');
-            
-        if (error) throw error;
+// --- MI ÁREA ---
+// Cada quien tiene un área, la que evalúa, y la cambia él mismo: es lo común. Se
+// lee de la ficha y no de la sesión, que dura treinta días.
+window.areaDeFicha = (empId) => {
+    const f = (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(empId));
+    return f && f.area_id && f.area !== 'Sin Área' ? { id: f.area_id, nombre: f.area } : null;
+};
 
-        selectEl.innerHTML = '<option value="">-- Selecciona tu área --</option>';
-        if (areasData) {
-            areasData.forEach(a => {
-                selectEl.innerHTML += `<option value="${a.id}" data-nombre="${a.nombre}">${a.nombre}</option>`;
-            });
-        }
-        
+// El único sitio que escribe el área de alguien desde aquí.
+window.guardarAreaDe = async (empId, areaId, nombre) => {
+    const { data, error } = await sb.from('employees').update({ area_id: areaId }).eq('employee_id', String(empId)).select('employee_id');
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('la base no lo guardó.');
+    const f = (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(empId));
+    if (f) { f.area_id = areaId; f.area = nombre; }
+    const user = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
+    if (user && String(user.id) === String(empId)) {
+        user.area_id = areaId; user.area = nombre;
+        localStorage.setItem('usuarioLogueado', JSON.stringify(user));
+        document.querySelectorAll('#main-user-header .panel-usuario-dato[title^="Área:"]').forEach(d => {
+            d.title = `Área: ${nombre}`; d.querySelector('span').innerText = nombre;
+        });
+    }
+    if (window.invalidarCacheDashboard) window.invalidarCacheDashboard();
+    if (user && window.calcularPendientesBatch) window.calcularPendientesBatch([user.id]);
+};
+
+let alGuardarMiArea = null;
+window.pedirAreaUsuario = async (alGuardar) => {
+    alGuardarMiArea = alGuardar || null;
+    const user = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
+    const actual = user && window.areaDeFicha(user.id), modal = document.getElementById('modal-pedir-area');
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+    modal.style.display = 'flex';
+    document.getElementById('titulo-pedir-area').innerText = actual ? 'Cambiar mi área' : 'Elige tu área';
+    const selectEl = document.getElementById('sel-user-area');
+    selectEl.innerHTML = '<option value="">Cargando áreas…</option>';
+    try {
+        const { data, error } = await sb.from('areas').select('id, nombre').eq('activa', true).order('nombre');
+        if (error) throw error;
+        const esc = window.sanitizeForHTML;
+        selectEl.innerHTML = '<option value="">Selecciona tu área</option>' + (data || []).map(a =>
+            `<option value="${esc(a.id)}" data-nombre="${esc(a.nombre)}" ${actual && actual.id === a.id ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
     } catch (e) {
-        console.error("Error al cargar áreas desde Supabase:", e);
-        selectEl.innerHTML = '<option value="">Error al cargar áreas</option>';
+        console.error('Error al cargar áreas desde Supabase:', e);
+        selectEl.innerHTML = '<option value="">No se pudieron cargar las áreas</option>';
     }
 };
+window.cerrarPedirArea = () => { alGuardarMiArea = null; document.getElementById('modal-pedir-area').style.display = 'none'; };
 
 window.guardarAreaUsuario = async () => {
-    const selectEl = document.getElementById('sel-user-area');
-    if (selectEl.selectedIndex <= 0) {
-        alert("Por favor selecciona un área válida de la lista.");
-        return;
-    }
-
-    const selectedOption = selectEl.options[selectEl.selectedIndex];
-    const areaIdValue = selectedOption.value;
-    const areaName = selectedOption.getAttribute('data-nombre');
-    
-    const user = JSON.parse(localStorage.getItem("usuarioLogueado"));
-    const btn = document.getElementById('btn-guardar-area');
-    btn.disabled = true; btn.innerText = "Guardando...";
-    
+    const opcion = document.getElementById('sel-user-area').selectedOptions[0];
+    if (!opcion || !opcion.value) { alert('Selecciona tu área.'); return; }
+    const user = JSON.parse(localStorage.getItem('usuarioLogueado')), btn = document.getElementById('btn-guardar-area');
+    btn.disabled = true; btn.innerText = 'Guardando…';
     try {
-        const uuidToSave = areaIdValue;
-
-        // CORRECCIÓN 1: Solo actualizamos area_id en la base de datos
-        const { error } = await sb.from('employees')
-            .update({ area_id: uuidToSave })
-            .eq('employee_id', user.id);
-            
-        if (error) throw error;
-        
-        // Mantenemos el nombre en JS para la interfaz
-        user.area_id = uuidToSave;
-        user.area = areaName;
-        localStorage.setItem("usuarioLogueado", JSON.stringify(user));
-        
-        const empData = window.todosLosEmpleadosData.find(e => String(e.id) === String(user.id));
-        if(empData) {
-            empData.area_id = uuidToSave;
-            empData.area = areaName;
-        }
-
-        document.getElementById('modal-pedir-area').style.display = 'none';
-        window.cargarVistaEvaluaciones();
-        
-    } catch(e) {
-        alert("Error al guardar: " + e.message);
-    } finally {
-        btn.disabled = false; btn.innerText = "Guardar Área";
-    }
+        await window.guardarAreaDe(user.id, opcion.value, opcion.getAttribute('data-nombre'));
+        const seguir = alGuardarMiArea;
+        window.cerrarPedirArea();
+        if (seguir) seguir();
+    } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); } finally { btn.disabled = false; btn.innerText = 'Guardar'; }
 };
+
+// Desde la hoja de uno mismo.
+window.cambiarMiArea = () => window.pedirAreaUsuario(() => {
+    const user = JSON.parse(localStorage.getItem('usuarioLogueado'));
+    const f = (window.todosLosEmpleadosData || []).find(e => String(e.id) === String(user.id)) || user;
+    window.abrirStatsEmpleado(String(user.id), f.name, f.puesto, true);
+});
 
 // El desplegable del área sale y se esconde con la propia fila: tocarla dos
 // veces lo cierra, así que no hace falta ningún botón de cancelar —era otro
@@ -231,62 +226,33 @@ window.pintarAreaElegida = (areaName) => {
     if (tarjeta) tarjeta.classList.remove('area-eval--falta');
     if (editor) editor.hidden = true;
     if (boton) {
-        boton.title = 'Cambiar el área a evaluar';
-        boton.setAttribute('aria-label', 'Cambiar el área a evaluar');
+        boton.title = 'Cambiar el área';
+        boton.setAttribute('aria-label', 'Cambiar el área');
     }
 };
 
 window.guardarAreaEnEvaluacion = async (empId) => {
     const selectEl = document.getElementById('eval-inline-area-select');
     const indicator = document.getElementById('area-save-indicator');
-    
-    if (selectEl.selectedIndex <= 0) {
-        alert("Selecciona un área válida de la lista.");
-        return;
-    }
+    const actual = window.areaDeFicha(empId), opcion = selectEl.selectedOptions[0];
+    const volver = () => { selectEl.value = actual ? actual.id : ''; };
+    if (!opcion || !opcion.value) { volver(); return; }
+    const nombre = opcion.getAttribute('data-nombre');
+    if (actual && actual.id === opcion.value) return;
+    // Un toque de más no debe mover a nadie de área.
+    if (actual && !confirm(`El área cambia de «${actual.nombre}» a «${nombre}». ¿Es correcto?`)) { volver(); return; }
 
-    const selectedOption = selectEl.options[selectEl.selectedIndex];
-    const areaIdValue = selectedOption.value;
-    const areaName = selectedOption.getAttribute('data-nombre');
-    
-    if (selectEl) selectEl.disabled = true;
+    selectEl.disabled = true;
     if (indicator) indicator.hidden = false;
-    
     try {
-        const uuidToSave = areaIdValue;
-
-        // CORRECCIÓN 2: Solo actualizamos area_id en la base de datos
-        const { error } = await sb.from('employees')
-            .update({ area_id: uuidToSave })
-            .eq('employee_id', empId);
-            
-        if (error) throw error;
-        
-        // Mantenemos el nombre en JS para la interfaz
-        if (window.todosLosEmpleadosData) {
-            const empData = window.todosLosEmpleadosData.find(e => String(e.id) === String(empId));
-            if (empData) {
-                empData.area_id = uuidToSave;
-                empData.area = areaName;
-            }
-        }
-        
-        const user = JSON.parse(localStorage.getItem("usuarioLogueado"));
-        if (user && String(user.id) === String(empId)) {
-            user.area_id = uuidToSave;
-            user.area = areaName;
-            localStorage.setItem("usuarioLogueado", JSON.stringify(user));
-        }
-        
-        window.areaConfirmadaParaEstaSesion = true;
-        
-        window.pintarAreaElegida(areaName);
-        
+        await window.guardarAreaDe(empId, opcion.value, nombre);
+        window.pintarAreaElegida(nombre);
     } catch (e) {
         console.error(e);
-        alert("Error al actualizar el área: " + e.message);
+        volver();
+        alert('No se pudo cambiar el área: ' + (e.message || e));
     } finally {
-        if (selectEl) selectEl.disabled = false;
+        selectEl.disabled = false;
         if (indicator) indicator.hidden = true;
     }
 };
@@ -1427,16 +1393,16 @@ window.responderDirecto = async (evalId, title, mode = 'self') => {
                 return;
             }
         }
-        const miAreaNorm = (user.area || "").trim().toUpperCase();
+        const sinArea = (window.todosLosEmpleadosData || []).length > 0 && !window.areaDeFicha(user.id);
         let evaluatesArea = false;
         
         if (resE.data && resE.data.evaluates_area === true) {
             evaluatesArea = true;
         }
 
-        if (evaluatesArea && !miAreaNorm && !window.modoAdminActivo && (mode === 'self' || mode === 'apoyo')) {
+        if (evaluatesArea && sinArea && (mode === 'self' || mode === 'apoyo')) {
             document.body.style.cursor = 'default';
-            window.pedirAreaUsuario();
+            window.pedirAreaUsuario(() => window.responderDirecto(evalId, title, mode));
             return;
         }
 
@@ -1515,18 +1481,13 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
         ? window.textoDeFrecuencia(currentFreq) : 'Única vez';
 
     const userLogueado = JSON.parse(localStorage.getItem("usuarioLogueado")) || {};
-    let currentAreaId = userLogueado.area_id || null;
-    let currentAreaName = userLogueado.area || "Sin Área";
-    let targetId = userLogueado.id;
-    
-    if (window.targetUserForEval && window.todosLosEmpleadosData) {
-        const empData = window.todosLosEmpleadosData.find(e => String(e.id) === String(window.targetUserForEval.id));
-        if (empData) {
-            if (empData.area_id) currentAreaId = empData.area_id;
-            if (empData.area) currentAreaName = empData.area;
-        }
-        targetId = window.targetUserForEval.id;
-    }
+    const targetId = window.targetUserForEval ? window.targetUserForEval.id : userLogueado.id;
+    const areaDeQuien = window.areaDeFicha(targetId);
+    const currentAreaId = areaDeQuien ? areaDeQuien.id : null;
+    const currentAreaName = areaDeQuien ? areaDeQuien.nombre : 'Sin Área';
+    const rotuloArea = window.targetUserForEval ? 'Área' : 'Mi área';
+    // El envío lo vuelve a mirar, y desde los pendientes no hay lista de encuestas.
+    window.encuestaPideArea = evaluatesArea;
 
     let areaBadgeHtml = '';
     window.fotosPreguntaListas = {};
@@ -1540,7 +1501,7 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
         areaBadgeHtml = `
                 <div class="area-eval">
                     <div class="area-eval-fila">
-                        <span class="area-eval-rotulo">Área a evaluar</span>
+                        <span class="area-eval-rotulo">${rotuloArea}</span>
                         <span class="area-eval-valor">${window.sanitizeForHTML(valorArea)}</span>
                         <svg class="area-eval-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none"
                              stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
@@ -1548,8 +1509,6 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
                     </div>
                 </div>`;
     } else if (evaluatesArea) {
-        window.areaConfirmadaParaEstaSesion = false;
-        
         let optionsHtml = '<option value="">-- Seleccionar --</option>';
         listaAreasOficiales.forEach(a => {
             const isSelected = (a.id === currentAreaId) || (a.nombre === currentAreaName);
@@ -1563,13 +1522,13 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
         // `guardarAreaEnEvaluacion`.
         const faltaArea = !currentAreaName || currentAreaName === 'Sin Área';
         const valorArea = faltaArea ? 'Selecciona un área' : currentAreaName;
-        const etiquetaArea = faltaArea ? 'Elegir el área a evaluar' : 'Cambiar el área a evaluar';
+        const etiquetaArea = faltaArea ? 'Elegir el área' : 'Cambiar el área';
 
         areaBadgeHtml = `
                 <div id="area-badge-container" class="area-eval${faltaArea ? ' area-eval--falta' : ''}">
                     <button type="button" class="area-eval-fila" onclick="window.abrirSelectorDeArea()"
                             title="${etiquetaArea}" aria-label="${etiquetaArea}">
-                        <span class="area-eval-rotulo">Área a evaluar</span>
+                        <span class="area-eval-rotulo">${rotuloArea}</span>
                         <span class="area-eval-valor" id="area-display-text">${window.sanitizeForHTML(valorArea)}</span>
                         <svg class="area-eval-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none"
                              stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
@@ -1578,7 +1537,7 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
                     <div class="area-eval-editor" id="area-edit-container" hidden>
                         <select id="eval-inline-area-select" class="area-eval-select"
                                 onchange="window.guardarAreaEnEvaluacion('${targetId}')"
-                                aria-label="Área a evaluar">
+                                aria-label="${rotuloArea}">
                             ${optionsHtml}
                         </select>
                         <div class="area-eval-estado" id="area-save-indicator" hidden>Guardando el área…</div>
@@ -2291,19 +2250,11 @@ window.enviarRespuestasEval = async () => {
         // columna es el registro histórico de dónde estaba quien contestó, así
         // que equivocarla desplaza la respuesta de área en las estadísticas.
         const laFirmaOtro = isBossMode || esPrestado;
-        let targetAreaName = 'Sin Área';
-        if (window.todosLosEmpleadosData) {
-            const empData = window.todosLosEmpleadosData.find(e => String(e.id) === String(targetEmployeeId));
-            if (empData && empData.area) {
-                targetAreaName = empData.area;
-            } else if (!laFirmaOtro && user.area) {
-                targetAreaName = user.area;
-            }
-        } else if (!laFirmaOtro && user.area) {
-            targetAreaName = user.area;
-        }
+        const areaDeQuien = window.areaDeFicha(targetEmployeeId);
+        const targetAreaName = areaDeQuien ? areaDeQuien.nombre
+            : (!(window.todosLosEmpleadosData || []).length && !laFirmaOtro && user.area) || 'Sin Área';
 
-        let evaluatesArea = false;
+        let evaluatesArea = window.encuestaPideArea === true;
         if (window.evalCache && window.evalCache.evals) {
             const evalData = window.evalCache.evals.find(e => String(e.id) === String(window.evalIdRespondiendo));
             if (evalData && evalData.evaluates_area === true) evaluatesArea = true;
@@ -2311,7 +2262,7 @@ window.enviarRespuestasEval = async () => {
 
         if (evaluatesArea) {
             if (!targetAreaName || targetAreaName === 'Sin Área') {
-                alert("⚠️ Es obligatorio seleccionar un área para esta evaluación.\n\nHaz clic en '⚠️ Selecciona tu área ✏️' en la parte superior para elegir una.");
+                alert('Falta elegir el área. Está arriba de la primera pregunta.');
                 if (btn) { btn.disabled = false; btn.innerText = "Enviar Respuestas"; }
                 return;
             }
