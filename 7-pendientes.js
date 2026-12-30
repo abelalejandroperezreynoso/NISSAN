@@ -759,6 +759,10 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 id: `lideres_${d.paso}_${d.sup}_${d.ev ? d.ev.id : ''}`, title: 'Ranking de líderes', lideres: d,
                 date: window.diaLocal(new Date()), tipo: 'Ranking', grado: 'Pendiente', virtual_type: 'lideres'
             }));
+            (await window.autoevaluacionesPorFirmar(user.id)).forEach(r => items.push({
+                id: `autoevaluacion_${r.id}`, title: 'Autoevaluación 5 Reglas', autoevaluacion: r,
+                date: window.diaLocal(new Date()), tipo: 'Autoevaluación', grado: 'Pendiente', virtual_type: 'autoevaluacion'
+            }));
             (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({
                 id: `observacion_${o.id}`, title: o.hoja.actividad, observacion: o,
                 date: window.diaLocal(new Date()), tipo: 'Observación', grado: 'Pendiente', virtual_type: 'observacion'
@@ -1375,6 +1379,7 @@ if (item.virtual_type === 'waiting_boss') {
             if (item.virtual_type === 'mejoras_5s') return window.tarjetaDeMejoras5S(item.mejoras);
             if (item.virtual_type === 'lideres') return window.tarjetaDeLideres(item.lideres);
             if (item.virtual_type === 'estandar_5s') return window.tarjetaDeEstandar5S(item.estandar);
+            if (item.virtual_type === 'autoevaluacion') return window.tarjetaDeAutoevaluacion(item.autoevaluacion);
             if (item.virtual_type === 'observacion') return window.tarjetaDeObservacion(item.observacion);
             if (item.virtual_type === 'despliegue') return window.tarjetaDeDespliegue(item);
             if (item.virtual_type === 'programar_curso') {

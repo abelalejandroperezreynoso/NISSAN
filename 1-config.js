@@ -30,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-30-7';
+window.VERSION_APP = '2026-12-30-8';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -2772,6 +2772,10 @@ window.claveDeValorEscala = (valor) => {
 // único que no es de ningún valor en concreto.
 window.PLAZA_GUIA_ESCALA = 3;
 window.LLAVE_NOTA_GUIA = '__nota';
+// Se contesta marcando cada nivel y no con un número (`33-autoevaluacion.js`). Vale el
+// número del punto en el formato de la auditoría.
+window.LLAVE_POR_NIVEL = '__porNivel';
+window.sePorNivel = (pregunta) => { const g = window.guiaDeEscalaCruda(pregunta); return !!g && typeof g === 'object' && !!g[window.LLAVE_POR_NIVEL]; };
 
 window.guiaDeEscalaCruda = (pregunta) => {
     if (!pregunta || pregunta.question_type !== 'range') return null;
@@ -2945,7 +2949,7 @@ window.llevaMotivo = (pregunta) =>
 // opciones piden el motivo siempre: ahí ninguna respuesta es la buena.
 window.pideMotivo = (pregunta, valor) => {
     if (!window.llevaMotivo(pregunta)) return false;
-    if (pregunta.question_type !== 'range') return true;
+    if (pregunta.question_type !== 'range' || window.sePorNivel(pregunta)) return true;
 
     const numero = parseFloat(valor);
     if (isNaN(numero)) return true;

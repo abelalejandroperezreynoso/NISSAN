@@ -757,7 +757,7 @@
                 const p1 = portadas[String(id)], reporte = p1 && { url: p1.url };
                 // La observación llenada en la aplicación es su propia hoja.
                 const observacion = (resp.data.answers_json || {})[window.LLAVE_OBSERVACION];
-                const blobs = observacion ? [await window.hojaDeObservacion(observacion)] : await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue, reporte });
+                const blobs = observacion ? [await window.hojaDeObservacion(observacion)] : (resp.data.answers_json || {})[window.LLAVE_NIVELES] ? await window.hojaDeAutoevaluacion(resp.data, preguntasDe[id]) : await window.hojasDeRegistro({ r: resp.data, ev: d.ev, preguntas: preguntasDe[id], despliegue: d.despliegue, reporte });
                 // Cerrada mientras se dibujaba: nadie las soltaría después.
                 if (mapa !== hechas) throw new Error('carpeta cerrada');
                 const suyas = blobs.map(b => URL.createObjectURL(b));

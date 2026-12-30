@@ -57,6 +57,7 @@ Los mensajes de commit van en español.
 | `30-mejoras-5s.js` | El plan de mejora de 5S: una mejora por cada punto que sale mal en la evaluación |
 | `31-estandar-5s.js` | El Estándar de Referencia de 5S (Anexo 6 del PAI-038) de cada zona, con sus firmas |
 | `32-lideres.js` | El ranking de líderes de trabajo de cada supervisor y quién está certificado como líder |
+| `33-autoevaluacion.js` | La autoevaluación de las 5 Reglas: se marca nivel por nivel, la revisa el jefe y sale como hoja de auditoría |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1744,6 +1745,21 @@ Las reglas para usarlo:
     2026). La práctica se la evalúa su jefe: desde ese día la encuesta 35 va también a
     `Supervisor`. Certificado, puede ser el líder de su propia observación (lo pidió el
     usuario) y firma una vez por los dos papeles. No se le impide evaluar a sus técnicos.
+
+- **La autoevaluación de las 5 Reglas (encuesta 48) va con el formato V3 y nivel por nivel**
+  (`33-autoevaluacion.js`). Los textos son los del Excel de NML; antes traía los del formato
+  viejo (APW, líderes «certificados»).
+
+  - Lo dice `__porNivel` dentro de la guía de la escala, con el número del punto. Cada nivel
+    vale 1, 0.5 o 0 y la suma es la respuesta: `answers_json[id]` y `grades_json` siguen
+    siendo los de una escala. Las marcas van en `answers_json.__niveles`. La hoja de edición
+    no lo muestra, pero lo conserva.
+  - Los criterios de un nivel se separan con « · », no con saltos: el campo de la hoja de
+    edición es de un renglón y se los comería.
+  - Comentario obligatorio siempre. Borrador en ese teléfono.
+  - La firma el jefe inmediato (`autoevaluacionesPorFirmar`, badge y panel) o la devuelve:
+    queda `'Falsa'` con su motivo en `__auditoria` y se le abre al supervisor con lo que
+    había puesto. Las de antes, sin `__niveles`, no piden firma.
 
 - **Lo anual vale doce meses desde que se contestó** (`periodoDeDoceMeses`), a petición del
   usuario: por año calendario, el 1 de enero se volvían a pedir de golpe los 7 exámenes de

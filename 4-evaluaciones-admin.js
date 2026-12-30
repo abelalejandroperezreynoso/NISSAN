@@ -2845,6 +2845,9 @@ window.verDetalleRespuesta = async (resp) => {
             motivoHtml = `<div style="margin-top:12px; font-size:0.8rem; color:#94a3b8; font-style:italic;">Sin explicación: se contestó antes de que se pidiera.</div>`;
         }
 
+        const porNivel = ((window.respuestaEnDetalle || {}).answers_json || {})[window.LLAVE_NIVELES];
+        if (porNivel && porNivel[q.id]) motivoHtml = `<div class="niveles-resumen">${Object.entries(porNivel[q.id]).map(([n, v]) => `<span data-v="${v}">N${n}: ${v}</span>`).join('')}</div>` + motivoHtml;
+
         // Quien califica una escala necesita el mismo criterio que quien la
         // contestó, así que la guía sale también aquí.
         const guiaHtml = window.bloqueGuiaEscala(q);
@@ -7046,6 +7049,7 @@ window.montarGuiaDeEscala = (wrapper, guardado) => {
     }
 
     wrapper._guiaEscala = valores;
+    wrapper._porNivel = (guardado && typeof guardado === 'object' && guardado[window.LLAVE_POR_NIVEL]) || null;
     const campoNota = wrapper.querySelector('.inp-guia-nota');
     if (campoNota) campoNota.value = nota;
     window.renderRecuadrosGuia(wrapper);
@@ -7060,7 +7064,10 @@ window.guiaDeLaPregunta = (wrapper) => {
         if (texto) valores[inp.dataset.valor] = texto;
     });
     const campoNota = wrapper.querySelector('.inp-guia-nota');
-    return window.guiaDeEscalaParaGuardar(valores, campoNota ? campoNota.value : '');
+    const guia = window.guiaDeEscalaParaGuardar(valores, campoNota ? campoNota.value : '');
+    // No se edita en la hoja, pero guardarla no puede quitárselo.
+    if (guia && wrapper._porNivel) guia[window.LLAVE_POR_NIVEL] = wrapper._porNivel;
+    return guia;
 };
 
 // El orden de las preguntas es el que tengan aquí: `guardarNuevaEvaluacion`

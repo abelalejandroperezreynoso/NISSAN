@@ -1859,7 +1859,7 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
                 </label>`;
             });
             rangeHtml += '</div>';
-            inputHtml = rangeHtml;
+            inputHtml = window.sePorNivel(q) ? window.nivelesHtml(q) : rangeHtml;
         }
 
         // Una opción marcada no dice por qué: en una encuesta de seguridad, «no»
@@ -1875,7 +1875,7 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
                         <span id="motivo-obligatorio-${q.id}" style="color:#ef4444;">*</span>
                         <span id="motivo-opcional-${q.id}" style="display:none; color:#94a3b8; font-weight:500;">(opcional)</span>
                     </label>
-                    <textarea class="resp-comentario" data-id="${q.id}" placeholder="${q.question_type === 'range' ? 'Explica el motivo de tu calificación...' : 'Explica el motivo de tu respuesta...'}"
+                    <textarea class="resp-comentario" data-id="${q.id}" placeholder="${window.sePorNivel(q) ? 'Qué revisaste y con qué evidencia' : q.question_type === 'range' ? 'Explica el motivo de tu calificación...' : 'Explica el motivo de tu respuesta...'}"
                               style="${commonStyle} resize:none; overflow-y:hidden; min-height:70px;"
                               oninput="this.style.height=''; this.style.height=this.scrollHeight+'px'"></textarea>
                 </div>`;
@@ -1887,13 +1887,14 @@ window.prepararRespuesta = (evalId, title, explicitLabels = null, explicitDesc =
         // abajo se esconden —lo hace `estilos.css`— para no ofrecer lo mismo
         // dos veces. Sin guía no dibuja nada y los círculos son lo único que
         // hay.
-        const guiaHtml = window.bloqueGuiaEscala(q, valoresDeLaEscala.length
+        const guiaHtml = window.sePorNivel(q) ? '' : window.bloqueGuiaEscala(q, valoresDeLaEscala.length
             ? { valores: valoresDeLaEscala, nombre: `range-${q.id}`, id: q.id, max: maxDeLaEscala }
             : null);
 
         container.insertAdjacentHTML('beforeend', `<div id="pregunta-card-${q.id}" class="pregunta-card${window.esPreguntaDeCursoPrevio(q) ? ' pregunta-curso' : ''}" style="margin-bottom:30px; background:white; padding:25px; border-radius:16px; box-shadow:0 1px 3px rgba(0,0,0,0.05); border:1px solid #e2e8f0;"><label style="display:block; font-weight:700; color:#1e293b; margin-bottom:15px; font-size:1.1rem; line-height:1.4;">${index + 1}. ${window.enunciadoDePregunta(q)}</label>${guiaHtml}${inputHtml}${comentarioHtml}</div>`);
     });
 
+    window.prepararNiveles();
     window.aplicarFrenoDeCurso();
 };
 
@@ -2535,6 +2536,8 @@ window.enviarRespuestasEval = async () => {
         // Los motivos van bajo su llave reservada, después de contar las
         // preguntas: no es una respuesta más.
         if (Object.keys(motivos).length > 0) answersMap[window.LLAVE_MOTIVOS] = motivos;
+        const niveles = window.nivelesContestados();
+        if (niveles) answersMap[window.LLAVE_NIVELES] = niveles;
         
         const finalStatus = (isBossMode || (answeredCount > 0 && answeredCount === autoGradedCount)) ? 'Revisado' : 'Pendiente';
         const finalGrades = autoGradesMap;
@@ -2585,6 +2588,7 @@ window.enviarRespuestasEval = async () => {
         
         if (error) throw error;
         if (answersMap[window.LLAVE_OBSERVACION]) window.olvidarBorradorDeObservacion(targetEmployeeId);
+        if (niveles) window.olvidarBorradorDeNiveles();
 
         // Si contestó con el curso que su jefe le había programado, esa fila
         // se cierra. No detiene nada si falla: la respuesta ya está guardada y
@@ -2611,6 +2615,7 @@ window.enviarRespuestasEval = async () => {
             successMsg = "✅ Autoevaluación completada y registrada automáticamente en tu desempeño.";
         }
 
+        if (niveles) successMsg = 'Autoevaluación enviada. Tu jefe inmediato la revisa y la firma.';
         successMsg += window.avisoDeHallazgos(answersMap[window.LLAVE_OBSERVACION])
             + window.avisoDeMejoras5S(window.encuestaEnCache(window.evalIdRespondiendo), finalGrades);
         alert(successMsg);

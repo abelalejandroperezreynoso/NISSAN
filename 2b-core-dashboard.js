@@ -4111,6 +4111,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             const countMejoras = (await window.mejoras5SPendientes(empStrId)).length;
             const countEstandares = (await window.estandares5SPendientes(empStrId, activeEvals)).length;
             const countLideres = (await window.lideresPendientes(empStrId)).length;
+            const countAutoevaluaciones = (await window.autoevaluacionesPorFirmar(empStrId)).length;
             const countObservaciones = (await window.observacionesPorFirmar(empStrId)).length;
             if (activeEvals && activeEvals.length > 0) {
                 const evalsQueLeTocan = activeEvals.filter(ev => {
@@ -4358,10 +4359,10 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                 cursos: countCursos,
                 despliegues: countDespliegues,
                 riesgos: countRiesgos,
-                observaciones: countObservaciones,
+                observaciones: countObservaciones, autoevaluaciones: countAutoevaluaciones,
                 mejoras: countMejoras,
                 estandares: countEstandares, lideres: countLideres,
-                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos + countObservaciones + countMejoras + countEstandares + countLideres
+                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos + countObservaciones + countAutoevaluaciones + countMejoras + countEstandares + countLideres
             };
 
             window.statsPendientes[empId] = stats;
