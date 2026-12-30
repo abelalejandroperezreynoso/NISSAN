@@ -460,6 +460,13 @@
         const ssv = (ficha(supervisor) || {}).supId, manager = (ficha(ssv) || {}).supId;
         return [['Manager', manager], ['SSV', ssv], ['SV', supervisor]].map(([t, id]) => [t, nombre(id)]);
     };
+    // Un riesgo no deja casillas en blanco: «N/A» es lo que no aplica y «Pendiente», lo
+    // que falta. Los renglones sin riesgo sí van vacíos, como en el formato.
+    const NA = 'N/A', FALTA = 'Pendiente';
+    const oFalta = (v) => v === null || v === undefined || v === '' ? FALTA : v;
+    // Mejora y kaizen nacen en «no»: hasta que hay contramedida nadie lo ha decidido.
+    const siDecidio = (r, v) => r.contramedida ? v : FALTA;
+    const opcionDe = (r, k, s) => r[k + s] || (k !== 'posibilidad' && Number(r['posibilidad' + s]) === 5 ? NA : FALTA);
     const COLOR_FUENTE = ['70AD47', '4472C4', 'FFC000', 'A5A5A5', 'ED7D31', '5B9BD5', 'FBE5D6', 'FFF2CC'];
     const COLOR_NIVEL = ['', '00B050', 'FFC000', 'C55A11', 'FF0000'];
     const deBlanco = (hex) => ['4472C4', 'C55A11', '00B050', 'FF0000', '70AD47', 'ED7D31', '5B9BD5', 'A5A5A5'].includes(hex);
@@ -496,7 +503,7 @@
         firmas(supervisor).forEach(([t, quien], i) => { const [a, b] = [['AW', 'AX'], ['AY', 'AZ'], ['BA', 'BB']][i]; cuadro(`${a}2:${b}3`, t, 11, 1); cuadro(`${a}4:${b}7`, quien, 10); });
         h.getCell('R2').value = `【Fecha】\n\n${nombreDelMes(mes)}`;
         const f = (x) => { const d = aFecha(x); return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : null; };
-        const puntos = (l, cel) => l.reduceRight((resto, o, k) => `IF(${cel}=${k + 1},${o[2]},${resto})`, '""');
+        const puntos = (l, cel) => `IF(ISTEXT(${cel}),${cel},${l.reduceRight((resto, o, k) => `IF(${cel}=${k + 1},${o[2]},${resto})`, '""')})`;
         const nivel = (c) => `IF(${c}=0,"",IF(${c}<6,"Nivel 1",IF(${c}<9,"Nivel 2",IF(${c}<15,"Nivel 3","Nivel 4"))))`;
         for (let i = 0; i < RENGLONES; i++) {
             const y = 27 + i * 2, r = riesgos[i];
@@ -518,23 +525,28 @@
             poner('B', i + 1);
             [['U', 'V', 'W', 'X', 'Y', ''], ['AV', 'AW', 'AX', 'AY', 'AZ', '2']].forEach(([a, b, c, suma, niv, s]) => {
                 [a, b, c].forEach((l, k) => {
-                    const llave = ['posibilidad', 'grado', 'frecuencia'][k], v = r && r[llave + s];
+                    const llave = ['posibilidad', 'grado', 'frecuencia'][k], v = r && opcionDe(r, llave, s);
                     poner(l, v);
-                    h.getCell(l + (y + 1)).value = { formula: puntos(F[llave], l + y), result: v ? F[llave][v - 1][2] : '' };
+                    h.getCell(l + (y + 1)).value = { formula: puntos(F[llave], l + y), result: !v ? '' : typeof v === 'string' ? v : F[llave][v - 1][2] };
                 });
-                const p = r ? window.puntosDeRiesgo(r, s) || 0 : 0, n = r ? window.nivelDeRiesgo(r, s) || 0 : 0;
-                poner(suma, { formula: `SUM(${a}${y + 1}:${c}${y + 1})`, result: p });
-                poner(niv, { formula: nivel(suma + y), result: n ? `Nivel ${n}` : '' }, COLOR_NIVEL[n]);
+                const p = r ? window.puntosDeRiesgo(r, s) : 0, n = r ? window.nivelDeRiesgo(r, s) : 0;
+                const total = `SUM(${a}${y + 1}:${c}${y + 1})`;
+                poner(suma, r ? { formula: `IF(COUNTIF(${a}${y}:${c}${y},"${FALTA}")>0,"${FALTA}",${total})`, result: p === null ? FALTA : p } : { formula: total, result: 0 });
+                poner(niv, r ? { formula: `IF(ISTEXT(${suma}${y}),${suma}${y},IF(${suma}${y}=0,"Sin riesgo",${nivel(suma + y)}))`, result: n === null ? FALTA : n ? `Nivel ${n}` : 'Sin riesgo' }
+                    : { formula: nivel(suma + y), result: '' }, COLOR_NIVEL[n || 0]);
             });
-            poner('AU', { formula: `X${y}`, result: r ? window.puntosDeRiesgo(r) || 0 : 0 });
+            poner('AU', { formula: `X${y}`, result: r ? oFalta(window.puntosDeRiesgo(r)) : 0 });
             if (!r) continue;
+            const hecha = !!r.cerrada_en, revisado = !!r.revisado_en;
             Object.entries({
-                C: f(r.fecha), D: corto(r.detectado_por), G: r.equipo, N: r.peligro, S: r.tipo_accidente, T: r.parte_cuerpo, Z: r.contramedida, AD: r.temporal || 'No aplica',
-                AI: String((ficha(supervisor) || {}).dept || '').split(' ')[0], [r.cerrada_en ? 'AK' : 'AJ']: 'X', [r.mejora_estandar ? 'AL' : 'AM']: 'X', AN: corto(supervisor), AO: f(r.fecha_programada),
-                AP: r.revisado_en && corto(r.revisado_por), AQ: f(r.revisado_en), AT: f(r.cerrada_en), BA: r.mejora_estandar ? '' : 'N/A', BB: f(r.cerrada_en)
+                C: f(r.fecha), D: corto(r.detectado_por), G: oFalta(r.equipo), N: oFalta(r.peligro), S: oFalta(r.tipo_accidente), T: oFalta(r.parte_cuerpo),
+                Z: oFalta(r.contramedida), AD: r.temporal || (r.contramedida ? NA : FALTA), AI: String((ficha(supervisor) || {}).dept || '').split(' ')[0],
+                AJ: siDecidio(r, hecha ? NA : 'X'), AK: hecha ? 'X' : FALTA, AL: siDecidio(r, r.mejora_estandar ? 'X' : NA), AM: siDecidio(r, r.mejora_estandar ? NA : 'X'), AN: corto(supervisor),
+                AO: f(r.fecha_programada) || (hecha ? NA : FALTA), AP: revisado ? corto(r.revisado_por) : FALTA, AQ: f(r.revisado_en) || FALTA,
+                AT: f(r.cerrada_en) || FALTA, BA: siDecidio(r, r.mejora_estandar ? FALTA : NA), BB: f(r.cerrada_en) || FALTA
             }).forEach(([l, v]) => poner(l, v));
             poner('F', r.fuente, COLOR_FUENTE[r.fuente - 1]);
-            if (r.kaizen) poner('AR', 'SI', 'FFC000'); else poner('AS', 'NO');
+            poner('AR', siDecidio(r, r.kaizen ? 'SI' : NA), r.kaizen ? 'FFC000' : null); poner('AS', siDecidio(r, r.kaizen ? NA : 'NO'));
         }
         return new Blob([await libro.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     };
@@ -608,26 +620,26 @@
         };
         // [encabezado, ancho, fondo, valor(r), color del texto]. Un valor en arreglo son la
         // opción y, debajo de la raya punteada, sus puntos.
-        const opcion = (k, suf) => (r) => r[k + suf] ? [r[k + suf], F[k][r[k + suf] - 1][2]] : null;
-        const deNivel = (suf) => (r) => { const n = window.nivelDeRiesgo(r, suf); return n === null ? null : { t: textoNivel(n), fondo: n ? '#' + COLOR_NIVEL[n] : '', color: n === 2 || !n ? '#000' : '#fff' }; };
-        const corta = (x) => dia(x), pts = (suf) => (r) => window.puntosDeRiesgo(r, suf);
+        const opcion = (k, suf) => (r) => { const v = opcionDe(r, k, suf); return typeof v === 'string' ? v : [v, F[k][v - 1][2]]; };
+        const deNivel = (suf) => (r) => { const n = window.nivelDeRiesgo(r, suf); return n === null ? FALTA : { t: textoNivel(n), fondo: n ? '#' + COLOR_NIVEL[n] : '', color: n === 2 || !n ? '#000' : '#fff' }; };
+        const corta = (x) => dia(x) || FALTA, pts = (suf) => (r) => oFalta(window.puntosDeRiesgo(r, suf));
         const depto = String(sup.dept || '').split(' ')[0];
         // Las columnas van en grupos, con su rótulo encima como en el formato.
         const GRUPOS = [
             ['Resumen del equipo / proceso / título del trabajo / contenido del trabajo', '', '', [['Fecha de hallazgo', 38, '', r => corta(r.fecha)], ['Quién detectó', 48, '', r => corto(r.detectado_por)],
                 ['Identificación de riesgos', 46, C.rosa, r => ({ t: r.fuente, fondo: '#' + COLOR_FUENTE[r.fuente - 1], color: deBlanco(COLOR_FUENTE[r.fuente - 1]) ? '#fff' : '#000' })],
-                ['Equipo / Trabajo', 72, '', r => r.equipo], ['Identificación del peligro. Factores de riesgo', 98, C.menta, r => r.peligro], ['Tipo de accidente', 38, C.amarillo, r => r.tipo_accidente], ['Parte del cuerpo afectada', 44, C.menta, r => r.parte_cuerpo]]],
+                ['Equipo / Trabajo', 72, '', r => oFalta(r.equipo)], ['Identificación del peligro. Factores de riesgo', 98, C.menta, r => oFalta(r.peligro)], ['Tipo de accidente', 38, C.amarillo, r => oFalta(r.tipo_accidente)], ['Parte del cuerpo afectada', 44, C.menta, r => oFalta(r.parte_cuerpo)]]],
             ['Evaluación de riesgos (actual)', '', '', [['Posibilidad de lesión', 41, C.azul, opcion('posibilidad', '')], ['Grado de lesión', 30, C.naranja, opcion('grado', '')], ['Frecuencia o riesgo', 41, C.verde, opcion('frecuencia', '')], ['Evaluación del riesgo', 41, C.nivel, pts('')], ['Nivel del riesgo', 38, C.nivel, deNivel('')]]],
-            ['Contramedidas', '', '', [['Contramedidas para la reducción del riesgo (definitiva)', 98, C.fuerte, r => r.contramedida, '#fff'], ['Contramedidas (temporales en caso de no haber cerrado el hallazgo)', 86, C.fuerte, r => r.temporal || 'No aplica', '#fff']]],
-            ['Contramedida técnica', '', '', [['Depart. responsable', 46, '', () => depto], ['Planeado', 36, '', r => r.cerrada_en ? '' : 'X'], ['Implemen-\ntado', 40, '', r => r.cerrada_en ? 'X' : '']]],
-            ['Mejora al estándar', '', '', [['Requiere', 36, '', r => r.mejora_estandar ? 'X' : ''], ['No requiere', 36, '', r => r.mejora_estandar ? '' : 'X']]],
+            ['Contramedidas', '', '', [['Contramedidas para la reducción del riesgo (definitiva)', 98, C.fuerte, r => oFalta(r.contramedida), '#fff'], ['Contramedidas (temporales en caso de no haber cerrado el hallazgo)', 86, C.fuerte, r => r.temporal || (r.contramedida ? NA : FALTA), '#fff']]],
+            ['Contramedida técnica', '', '', [['Depart. responsable', 46, '', () => depto], ['Planeado', 36, '', r => siDecidio(r, r.cerrada_en ? NA : 'X')], ['Implemen-\ntado', 40, '', r => r.cerrada_en ? 'X' : FALTA]]],
+            ['Mejora al estándar', '', '', [['Requiere', 36, '', r => siDecidio(r, r.mejora_estandar ? 'X' : NA)], ['No requiere', 36, '', r => siDecidio(r, r.mejora_estandar ? NA : 'X')]]],
             ['SV', '', '', [['Encargado', 48, '', () => corto(supervisor)]]],
-            ['Fecha', '', '', [['Programada', 42, '', r => corta(r.fecha_programada)]]],
-            ['Comprobar después de corrección', C.gris, '', [['Revisado por', 46, C.gris, r => r.revisado_en ? corto(r.revisado_por) : ''], ['Fecha', 36, C.gris, r => corta(r.revisado_en)]]],
-            ['Aplica kaizen', '', '', [['Aplica', 28, '', r => r.kaizen ? { t: 'SI', fondo: '#FFC000' } : ''], ['No aplica', 28, '', r => r.kaizen ? '' : 'NO'], ['Fecha de conclusión', 40, '', r => corta(r.cerrada_en)]]],
+            ['Fecha', '', '', [['Programada', 42, '', r => dia(r.fecha_programada) || (r.cerrada_en ? NA : FALTA)]]],
+            ['Comprobar después de corrección', C.gris, '', [['Revisado por', 46, C.gris, r => r.revisado_en ? corto(r.revisado_por) : FALTA], ['Fecha', 36, C.gris, r => corta(r.revisado_en)]]],
+            ['Aplica kaizen', '', '', [['Aplica', 28, '', r => r.kaizen ? { t: 'SI', fondo: '#FFC000' } : siDecidio(r, NA)], ['No aplica', 28, '', r => siDecidio(r, r.kaizen ? NA : 'NO')], ['Fecha de conclusión', 40, '', r => corta(r.cerrada_en)]]],
             ['Reducción de riesgo después de la contramedida', '', '#c00', [['Evaluación de riesgo', 41, '', pts(''), '#c00'], ['Posibilidad de lesión', 41, C.azul, opcion('posibilidad', '2')], ['Grado de lesión', 30, C.naranja, opcion('grado', '2')], ['Frecuencia riesgo', 41, C.verde, opcion('frecuencia', '2')], ['Evaluación del riesgo', 41, C.nivel, pts('2')], ['Nivel del riesgo', 38, C.nivel, deNivel('2')],
-                ['Estandari-\nzación', 42, '', r => r.mejora_estandar ? '' : 'N/A', '#c00'], ['Fecha conclusión', 40, '', r => corta(r.cerrada_en), '#c00']]],
-            ['Evidencia', '', '', [['Foto', 58, C.gris, r => ({ foto: fotos.get(r) })]]]
+                ['Estandari-\nzación', 42, '', r => siDecidio(r, r.mejora_estandar ? FALTA : NA), '#c00'], ['Fecha conclusión', 40, '', r => corta(r.cerrada_en), '#c00']]],
+            ['Evidencia', '', '', [['Foto', 58, C.gris, r => fotos.get(r) ? { foto: fotos.get(r) } : r.foto ? 'No cargó' : FALTA]]]
         ];
         const COLUMNAS = GRUPOS.flatMap(g => g[3]), ITEM = 22, k = (UTIL - ITEM) / COLUMNAS.reduce((s, q) => s + q[1], 0);
         const titulos = () => {

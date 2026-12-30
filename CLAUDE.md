@@ -1655,6 +1655,8 @@ Las reglas para usarlo:
   - Badge y panel cuentan con `riesgosPendientes`. La fecha cumplida de uno que salió
     de un incidente la pide su despliegue, no se pide dos veces.
   - En la carpeta es un documento por mes, sin respuesta detrás (`dibujar`, `pie`).
+  - **Un riesgo no deja casillas en blanco**, ni en la hoja ni en el Excel: «N/A» lo que no
+    aplica y «Pendiente» lo que falta. Los renglones sin riesgo sí van vacíos.
   - **Imita el formato de planta.** El Excel es su réplica: la plantilla vacía está en
     `28-formato-riesgos.json` y se llena desde el renglón 27. La hoja de la carpeta es
     una doble carta acostada (`doble`), sin los criterios de llenado; se abre
