@@ -56,6 +56,7 @@ Los mensajes de commit van en español.
 | `29-observacion.js` | La observación de la operación: llenar el formato de planta, que ya no se manda en foto, y la firma del SSV |
 | `30-mejoras-5s.js` | El plan de mejora de 5S: una mejora por cada punto que sale mal en la evaluación |
 | `31-estandar-5s.js` | El Estándar de Referencia de 5S (Anexo 6 del PAI-038) de cada zona, con sus firmas |
+| `32-lideres.js` | El ranking de líderes de trabajo de cada supervisor y quién está certificado como líder |
 | `10-refacciones.html` | Panel de refacciones completo, con su JS inline |
 | `11-mapa-activos.html` | Mapa de activos: treemap de refacciones, con tres puntos de vista — activos (planta → línea → equipo), solicitantes (departamento → persona) y atendedores |
 | `estilos.css` | Estilos compartidos |
@@ -1714,6 +1715,26 @@ Las reglas para usarlo:
     lee de la ficha (`areaDeFicha`), nunca de la sesión. «Sin Area Asignada» se apagó: sin
     área se pide elegirla antes de contestar.
   - El puesto **RT ya no existe**: pasó a Staff ese mismo día.
+
+- **Cada supervisor designa a sus líderes de trabajo** (`32-lideres.js`, tabla
+  `lideres_grupo`, `sql/lideres-grupo.sql`). Es el punto 14 de la auditoría.
+
+  - **Certificado** es 80% o más en **todas** las encuestas activas de «Líder 5 Reglas»,
+    exámenes y práctica, en los últimos doce meses (`estadosDeLider`). No es el estado
+    `'Certificada'` de una respuesta. Decide la última respuesta ya calificada.
+  - **Sólo un certificado sale como líder en la observación**, de su grupo o de su
+    departamento, con los designados por delante. Lo pidió el usuario; quien no tenga
+    ninguno sólo puede registrar trabajo en solitario.
+  - Firma el supervisor y aprueba su jefe inmediato; actualizarlo borra la aprobación. La
+    fila guarda las cifras del día en que se firmó. Se pide actualizar si cambia el grupo, si
+    un designado pierde la certificación o si alguien la obtiene. Badge y panel:
+    `lideresPendientes`. En la carpeta va al frente de su clasificación.
+
+- **Lo anual vale doce meses desde que se contestó** (`periodoDeDoceMeses`), a petición del
+  usuario: por año calendario, el 1 de enero se volvían a pedir de golpe los 7 exámenes de
+  líder a toda la planta. Se avisa 30 días antes. `periodoVigente('yearly')` sigue siendo el
+  año natural, y sólo rotula las gráficas y sella las actas; quien decida si algo cuenta usa
+  `periodoDeEncuesta`. Una gráfica necesita los doce meses de antes de su punto más viejo.
 
 - **Una encuesta nueva se la pide al asistente copiando otra**
   (`crear_encuesta_copiando`, en `18-asistente.js`): toma el modelo de la

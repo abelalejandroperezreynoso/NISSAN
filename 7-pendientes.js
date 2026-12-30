@@ -101,6 +101,19 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
         return null;
     };
 
+    // Lo anual vale **doce meses desde que se contestó**, no hasta el 31 de
+    // diciembre: por año calendario, el 1 de enero volvían a pedirse de golpe
+    // todas las de la planta. `periodoVigente` sigue dando años naturales, que
+    // es lo que rotula las gráficas y los periodos cerrados.
+    window.periodoDeDoceMeses = (referencia) => {
+        const inicio = new Date(referencia), fin = new Date(referencia);
+        inicio.setHours(0, 0, 0, 0); fin.setHours(24, 0, 0, 0);
+        inicio.setFullYear(inicio.getFullYear() - 1);
+        return { inicio, fin, nombre: 'últimos 12 meses' };
+    };
+    // Con cuánto se avisa antes de que se cumplan.
+    const AVISO_ANUAL = 30;
+
     // Cómo se nombra cada periodo al contar la racha de omisiones.
     const NOMBRE_OMISION = {
         weekly:     ['semana', 'semanas'],
@@ -309,7 +322,8 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
         // la deja envejecer en el panel.
         const desdeCuando = fechaAlta ? new Date(fechaAlta) : null;
         if (desdeCuando && !isNaN(desdeCuando) && desdeCuando > now) return { mostrar: false };
-        const periodo = AVISO_CIERRE.hasOwnProperty(frecuencia) ? window.periodoVigente(frecuencia, now) : null;
+        const periodo = AVISO_CIERRE.hasOwnProperty(frecuencia) 
+            ? (frecuencia === 'yearly' ? window.periodoDeDoceMeses(now) : window.periodoVigente(frecuencia, now)) : null;
 
         // Los periodos que se le relevaron entre `desde` y el que corre no son
         // periodos que dejara pasar: estaba de vacaciones. Se descuentan de la
@@ -384,6 +398,17 @@ const obtenerTiempoTranscurrido = (fechaStr) => {
         if (!periodo) return { mostrar: false };
 
         const subDate = new Date(ultima);
+
+        // Lo anual se pide un mes antes de cumplir los doce; ya cumplidos, vencida.
+        if (frecuencia === 'yearly') {
+            const cumple = new Date(subDate);
+            cumple.setFullYear(cumple.getFullYear() + 1);
+            const dias = Math.ceil((cumple - now) / 86400000);
+            if (dias <= 0) return { mostrar: true, diasFaltantes: 0, vencida: true, tipoAviso: 'vencida', ultimaFecha: ultima, periodosOmitidos: 0, frecuencia: frecuencia };
+            // Mirando atrás no se avisa: aquel mes la tenía vigente.
+            if (dias > AVISO_ANUAL || mirandoAtras) return { mostrar: false };
+            return { mostrar: true, diasFaltantes: dias, vencida: false, tipoAviso: 'por_vencer', ultimaFecha: ultima, periodosOmitidos: 0, frecuencia: frecuencia };
+        }
 
         // El periodo natural es la única referencia: si ya la contestó dentro del
         // periodo vigente no se le vuelve a pedir, hayan pasado los días que hayan
@@ -729,6 +754,10 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
             (await window.estandares5SPendientes(user.id, activeEvals)).forEach(d => items.push({
                 id: `estandar5s_${d.paso}_${d.d ? d.d.id : ''}`, title: d.d ? d.d.nombre : 'Haz tu estándar de 5S', estandar: d,
                 date: window.diaLocal(new Date()), tipo: 'Estándar', grado: 'Pendiente', virtual_type: 'estandar_5s'
+            }));
+            (await window.lideresPendientes(user.id)).forEach(d => items.push({
+                id: `lideres_${d.paso}_${d.sup}`, title: 'Ranking de líderes', lideres: d,
+                date: window.diaLocal(new Date()), tipo: 'Ranking', grado: 'Pendiente', virtual_type: 'lideres'
             }));
             (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({
                 id: `observacion_${o.id}`, title: o.hoja.actividad, observacion: o,
@@ -1344,6 +1373,7 @@ if (item.virtual_type === 'waiting_boss') {
             // programar —toda o unos cuantos, y el resto otro día—.
             if (item.virtual_type === 'riesgo') return window.tarjetaDeRiesgo(item.riesgo);
             if (item.virtual_type === 'mejoras_5s') return window.tarjetaDeMejoras5S(item.mejoras);
+            if (item.virtual_type === 'lideres') return window.tarjetaDeLideres(item.lideres);
             if (item.virtual_type === 'estandar_5s') return window.tarjetaDeEstandar5S(item.estandar);
             if (item.virtual_type === 'observacion') return window.tarjetaDeObservacion(item.observacion);
             if (item.virtual_type === 'despliegue') return window.tarjetaDeDespliegue(item);

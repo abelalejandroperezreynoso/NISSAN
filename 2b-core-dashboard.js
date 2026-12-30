@@ -792,6 +792,12 @@ window.desdeDeRespuestasDeTodos = (encuestas, ahora, frecuencia, cuantos) => {
         [{ frequency: frecuencia || window.RITMO_GRAFICA_EMPRESA }], cuantos || window.PERIODOS_EN_LA_GRAFICA);
     const masViejo = periodos.length ? periodos[periodos.length - 1].inicio : null;
     if (masViejo && (!desde || masViejo < desde)) desde = masViejo;
+    // Lo anual mira doce meses hacia atrás **desde cada punto**, así que el más
+    // viejo de la gráfica necesita los doce de antes.
+    if (masViejo && (encuestas || []).some(ev => ev.frequency === 'yearly')) {
+        const doce = window.periodoDeDoceMeses(masViejo).inicio;
+        if (doce < desde) desde = doce;
+    }
 
     return desde;
 };
@@ -4104,6 +4110,7 @@ const calcularPendientesAhora = async (idsFaltantes) => {
             const countRiesgos = (await window.riesgosPendientes(empStrId)).length;
             const countMejoras = (await window.mejoras5SPendientes(empStrId)).length;
             const countEstandares = (await window.estandares5SPendientes(empStrId, activeEvals)).length;
+            const countLideres = (await window.lideresPendientes(empStrId)).length;
             const countObservaciones = (await window.observacionesPorFirmar(empStrId)).length;
             if (activeEvals && activeEvals.length > 0) {
                 const evalsQueLeTocan = activeEvals.filter(ev => {
@@ -4353,8 +4360,8 @@ const calcularPendientesAhora = async (idsFaltantes) => {
                 riesgos: countRiesgos,
                 observaciones: countObservaciones,
                 mejoras: countMejoras,
-                estandares: countEstandares,
-                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos + countObservaciones + countMejoras + countEstandares
+                estandares: countEstandares, lideres: countLideres,
+                total: countEvals + countPorCalificar + countCursos + countDespliegues + countRiesgos + countObservaciones + countMejoras + countEstandares + countLideres
             };
 
             window.statsPendientes[empId] = stats;

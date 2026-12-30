@@ -1151,7 +1151,7 @@ window.renderizarPanelEstadisticas = (categoriaFiltro, periodoFiltro = 'CURRENT'
                         expirada = (currentYear !== subYear) || (currentHalf !== subHalf);
                         break;
                     case 'yearly':
-                        expirada = (currentYear !== subYear);
+                        expirada = subDate < window.periodoDeDoceMeses(new Date()).inicio;
                         break;
                     case 'biennial':
                         expirada = (currentYear - subYear) >= 2;

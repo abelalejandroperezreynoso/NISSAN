@@ -263,20 +263,27 @@
     const area = (k, t, ayuda = '') => `<div class="form-group"><label>${t}<textarea rows="3" maxlength="400" data-k="${k}" placeholder="${ayuda}">${esc(abierta.d[k])}</textarea></label></div>`;
     const grupo = (t, html) => `<div class="hoja-grupo-titulo">${t}</div><div class="hoja-grupo">${html}</div>`;
     const deFuera = (id) => !abierta.grupo.some(e => String(e.id) === String(id));
-    const opcionesDeGente = (vacia, elegido) => {
+    // `lideres`: sólo los certificados, con los designados por delante y en su orden.
+    const opcionesDeGente = (vacia, elegido, lideres) => {
         const { grupo: g, d, anteriores } = abierta, depto = (ficha(d.observador.id) || {});
         const mismos = (window.todosLosEmpleadosData || []).filter(e => window.empleadoActivo(e) && String(e.id) !== String(d.observador.id) && deFuera(e.id)
             && (e.department || e.dept) === (depto.department || depto.dept));
         const ultima = (id) => { const a = anteriores.find(x => participa(x.hoja, id)); return a ? ` · observado ${dia(a.hoja.fecha).slice(0, 5)}` : ''; };
         const op = (e) => `<option value="${esc(e.id)}" ${String(e.id) === String(elegido) ? 'selected' : ''}>${esc(e.name)}${ultima(e.id)}</option>`;
         const lista = (l) => [...l].sort((a, b) => String(a.name).localeCompare(b.name)).map(op).join('');
+        if (lideres) {
+            const son = (l) => l.filter(e => (lideres.estados.get(String(e.id)) || {}).certificado), des = lideres.designados.map(x => son(g).find(e => String(e.id) === x)).filter(Boolean);
+            const bloque = (t, l, html) => l.length ? `<optgroup label="${t}">${html}</optgroup>` : '';
+            const otros = son(g).filter(e => !des.includes(e)), depa = son(mismos);
+            return `<option value="">${vacia}</option>${bloque('Tus líderes designados', des, des.map(op).join(''))}${bloque('Tu grupo, certificados', otros, lista(otros))}${bloque('Tu departamento, certificados', depa, lista(depa))}`;
+        }
         return `<option value="">${vacia}</option><optgroup label="Tu grupo">${lista(g)}</optgroup>${mismos.length ? `<optgroup label="Tu departamento">${lista(mismos)}</optgroup>` : ''}`;
     };
     const participa = (h, id) => [h.lider, ...(h.tecnicos || [])].some(p => p && String(p.id) === String(id));
     const pintarGente = () => {
         const { d } = abierta;
-        el('observacion-lider').innerHTML = opcionesDeGente('Elige…', d.lider && d.lider.id)
-            .replace('<optgroup', `<option value="solitario" ${d.solitario ? 'selected' : ''}>${SOLITARIO}</option><optgroup`);
+        el('observacion-lider').innerHTML = opcionesDeGente('Elige…', d.lider && d.lider.id, abierta.lideres || { estados: new Map(), designados: [] })
+            .replace('</option>', `</option><option value="solitario" ${d.solitario ? 'selected' : ''}>${SOLITARIO}</option>`);
         document.querySelector('#modal-observacion [data-k="comLider"]').closest('.form-group').hidden = !!d.solitario;
         el('observacion-tecnico').innerHTML = opcionesDeGente(d.tecnicos.length ? 'Agregar otro…' : 'Agregar…');
         el('observacion-tecnico').hidden = d.tecnicos.length >= (d.solitario ? 1 : MAX_TECNICOS);
@@ -303,7 +310,7 @@
                 <div class="form-group"><label>Actividad de mantenimiento<textarea rows="2" maxlength="160" data-k="actividad" placeholder="Qué trabajo y en qué equipo">${esc(d.actividad)}</textarea></label></div>
                 <div class="observacion-eleccion" id="observacion-planeado"><button type="button" data-plan="1">Planeado</button><button type="button" data-plan="0">No planeado</button></div>
                 <div class="form-group"><label>Fecha<input type="date" class="curso-fecha-campo" data-k="fecha" max="${hoy()}" value="${esc(d.fecha)}"></label></div>
-                <div class="form-group"><label>Líder de trabajo<select id="observacion-lider"></select></label></div>
+                <div class="form-group"><label>Líder de trabajo<select id="observacion-lider"></select></label><div class="observacion-lider-nota">${abierta.lideres ? 'Sólo salen los certificados: 80% o más en los exámenes de «Líder 5 Reglas» y en la práctica.' : 'No se pudo comprobar quién está certificado. Revisa tu conexión y vuelve a abrir el formato.'}</div></div>
                 <div class="form-group"><label for="observacion-tecnico">Grupo de trabajo</label><div id="observacion-tecnicos"></div><select id="observacion-tecnico"></select></div>`)}
             ${grupo('1. Preparación', `
                 <div class="observacion-rotulo">Qué revisaste antes</div>
@@ -395,6 +402,15 @@
                 lejana: vacios(LEJANA), cercana: vacios(CERCANA), kaizen: '', comLider: '', comTecnicos: '', kaizenFinal: '', libre: '', firmas: {}, ...(d || {}), observador: yo };
             abierta = { qid: String(qid), evaluacion: window.evalIdRespondiendo, d, anteriores, ocupada: false,
                 grupo: window.todosLosEmpleadosData.filter(e => window.empleadoActivo(e) && String(e.supId) === id) };
+            // Quién puede ser líder: los certificados de su grupo y su departamento.
+            abierta.lideres = null;
+            try {
+                const miFicha = ficha(id) || {}, depa = window.todosLosEmpleadosData.filter(e => window.empleadoActivo(e) && (String(e.supId) === id || (e.department || e.dept) === (miFicha.department || miFicha.dept)));
+                const [estados, designados] = await Promise.all([window.estadosDeLider(depa.map(e => e.id)), window.lideresDesignados(id).catch(() => [])]);
+                abierta.lideres = { estados, designados };
+                // El borrador pudo guardar a uno que no lo está.
+                if (d.lider && !(estados.get(String(d.lider.id)) || {}).certificado) { d.lider = null; d.firmas = {}; }
+            } catch (e) { console.warn('Líderes certificados:', e.message || e); }
             if (!el('modal-observacion')) {
                 montarHoja('modal-observacion', 'Observación de Trabajo', boton('btn-ver-observacion', 'window.verObservacion()', 'Ver cómo queda la hoja', OJO)
                     + '<button type="button" onclick="window.cerrarObservacion()" class="ios-boton-icono ios-boton-cerrar" title="Cerrar" aria-label="Cerrar"></button>');
@@ -432,6 +448,7 @@
             [vacio('actividad'), 'Escribe la actividad de mantenimiento.', campo('actividad')],
             [d.planeado === null, 'Di si el trabajo era planeado o no.', '#observacion-planeado'],
             [!d.fecha || d.fecha > hoy(), 'Pon la fecha de la observación.', campo('fecha')],
+            [d.lider && !(a.lideres && (a.lideres.estados.get(String(d.lider.id)) || {}).certificado), 'El líder de trabajo tiene que estar certificado. Elige a otro.', '#observacion-lider'],
             [!d.lider && !d.solitario, 'Elige al líder de trabajo, o «Trabajo en solitario».', '#observacion-lider'],
             [!d.tecnicos.length, d.solitario ? 'Elige al técnico que hizo el trabajo.' : 'Agrega al menos un técnico al grupo de trabajo.', '#observacion-tecnico'],
             [!d.revisa.length, 'Marca al menos un punto de lo que revisaste antes.', '.observacion-revisa'],

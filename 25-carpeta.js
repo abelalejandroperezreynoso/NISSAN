@@ -42,26 +42,27 @@
     };
 
     const cargar = async (id) => {
-        const [resp, riesgos, mejoras, estandares] = await Promise.all([
+        const [resp, riesgos, mejoras, estandares, lideres] = await Promise.all([
             sb.from('evaluation_responses').select('id, evaluation_id, submitted_at, review_status, grades_json')
                 .eq('employee_id', String(id)).neq('review_status', 'Falsa')
                 .order('submitted_at', { ascending: false }).order('id', { ascending: false }),
             window.documentosDeRiesgos(id),
             window.documentosDeMejoras5S(id),
             window.documentosDeEstandares5S(id),
+            window.documentosDeLideres(id),
             window.cargarEncuestasQuePuntuan()
         ]);
         if (resp.error) throw resp.error;
         const ids = [...new Set((resp.data || []).map(r => r.evaluation_id))];
-        if (!ids.length) return mejoras.concat(estandares, riesgos);
+        if (!ids.length) return mejoras.concat(estandares, lideres, riesgos);
         // Las de más dicen a quién del grupo le tocaba cada incidente.
         const evs = await sb.from('evaluations').select(await window.camposConOrigen(await window.camposConAplica(await window.camposConVigencia(
             'id, title, category, description, mode, created_at, is_obligatory, target_employees, target_positions, target_departments')))).in('id', ids);
         if (evs.error) throw evs.error;
         const porId = new Map((evs.data || []).map(e => [String(e.id), e]));
         const despliegues = await window.desplieguesDeLaCarpeta(evs.data || [], id);
-        // El plan de mejora y el estándar de 5S van al frente de su montón.
-        return mejoras.concat(estandares, resp.data.filter(r => porId.has(String(r.evaluation_id)))
+        // El plan de mejora, el estándar de 5S y el ranking de líderes van al frente de su montón.
+        return mejoras.concat(estandares, lideres, resp.data.filter(r => porId.has(String(r.evaluation_id)))
             .map(r => ({ r, ev: porId.get(String(r.evaluation_id)), despliegue: despliegues[String(r.evaluation_id)] || null })), riesgos);
     };
 
