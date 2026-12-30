@@ -1766,6 +1766,8 @@ Las reglas para usarlo:
     salen en el mismo formato con su número, sin el renglón «Resultado».
   - El comentario va en la columna del **primer nivel que no se cumplió completo**, a petición
     del usuario; en las de antes, el que sigue a la parte entera de su número.
+  - Cada nivel lleva el **triángulo** del Excel, lleno, a la mitad o vacío; en las de antes se
+    llenan en orden con su número.
 
 - **Lo anual vale doce meses desde que se contestó** (`periodoDeDoceMeses`), a petición del
   usuario: por año calendario, el 1 de enero se volvían a pedir de golpe los 7 exámenes de

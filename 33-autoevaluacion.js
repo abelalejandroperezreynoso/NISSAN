@@ -124,7 +124,7 @@
     // de pie, para que conviva en el montón con las demás; se amplía para leerla.
     let formato = null;
     const traerFormato = () => formato || (formato = fetch(`33-formato-5rgsm.json?v=${window.VERSION_APP}`).then(r => { if (!r.ok) throw new Error('no se encontró el formato'); return r.json(); }).catch(e => { formato = null; throw e; }));
-    const OSCURO = '#44546a', SALMON = '#f8cbad';
+    const AZUL = '#2f5597', OSCURO = '#44546a', SALMON = '#f8cbad';
     const COLOR = { 1: ['#c6efce', '#166534', '1 · Cumple'], 0.5: ['#ffeb9c', '#8a4b08', '0.5 · A medias'], 0: ['#ffc7ce', '#991b1b', '0 · No cumple'] };
     // Una hoja en blanco de `ancho` unidades, con lo que se usa para dibujar en ella.
     const hojaNueva = (ancho, pixeles) => {
@@ -187,9 +187,18 @@
         celda(xs[0], y, COL[0] + COL[1], 24, 'Elementos de actividad', cab);
         ['No.', 'Objetivo de evaluación', 'Resumen de requisitos', '', 'Nivel 1', 'Nivel 2', 'Nivel 3', 'Nivel 4', 'Nivel 5', 'Score'].forEach((t, i) => celda(xs[i + 2], y, COL[i + 2], 24, t, cab));
         y += 24;
+        // El triángulo del formato, en la esquina de cada nivel: lleno, a la mitad o vacío.
+        const triangulo = (x, b, v) => {
+            const A = 18, H = 13, trazo = (...l) => { c.beginPath(); l.forEach(([i, j], n) => n ? c.lineTo(i, j) : c.moveTo(i, j)); c.closePath(); };
+            trazo([x, b], [x - A, b], [x, b - H]); c.fillStyle = v === 1 ? AZUL : '#fff'; c.fill();
+            if (v === 0.5) { trazo([x, b], [x - A, b], [x - A / 2, b - H / 2]); c.fillStyle = AZUL; c.fill(); trazo([x, b], [x - A, b], [x, b - H]); }
+            c.strokeStyle = AZUL; c.lineWidth = 1.1; c.stroke();
+        };
+        // Sin niveles, los da su número: con 2.5, el 1 y el 2 completos y el 3 a la mitad.
+        const alcanza = (d, n) => d.m ? Number(d.m[n]) || 0 : Math.max(0, Math.min(1, d.v - n + 1));
         const datos = son.map(p => ({ p, d: puntos.find(q => q.n === p.n) }));
         const medir = (px) => datos.map(({ p, d }) => {
-            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => mide(t, COL[6 + i], px)), 20)), res = d && !d.m ? 0 : RES, com = Math.max(26, mide(d ? d.c : '', COL[6], px));
+            const filas = p.filas.map(g => Math.max(mide(g[0], COL[5], px, 1), ...g.slice(1).map((t, i) => t ? mide(t, COL[6 + i], px) + 12 : 0), 20)), res = d && !d.m ? 0 : RES, com = Math.max(26, mide(d ? d.c : '', COL[6], px));
             const propio = filas.reduce((s, h) => s + h, 0) + res + com, total = Math.max(propio, mide(p.objetivo, COL[3], px), mide(p.requisitos, COL[4], px), mide(p.nombre, COL[1], px + 1, 1));
             return { filas, res, com: com + total - propio, total };
         });
@@ -203,7 +212,7 @@
             const { filas, res, com, total } = m[i], marca = (d || {}).m || {};
             celda(xs[1], y, COL[1], total, p.nombre, { px: px + 1, b: 1, a: 'center' }); celda(xs[2], y, COL[2], total, p.n, { px: 11, a: 'center' });
             celda(xs[3], y, COL[3], total, p.objetivo, { px }); celda(xs[4], y, COL[4], total, p.requisitos, { px }); celda(xs[11], y, COL[11], total, d ? d.v : '—', { px: 20, b: 1, a: 'center' });
-            p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null })); y += filas[j]; });
+            p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => { celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null }); if (t && d && !/^contexto/i.test(g[0])) triangulo(xs[7 + n] - 3, y + filas[j] - 3, alcanza(d, n + 1)); }); y += filas[j]; });
             // Las de antes no traen los niveles, así que van sin ese renglón.
             if (res) {
                 celda(xs[5], y, COL[5], RES, 'Resultado', { px: 8.5, a: 'center', fondo: SALMON });
