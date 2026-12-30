@@ -1652,6 +1652,8 @@ Las reglas para usarlo:
     tablas: **quien escriba una escribe la otra**.
   - Puntos y nivel con las fórmulas del Excel (`puntosDeRiesgo`, `nivelDeRiesgo`).
     Lo de después de la contramedida no se propone: se copiaba igual siempre.
+    Ahí «Sin posibilidad» pide confirmar que el peligro se eliminó: el equipo de protección lo
+    reduce, no lo elimina. A quien revisa se le avisa.
   - Badge y panel cuentan con `riesgosPendientes`. La fecha cumplida de uno que salió
     de un incidente la pide su despliegue, no se pide dos veces.
   - En la carpeta es un documento por mes, sin respuesta detrás (`dibujar`, `pie`).

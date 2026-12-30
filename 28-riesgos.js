@@ -227,6 +227,7 @@
     const campo = (rotulo, html) => `<div class="form-group"><label>${rotulo}${html}</label></div>`;
     const tresPreguntas = (s) => `
         ${campo('Posibilidad de lesión', `<select id="riesgo-posibilidad${s}" onchange="window.pintarRiesgo()">${opciones(F.posibilidad, 'Elige…')}</select><span class="riesgo-ayuda" id="riesgo-ayuda-posibilidad${s}"></span>`)}
+        ${s ? `<div id="riesgo-eliminado-hueco"><label class="eval-opcion"><input type="checkbox" id="riesgo-eliminado"><span class="eval-opcion-texto"><span class="eval-opcion-titulo">El peligro se eliminó</span><span class="eval-opcion-ayuda">Ya no existe en el área. Guantes, lentes u otro equipo de protección lo reducen, no lo eliminan: ahí elige otra opción.</span></span></label></div>` : ''}
         <div id="riesgo-resto${s}">
         ${campo('Grado de lesión', `<select id="riesgo-grado${s}" onchange="window.pintarRiesgo()">${opciones(F.grado, 'Elige…')}</select><span class="riesgo-ayuda" id="riesgo-ayuda-grado${s}"></span>`)}
         ${campo('Frecuencia del riesgo', `<select id="riesgo-frecuencia${s}" onchange="window.pintarRiesgo()">${opciones(F.frecuencia, 'Elige…')}</select><span class="riesgo-ayuda" id="riesgo-ayuda-frecuencia${s}"></span>`)}
@@ -292,6 +293,9 @@
             c.style.color = COLOR[n || 0];
             c.innerHTML = n === null ? '' : `<b>${textoNivel(n)}</b> · ${p} ${p === 1 ? 'punto' : 'puntos'}${p ? ` (${partes(r, s).join(' + ')})` : ''}`;
         });
+        const sinPosibilidad = numero('riesgo-posibilidad2') === 5;
+        el('riesgo-eliminado-hueco').hidden = !sinPosibilidad || el('riesgo-campos').disabled;
+        if (!sinPosibilidad) el('riesgo-eliminado').checked = false;
         el('riesgo-despues').hidden = !el('riesgo-hecha').checked;
         el('riesgo-foto-boton').innerText = el('riesgo-foto-vista').hidden ? 'Tomar foto' : 'Cambiar foto';
     };
@@ -324,6 +328,7 @@
             poner('riesgo-contramedida', d.contramedida); poner('riesgo-temporal', d.temporal); poner('riesgo-programada', d.fecha_programada); poner('riesgo-comentario', '');
             ['posibilidad', 'grado', 'frecuencia'].forEach(k => ['', '2'].forEach(s => poner(`riesgo-${k}${s}`, d[k + s])));
             el('riesgo-estandar').checked = !!d.mejora_estandar; el('riesgo-kaizen').checked = !!d.kaizen; el('riesgo-hecha').checked = !!d.cerrada_en;
+            el('riesgo-eliminado').checked = false;
             el('riesgo-foto').value = '';
             verFoto(d.foto);
             const editable = esMio && !d.revisado_en;
@@ -335,6 +340,7 @@
             el('btn-borrar-riesgo').hidden = !editable || !r || !!r.evaluation_id;
             el('riesgo-revision').hidden = !(esJefe && r && pasoDe(r) === 'revisar');
             const aviso = d.revisado_en ? `Revisado por ${nombre(d.revisado_por)} el ${dia(d.revisado_en, true)}.`
+                : esJefe && pasoDe(d) === 'revisar' && d.posibilidad2 === 5 ? 'Quedó «sin posibilidad de lesión». Sólo vale si el peligro se eliminó: si la contramedida es equipo de protección, devuélvelo para que lo evalúe.'
                 : d.comentario_revision && esMio ? `Te lo devolvieron: ${d.comentario_revision}`
                 : d.evaluation_id && editable && pasoDe(d) === 'evaluar' ? 'Salió de un incidente que aplica en tu área. Falta evaluarlo.'
                 : d.observacion_id && editable && pasoDe(d) === 'evaluar' ? 'Salió de tu observación de la operación. Evalúalo y ponle contramedida; si no es un riesgo, elimínalo.' : '';
@@ -402,7 +408,8 @@
             : !t('riesgo-contramedida') ? 'Escribe la contramedida definitiva.'
             : !hecha && !t('riesgo-programada') ? 'Pon la fecha programada.'
             : hecha && !a.foto && !(a.r && a.r.foto) ? 'Agrega la foto de la contramedida.'
-            : hecha && window.nivelDeRiesgo(despues, '2') === null ? 'Evalúa cómo quedó el riesgo después de la contramedida.' : '';
+            : hecha && window.nivelDeRiesgo(despues, '2') === null ? 'Evalúa cómo quedó el riesgo después de la contramedida.'
+            : hecha && despues.posibilidad2 === 5 && !el('riesgo-eliminado').checked ? '«Sin posibilidad» sólo vale si el peligro se eliminó. Confírmalo, o elige otra opción y contesta el grado y la frecuencia.' : '';
         if (falta) { alert(falta); return; }
         return escribir('Guardando…', async () => {
             const foto = !hecha ? null : a.foto ? await window.subirFotoEvaluacion(a.foto, `riesgo-${a.dueño}`) : a.r.foto;
