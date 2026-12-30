@@ -15,6 +15,9 @@
 //     elige a quién y para cuándo, 30 días como mucho. A esa persona le salen los
 //     exámenes que reprobó y al supervisor la práctica; se acaba cuando alguien del
 //     grupo se certifica (`planDe`).
+//   - **Todo supervisor tiene que estar certificado** con la misma vara: le sale cada
+//     examen que reprobó, con 30 días (`limiteDeSupervisor`); la práctica se la evalúa su
+//     jefe. Certificado, también puede salir como líder en la observación.
 (() => {
     const { esc, el, usuario, ficha, asegurarPlantilla, montar, visible, PALOMITA } = window.piezas5S;
     const clave = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
@@ -59,7 +62,7 @@
                 // Lo reprobado que nadie le pide: lo nunca contestado, lo anulado, lo mal
                 // revisado y lo que está por vencer ya son pendientes por su cuenta.
                 const repetir = !!r && !bien && puntaje !== null && suyas[0] === r && !/^(Falsa|Mal Revisada)$/.test(r.review_status) && new Date(r.submitted_at) > porVencer;
-                return { ev, puntaje, cuando: r && r.submitted_at, bien, repetir, espera: !r && suyas.length > 0 };
+                return { ev, puntaje, primera: repetir ? suyas[suyas.length - 1].submitted_at : null, cuando: r && r.submitted_at, bien, repetir, espera: !r && suyas.length > 0 };
             });
             const media = (l) => l.length ? Math.round(l.reduce((s, n) => s + (n.puntaje || 0), 0) / l.length) : null;
             const certificado = notas.length > 0 && notas.every(n => n.bien);
@@ -68,6 +71,7 @@
             salida.set(id, {
                 certificado, vence: vence ? vence.toISOString() : null,
                 practica: media(notas.filter(n => n.ev.mode === 'boss')), teoria: media(notas.filter(n => n.ev.mode !== 'boss')),
+                desde: notas.flatMap(n => n.primera || []).sort()[0] || null, faltan: notas.filter(n => !n.bien).length, de: notas.length,
                 falta: notas.filter(n => !n.bien).map(n => `${n.ev.title} (${n.puntaje !== null ? n.puntaje + '%' : n.espera ? 'por calificar' : 'sin resultado'})`),
                 repetir: notas.filter(n => n.repetir).map(n => ({ id: n.ev.id, title: n.ev.title, mode: n.ev.mode || 'self', puntaje: n.puntaje }))
             });
@@ -114,8 +118,26 @@
     const porCercania = (sup, estados) => suGente(sup).map(e => ({ e, s: estados.get(String(e.id)) }))
         .sort((a, b) => a.s.falta.length - b.s.falta.length || (b.s.practica || 0) + (b.s.teoria || 0) - (a.s.practica || 0) - (a.s.teoria || 0) || a.e.name.localeCompare(b.e.name));
     const loQueFalta = (s) => `le ${s.falta.length === 1 ? 'falta' : 'faltan'} ${s.falta.length} de ${encuestasContadas}: ${s.falta.join(', ')}`;
+    // ---------- Los supervisores también ----------
+    const esSupervisor = (e) => !!e && window.empleadoActivo(e) && clave(e.puesto) === 'supervisor';
+    const INICIO_SUPERVISORES = '2026-12-30T12:00:00';   // cuando se empezó a pedir
+    // 30 días desde su primer intento, no desde el último: repetirlo mal no da más plazo.
+    const limiteDeSupervisor = (s) => { const f = new Date(Math.max(new Date(INICIO_SUPERVISORES), s.desde ? new Date(s.desde) : 0)); f.setDate(f.getDate() + DIAS_DESARROLLO); return window.diaLocal(f); };
+    const certificacionDe = (s) => s.certificado ? `Certificado hasta el ${fecha(s.vence)}` : `Sin certificar: le ${s.faltan === 1 ? 'falta' : 'faltan'} ${s.faltan} de ${s.de}`;
+    const pendientesDeSupervisores = async (empId) => {
+        const yo = esSupervisor(ficha(empId)), suyos = window.todosLosEmpleadosData.filter(e => esSupervisor(e) && String(e.supId) === String(empId)).map(e => String(e.id));
+        if (!yo && !suyos.length) return [];
+        const estados = await window.estadosDeLider(suyos.concat(yo ? String(empId) : [])), hoy = window.diaLocal(new Date());
+        const pasos = (id, paso, cuales, quien) => {
+            const s = estados.get(id), limite = limiteDeSupervisor(s);
+            return s.repetir.filter(cuales).map(ev => ({ paso, sup: paso === 'practica' ? id : String(empId), ev, emp: paso === 'practica' ? id : undefined, vencido: limite < hoy,
+                detalle: `${quien(ev.puntaje)} ${window.UMBRAL_CERTIFICACION}%: todo supervisor debe estar certificado como líder. Fecha límite: ${diaDe(limite)}.` }));
+        };
+        return (yo ? pasos(String(empId), 'examen', x => x.mode !== 'boss', n => `Sacaste ${n}% y necesitas`) : [])
+            .concat(suyos.flatMap(id => pasos(id, 'practica', x => x.mode === 'boss', n => `Sacó ${n}% y necesita`)));
+    };
     const pendientesDeDesarrollo = async (empId) => {
-        const salida = [], yo = ficha(empId) || {};
+        const salida = await pendientesDeSupervisores(empId), yo = ficha(empId) || {};
         encuestasContadas = (await encuestasDeLider()).length;
         if (haceRanking(empId)) {
             const p = await planDe(empId);
@@ -208,6 +230,12 @@
             celda(X + W - 180, y, 80, 26, k, { b: 1, fondo: '#eef2f7' }); celda(X + W - 100, y, 100, 26, v);
             y += 26;
         });
+        const suyo = (await window.estadosDeLider([d.supervisor_id]).catch(() => new Map())).get(String(d.supervisor_id));
+        if (suyo) {
+            celda(X, y, 90, 26, 'Certificación', { b: 1, fondo: '#eef2f7' });
+            celda(X + 90, y, W - 90, 26, certificacionDe(suyo) + (suyo.certificado ? '' : ` · fecha límite ${diaDe(limiteDeSupervisor(suyo))}`), { b: 1, color: suyo.certificado ? '#166534' : '#92400e' });
+            y += 26;
+        }
         y += 14;
         const COL = [['No.', 34], ['Nombre', 0], ['Estado', 112], ['Práctica', 58], ['Teoría', 58], ['Vence', 76]];
         COL[1][1] = W - COL.reduce((s, x) => s + x[1], 0);
@@ -252,7 +280,7 @@
         // El orden que ya tenía; los nuevos, al final. Los certificados van siempre delante.
         const antes = new Map(((a.d && a.d.lista) || []).map((p, i) => [String(p.id), { ...p, i }]));
         const l = suGente(a.sup).map(e => { const s = a.estados.get(String(e.id)), v = antes.get(String(e.id)); return { id: String(e.id), nombre: e.name, ...s, designado: s.certificado && (!v || !v.certificado || v.designado), i: v && !!v.certificado === s.certificado ? v.i : 999 }; });
-        return l.sort((x, y) => y.certificado - x.certificado || x.i - y.i || (y.practica || 0) - (x.practica || 0) || (y.teoria || 0) - (x.teoria || 0) || x.nombre.localeCompare(y.nombre)).map(({ i, repetir, ...p }) => p);
+        return l.sort((x, y) => y.certificado - x.certificado || x.i - y.i || (y.practica || 0) - (x.practica || 0) || (y.teoria || 0) - (x.teoria || 0) || x.nombre.localeCompare(y.nombre)).map(({ i, repetir, desde, faltan, de, ...p }) => p);
     };
     const FLECHA = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
     const pintarEdicion = () => {
@@ -414,6 +442,10 @@
                 const si = sups.filter(e => por.has(String(e.id))).map(e => { const d = por.get(String(e.id)), n = d.lista.filter(p => p.designado).length; return { ...e, puesto: `${n === 1 ? '1 líder' : `${n} líderes`} de ${d.lista.length}${d.firma_jefe ? '' : ' · falta aprobarlo'}` }; });
                 html += `<div class="pase-tarjeta"><div class="pase-rotulo">Ranking de líderes por supervisor</div><div class="pase-cifra"><span class="pase-cifra-numero">${si.length}</span><span class="pase-cifra-total">de ${sups.length} lo tienen</span></div>
                     ${window.listaDePaseDeLista('Lo tienen', si, 'asistio')}${window.listaDePaseDeLista('Falta', sups.filter(e => !por.has(String(e.id))), 'falto')}</div>`;
+                const todos = window.todosLosEmpleadosData.filter(esSupervisor), est = await window.estadosDeLider(todos.map(e => e.id));
+                const con = (si) => todos.filter(e => est.get(String(e.id)).certificado === si).map(e => ({ ...e, puesto: `${e.dept || ''} · ${si ? 'hasta el ' + fecha(est.get(String(e.id)).vence) : certificacionDe(est.get(String(e.id))).split(': ')[1]}` }));
+                html += `<div class="pase-tarjeta"><div class="pase-rotulo">Supervisores certificados como líder</div><div class="pase-cifra"><span class="pase-cifra-numero">${con(true).length}</span><span class="pase-cifra-total">de ${todos.length}</span></div>
+                    ${window.listaDePaseDeLista('Certificados', con(true), 'asistio')}${window.listaDePaseDeLista('Sin certificar', con(false), 'falto')}</div>`;
             }
             return html;
         } catch (e) { console.warn('Ranking de líderes:', e.message || e); return ''; }

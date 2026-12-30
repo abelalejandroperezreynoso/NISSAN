@@ -1735,6 +1735,11 @@ Las reglas para usarlo:
     (`repetir`; lo nunca contestado, lo anulado y lo que vence ya son pendientes por su
     cuenta) y al supervisor la práctica. Se acaba solo cuando alguien del grupo se
     certifica (`planDe`). El plan sale en la hoja del ranking.
+  - **Todo supervisor tiene que estar certificado**, con la misma vara: le sale cada examen
+    que reprobó, con 30 días desde su primer intento (y nunca antes del 30 de diciembre de
+    2026). La práctica se la evalúa su jefe: desde ese día la encuesta 35 va también a
+    `Supervisor`. Certificado, puede ser el líder de su propia observación (lo pidió el
+    usuario) y firma una vez por los dos papeles. No se le impide evaluar a sus técnicos.
 
 - **Lo anual vale doce meses desde que se contestó** (`periodoDeDoceMeses`), a petición del
   usuario: por año calendario, el 1 de enero se volvían a pedir de golpe los 7 exámenes de

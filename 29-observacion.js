@@ -263,7 +263,8 @@
     const area = (k, t, ayuda = '') => `<div class="form-group"><label>${t}<textarea rows="3" maxlength="400" data-k="${k}" placeholder="${ayuda}">${esc(abierta.d[k])}</textarea></label></div>`;
     const grupo = (t, html) => `<div class="hoja-grupo-titulo">${t}</div><div class="hoja-grupo">${html}</div>`;
     const deFuera = (id) => !abierta.grupo.some(e => String(e.id) === String(id));
-    // `lideres`: sólo los certificados, con los designados por delante y en su orden.
+    // `lideres`: sólo los certificados, con los designados por delante y en su orden. El
+    // propio supervisor también puede serlo, si lo está: firma una vez por los dos papeles.
     const opcionesDeGente = (vacia, elegido, lideres) => {
         const { grupo: g, d, anteriores } = abierta, depto = (ficha(d.observador.id) || {});
         const mismos = (window.todosLosEmpleadosData || []).filter(e => window.empleadoActivo(e) && String(e.id) !== String(d.observador.id) && deFuera(e.id)
@@ -274,8 +275,8 @@
         if (lideres) {
             const son = (l) => l.filter(e => (lideres.estados.get(String(e.id)) || {}).certificado), des = lideres.designados.map(x => son(g).find(e => String(e.id) === x)).filter(Boolean);
             const bloque = (t, l, html) => l.length ? `<optgroup label="${t}">${html}</optgroup>` : '';
-            const otros = son(g).filter(e => !des.includes(e)), depa = son(mismos);
-            return `<option value="">${vacia}</option>${bloque('Tus líderes designados', des, des.map(op).join(''))}${bloque('Tu grupo, certificados', otros, lista(otros))}${bloque('Tu departamento, certificados', depa, lista(depa))}`;
+            const otros = son(g).filter(e => !des.includes(e)), depa = son(mismos), yo = son([ficha(d.observador.id)].filter(Boolean));
+            return `<option value="">${vacia}</option>${bloque('Tus líderes designados', des, des.map(op).join(''))}${bloque('Tu grupo, certificados', otros, lista(otros))}${bloque('Tú', yo, yo.map(op).join(''))}${bloque('Tu departamento, certificados', depa, lista(depa))}`;
         }
         return `<option value="">${vacia}</option><optgroup label="Tu grupo">${lista(g)}</optgroup>${mismos.length ? `<optgroup label="Tu departamento">${lista(mismos)}</optgroup>` : ''}`;
     };
@@ -310,7 +311,7 @@
                 <div class="form-group"><label>Actividad de mantenimiento<textarea rows="2" maxlength="160" data-k="actividad" placeholder="Qué trabajo y en qué equipo">${esc(d.actividad)}</textarea></label></div>
                 <div class="observacion-eleccion" id="observacion-planeado"><button type="button" data-plan="1">Planeado</button><button type="button" data-plan="0">No planeado</button></div>
                 <div class="form-group"><label>Fecha<input type="date" class="curso-fecha-campo" data-k="fecha" max="${hoy()}" value="${esc(d.fecha)}"></label></div>
-                <div class="form-group"><label>Líder de trabajo<select id="observacion-lider"></select></label><div class="observacion-lider-nota">${abierta.lideres ? 'Sólo salen los certificados: 80% o más en los exámenes de «Líder 5 Reglas» y en la práctica.' : 'No se pudo comprobar quién está certificado. Revisa tu conexión y vuelve a abrir el formato.'}</div></div>
+                <div class="form-group"><label>Líder de trabajo<select id="observacion-lider"></select></label><div class="observacion-lider-nota">${abierta.lideres ? 'Sólo salen los certificados: 80% o más en los exámenes de «Líder 5 Reglas» y en la práctica. Tú también, si lo estás.' : 'No se pudo comprobar quién está certificado. Revisa tu conexión y vuelve a abrir el formato.'}</div></div>
                 <div class="form-group"><label for="observacion-tecnico">Grupo de trabajo</label><div id="observacion-tecnicos"></div><select id="observacion-tecnico"></select></div>`)}
             ${grupo('1. Preparación', `
                 <div class="observacion-rotulo">Qué revisaste antes</div>
