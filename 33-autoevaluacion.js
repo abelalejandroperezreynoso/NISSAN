@@ -148,7 +148,7 @@
         const parada = (x, y, w, h, t) => { c.strokeStyle = '#333'; c.lineWidth = 0.7; c.strokeRect(x, y, w, h); c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(-Math.PI / 2); letra(11, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(t, 0, 4); c.restore(); };
         return { l, c, alto, letra, partir, mide, celda, parada };
     };
-    const resumen = (F, r, puntos, a) => {
+    const resumen = (F, r, puntos, a, vieja) => {
         const X = 34, W = 552, { l, c, letra, partir, celda } = hojaNueva(620, 1612), f = ficha(r.employee_id) || {}, media = (de, al) => { const s = puntos.filter(p => p.n >= de && p.n <= al); return s.length ? (s.reduce((t, p) => t + p.v, 0) / s.length).toFixed(1) : '—'; };
         let y = 28;
         letra(12.5, 1); c.fillStyle = '#111'; c.textAlign = 'center'; c.fillText(F.resumen, 310, y + 8); c.textAlign = 'left';
@@ -173,7 +173,7 @@
             window.dibujarQrDeFirma(c, X + w + 6, y + 25, 58, a.por, a.firma.codigo);
             let z = y + 34;
             [[a.nombre, 10, 1, 2], [`No. ${a.por} · ${fecha(a.firma.en)} · ${a.firma.codigo}`, 8, 0, 2], [a.comentario, 8.5, 0, 5]].forEach(([t, px, b, max]) => { letra(px, b); c.fillStyle = '#222'; partir(t, w - 78).slice(0, max).forEach(s => { c.fillText(s, X + w + 70, z); z += px * 1.25; }); });
-        } else { letra(11); c.fillStyle = '#b91c1c'; c.textAlign = 'center'; c.fillText('Pendiente de firma', X + w * 1.5, y + 70); c.textAlign = 'left'; }
+        } else { letra(11); c.fillStyle = vieja ? '#666' : '#b91c1c'; c.textAlign = 'center'; c.fillText(vieja ? 'Anterior a la firma en la aplicación' : 'Pendiente de firma', X + w * 1.5, y + 70); c.textAlign = 'left'; }
         return l;
     };
     const tabla = (F, son, puntos) => {
@@ -204,7 +204,8 @@
             celda(xs[3], y, COL[3], total, p.objetivo, { px }); celda(xs[4], y, COL[4], total, p.requisitos, { px }); celda(xs[11], y, COL[11], total, d ? d.v : '—', { px: 20, b: 1, a: 'center' });
             p.filas.forEach((g, j) => { celda(xs[5], y, COL[5], filas[j], g[0], { px, a: 'center', fondo: SALMON }); g.slice(1).forEach((t, n) => celda(xs[6 + n], y, COL[6 + n], filas[j], t, { px, arriba: 1, fondo: t ? SALMON : null })); y += filas[j]; });
             celda(xs[5], y, COL[5], RES, 'Resultado', { px: 8.5, a: 'center', fondo: SALMON });
-            [1, 2, 3, 4, 5].forEach(n => { const o = COLOR[marca[n]]; celda(xs[5 + n], y, COL[5 + n], RES, o ? o[2] : '—', { px: 9, b: 1, a: 'center', color: o && o[1], fondo: o && o[0] }); });
+            if (d && !d.m) celda(xs[6], y, NIV, RES, 'Se calificó con un solo número, sin detalle por nivel', { px: 8.5, a: 'center', color: '#666' });
+            else [1, 2, 3, 4, 5].forEach(n => { const o = COLOR[marca[n]]; celda(xs[5 + n], y, COL[5 + n], RES, o ? o[2] : '—', { px: 9, b: 1, a: 'center', color: o && o[1], fondo: o && o[0] }); });
             y += RES;
             celda(xs[5], y, COL[5], com, 'Comentarios', { px: 8.5, a: 'center', fondo: SALMON }); celda(xs[6], y, NIV, com, d ? d.c : '', { px: px + 1.5 }); y += com;
         });
@@ -212,8 +213,10 @@
     };
     window.hojaDeAutoevaluacion = async (r, lista) => {
         const F = await traerFormato(), resp = r.answers_json || {}, niveles = resp[window.LLAVE_NIVELES] || {}, motivos = window.motivosDeRespuesta(r) || {};
-        const puntos = lista.filter(q => niveles[q.id]).map(q => ({ n: punto(q), m: niveles[q.id], v: suma(niveles[q.id]), c: motivos[q.id] || '' }));
-        const lienzos = [resumen(F, r, puntos, resp[window.LLAVE_AUDITORIA]), ...F.hojas.map(h => tabla(F, h, puntos))];
+        // Las de antes traen un solo número por punto: se dibujan igual, sin inventarles los niveles.
+        const vieja = !resp[window.LLAVE_NIVELES], hay = (q) => vieja ? resp[q.id] !== undefined && resp[q.id] !== null && resp[q.id] !== '' : niveles[q.id];
+        const puntos = lista.filter(q => window.sePorNivel(q) && hay(q)).map(q => ({ n: punto(q), m: niveles[q.id], v: vieja ? Number(resp[q.id]) : suma(niveles[q.id]), c: motivos[q.id] || '' }));
+        const lienzos = [resumen(F, r, puntos, resp[window.LLAVE_AUDITORIA], vieja), ...F.hojas.map(h => tabla(F, h, puntos))];
         lienzos.forEach((l, i) => { const k = l.getContext('2d'), e = i ? 1100 : 620, H = l.height / (l.width / e); k.font = `${i ? 9 : 7.5}px Arial, Helvetica, sans-serif`; k.fillStyle = '#666'; k.fillText(`${nombre(r.employee_id)} · ${fecha(r.submitted_at)} · Folio ${r.id}`, 20, H - 9); k.textAlign = 'right'; k.fillText(`Hoja ${i + 1} de ${lienzos.length}`, e - 20, H - 9); });
         return Promise.all(lienzos.map(l => new Promise((ok, no) => l.toBlob(b => { l.width = l.height = 0; b ? ok(b) : no(new Error('sin imagen')); }, 'image/jpeg', 0.9))));
     };

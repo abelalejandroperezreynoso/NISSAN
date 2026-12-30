@@ -1762,7 +1762,8 @@ Las reglas para usarlo:
     nuestro es el renglón «Resultado» y un solo comentario por punto.
   - La firma el jefe inmediato (`autoevaluacionesPorFirmar`, badge y panel) o la devuelve:
     queda `'Falsa'` con su motivo en `__auditoria` y se le abre al supervisor con lo que
-    había puesto. Las de antes, sin `__niveles`, no piden firma.
+    había puesto. Las de antes, sin `__niveles`, no piden firma y
+    salen en el mismo formato con su número, diciendo que no hay detalle por nivel.
 
 - **Lo anual vale doce meses desde que se contestó** (`periodoDeDoceMeses`), a petición del
   usuario: por año calendario, el 1 de enero se volvían a pedir de golpe los 7 exámenes de
