@@ -11,6 +11,10 @@
 //   - Se pide actualizarlo cuando cambia el grupo, cuando un designado pierde la
 //     certificación y cuando alguien la obtiene (`porQueCambiar`).
 //   - Badge y panel cuentan con `lideresPendientes`.
+//   - **Sin nadie certificado, el supervisor desarrolla a uno** (`lideres_desarrollo`):
+//     elige a quién y para cuándo, 30 días como mucho. A esa persona le salen los
+//     exámenes que reprobó y al supervisor la práctica; se acaba cuando alguien del
+//     grupo se certifica (`planDe`).
 (() => {
     const { esc, el, usuario, ficha, asegurarPlantilla, montar, visible, PALOMITA } = window.piezas5S;
     const clave = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
@@ -35,7 +39,8 @@
         const salida = new Map(), gente = [...new Set((ids || []).map(String))];
         if (!gente.length) return salida;
         const [evs] = await Promise.all([encuestasDeLider(), window.cargarEncuestasQuePuntuan()]);
-        const desde = window.periodoDeDoceMeses(new Date()).inicio, filas = [];
+        const desde = window.periodoDeDoceMeses(new Date()).inicio, porVencer = new Date(desde), filas = [];
+        porVencer.setDate(porVencer.getDate() + 31);
         for (let i = 0; evs.length; i += 1000) {
             const { data, error } = await sb.from('evaluation_responses').select('id, evaluation_id, employee_id, submitted_at, review_status, grades_json')
                 .in('evaluation_id', evs.map(e => e.id)).in('employee_id', gente).gte('submitted_at', desde.toISOString())
@@ -50,7 +55,11 @@
                 // La que espera calificación todavía no quita la anterior.
                 const r = suyas.find(x => x.review_status !== 'Pendiente');
                 const puntaje = r ? window.puntajeDeRespuesta(r) : null;
-                return { ev, puntaje, cuando: r && r.submitted_at, bien: puntaje !== null && puntaje >= window.UMBRAL_CERTIFICACION, espera: !r && suyas.length > 0 };
+                const bien = puntaje !== null && puntaje >= window.UMBRAL_CERTIFICACION;
+                // Lo reprobado que nadie le pide: lo nunca contestado, lo anulado, lo mal
+                // revisado y lo que está por vencer ya son pendientes por su cuenta.
+                const repetir = !!r && !bien && puntaje !== null && suyas[0] === r && !/^(Falsa|Mal Revisada)$/.test(r.review_status) && new Date(r.submitted_at) > porVencer;
+                return { ev, puntaje, cuando: r && r.submitted_at, bien, repetir, espera: !r && suyas.length > 0 };
             });
             const media = (l) => l.length ? Math.round(l.reduce((s, n) => s + (n.puntaje || 0), 0) / l.length) : null;
             const certificado = notas.length > 0 && notas.every(n => n.bien);
@@ -59,7 +68,8 @@
             salida.set(id, {
                 certificado, vence: vence ? vence.toISOString() : null,
                 practica: media(notas.filter(n => n.ev.mode === 'boss')), teoria: media(notas.filter(n => n.ev.mode !== 'boss')),
-                falta: notas.filter(n => !n.bien).map(n => `${n.ev.title} (${n.puntaje !== null ? n.puntaje + '%' : n.espera ? 'por calificar' : 'sin resultado'})`)
+                falta: notas.filter(n => !n.bien).map(n => `${n.ev.title} (${n.puntaje !== null ? n.puntaje + '%' : n.espera ? 'por calificar' : 'sin resultado'})`),
+                repetir: notas.filter(n => n.repetir).map(n => ({ id: n.ev.id, title: n.ev.title, mode: n.ev.mode || 'self', puntaje: n.puntaje }))
             });
         });
         return salida;
@@ -85,6 +95,47 @@
         ].join(' ');
     };
 
+    // ---------- Desarrollar a uno, cuando no hay ninguno ----------
+    const DIAS_DESARROLLO = 30;
+    let encuestasContadas = 0;
+    const enDias = (n) => { const f = new Date(); f.setDate(f.getDate() + n); return window.diaLocal(f); };
+    const diaDe = (t) => fecha(window.fechaDeRegistro(t));
+    const hayLider = (estados) => [...estados.values()].some(s => s.certificado);
+    // El plan que sigue en pie: { fila, estados, vencido }, o fila null si no hay a quién.
+    const planDe = async (sup, estados) => {
+        if (!estados) estados = await window.estadosDeLider(suGente(sup).map(e => e.id));
+        if (!estados.size || hayLider(estados)) return { fila: null, estados, sobra: true };
+        const { data, error } = await sb.from('lideres_desarrollo').select('*').eq('supervisor_id', String(sup)).maybeSingle();
+        if (error) throw error;
+        const fila = data && estados.has(String(data.empleado_id)) ? data : null;
+        return { fila, estados, vencido: !!fila && fila.fecha < window.diaLocal(new Date()) };
+    };
+    // Del que está más cerca al que está más lejos.
+    const porCercania = (sup, estados) => suGente(sup).map(e => ({ e, s: estados.get(String(e.id)) }))
+        .sort((a, b) => a.s.falta.length - b.s.falta.length || (b.s.practica || 0) + (b.s.teoria || 0) - (a.s.practica || 0) - (a.s.teoria || 0) || a.e.name.localeCompare(b.e.name));
+    const loQueFalta = (s) => `le ${s.falta.length === 1 ? 'falta' : 'faltan'} ${s.falta.length} de ${encuestasContadas}: ${s.falta.join(', ')}`;
+    const pendientesDeDesarrollo = async (empId) => {
+        const salida = [], yo = ficha(empId) || {};
+        encuestasContadas = (await encuestasDeLider()).length;
+        if (haceRanking(empId)) {
+            const p = await planDe(empId);
+            if (!p.sobra && !p.fila) { const c = porCercania(empId, p.estados)[0]; salida.push({ paso: 'desarrollar', sup: String(empId), detalle: `Nadie de tu grupo está certificado. El más cercano es ${c.e.name}: ${loQueFalta(c.s)}.` }); }
+            if (p.fila) {
+                const s = p.estados.get(p.fila.empleado_id);
+                if (p.vencido) salida.push({ paso: 'desarrollo_vencido', sup: String(empId), detalle: `${nombre(p.fila.empleado_id)}: ${loQueFalta(s)}. Venció el ${diaDe(p.fila.fecha)}.` });
+                s.repetir.filter(x => x.mode === 'boss').forEach(x => salida.push({ paso: 'practica', sup: String(empId), ev: x, emp: p.fila.empleado_id, vencido: p.vencido, detalle: `Sacó ${x.puntaje}% y necesita ${window.UMBRAL_CERTIFICACION}% para certificarse como líder. Fecha compromiso: ${diaDe(p.fila.fecha)}.` }));
+            }
+        }
+        if (yo.supId && suGente(yo.supId).some(e => String(e.id) === String(empId))) {
+            const { data, error } = await sb.from('lideres_desarrollo').select('supervisor_id').eq('empleado_id', String(empId)).eq('supervisor_id', String(yo.supId));
+            if (error) throw error;
+            const p = data.length ? await planDe(yo.supId) : {};
+            if (p.fila) p.estados.get(String(empId)).repetir.filter(x => x.mode !== 'boss').forEach(x => salida.push({ paso: 'examen', sup: String(yo.supId), ev: x, vencido: p.vencido,
+                detalle: `Sacaste ${x.puntaje}% y necesitas ${window.UMBRAL_CERTIFICACION}% para certificarte como líder de trabajo. Fecha compromiso: ${diaDe(p.fila.fecha)}.` }));
+        }
+        return salida;
+    };
+
     window.lideresPendientes = async (empId) => {
         try {
             await asegurarPlantilla();
@@ -102,23 +153,29 @@
                 if (error) throw error;
                 data.forEach(d => salida.push({ paso: 'aprobar', sup: d.supervisor_id }));
             }
-            return salida;
+            return salida.concat(await pendientesDeDesarrollo(empId).catch(e => { console.warn('Desarrollo de líderes:', e.message || e); return []; }));
         } catch (e) { console.warn('Ranking de líderes:', e.message || e); return []; }
     };
-    window.tarjetaDeLideres = ({ paso, sup, porque }) => {
+    window.tarjetaDeLideres = ({ paso, sup, porque, detalle: texto, ev, emp, vencido }) => {
         const [titulo, chapa, detalle, boton] = paso === 'hacer' ? ['Haz el ranking de líderes de tu grupo', 'Ranking de líderes', 'Designa a tus líderes de trabajo y pon el orden en que toman el mando.', 'Hacer']
             : paso === 'actualizar' ? ['Actualiza tu ranking de líderes', 'Ranking de líderes', porque, 'Actualizar']
+            : paso === 'desarrollar' ? ['Desarrolla a un líder de trabajo', 'Sin líder certificado', texto, 'Elegir']
+            : paso === 'desarrollo_vencido' ? ['Tu grupo sigue sin líder de trabajo', 'Compromiso vencido', texto, 'Ver']
+            : paso === 'practica' ? [`Evalúa a ${nombre(emp)}: ${ev.title}`, vencido ? 'Líder · vencido' : 'Desarrollo de líder', texto, 'Evaluar']
+            : paso === 'examen' ? [`Repite: ${ev.title}`, vencido ? 'Líder · vencido' : 'Desarrollo de líder', texto, 'Repetir']
             : [nombre(sup), 'Ranking de líderes por aprobar', 'Revisa a quién designó y firma.', 'Revisar'];
-        const accion = `window.abrirRankingDeLideres('${esc(sup)}'${paso === 'aprobar' ? '' : ', true'})`;
+        // Los nombres se buscan al tocar: uno con apóstrofo partiría el atributo.
+        const color = vencido || paso === 'desarrollo_vencido' ? '#b91c1c' : '#b45309';
+        const accion = ev ? `window.abrirPasoDeDesarrollo(${Number(ev.id)}, '${esc(emp || '')}')` : /^desarroll/.test(paso) ? 'window.abrirDesarrolloDeLider()' : `window.abrirRankingDeLideres('${esc(sup)}'${paso === 'aprobar' ? '' : ', true'})`;
         return `
-        <div class="incident-card" style="border-left: 5px solid #b45309;">
+        <div class="incident-card" style="border-left: 5px solid ${color};">
             <div class="card-header" style="align-items: flex-start;">
                 <div class="card-info" onclick="${accion}" style="cursor:pointer; flex:1;">
                     <h3 class="card-title" style="margin-bottom:6px; font-size:1.05rem;">${esc(titulo)}</h3>
-                    <div class="card-meta" style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px;"><span class="badge-type" style="background-color:#b45309">${chapa}</span></div>
+                    <div class="card-meta" style="display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px;"><span class="badge-type" style="background-color:${color}">${chapa}</span></div>
                     <div style="font-size:0.85rem; color:#475569; line-height:1.4;">${esc(detalle)}</div>
                 </div>
-                <div class="card-actions" style="align-self: center;"><button class="btn-firmar" onclick="${accion}" style="color:white; background:#b45309; border:none;">${boton}</button></div>
+                <div class="card-actions" style="align-self: center;"><button class="btn-firmar" onclick="${accion}" style="color:white; background:${color}; border:none;">${boton}</button></div>
             </div>
         </div>`;
     };
@@ -156,7 +213,7 @@
         COL[1][1] = W - COL.reduce((s, x) => s + x[1], 0);
         const renglon = (vals, h, o) => { let x = X; vals.forEach((v, i) => { celda(x, y, COL[i][1], h, v, { a: i === 1 ? 'left' : 'center', ...(typeof o === 'function' ? o(i) : o) }); x += COL[i][1]; }); y += h; };
         renglon(COL.map(k => k[0]), 26, { b: 1, a: 'center', fondo: '#dbe4ef' });
-        const FIRMAS = 96, NOTAS = 108, alto = Math.min(32, (ALTO - 24 - FIRMAS - NOTAS - y) / Math.max(1, d.lista.length));
+        const FIRMAS = 96, NOTAS = 176, alto = Math.min(32, (ALTO - 24 - FIRMAS - NOTAS - y) / Math.max(1, d.lista.length));
         d.lista.forEach((p, i) => renglon([i + 1, p.nombre, estadoEnHoja(p), pct(p.practica), pct(p.teoria), p.vence ? fecha(p.vence) : '—'], alto,
             (k) => ({ fondo: p.designado ? '#e8f5e9' : null, b: p.designado && k < 3, color: k === 2 ? (p.designado ? '#166534' : p.certificado ? '#1e40af' : '#92400e') : '#222' })));
         y += 16;
@@ -167,6 +224,12 @@
             c.fillStyle = '#333';
             partir(t, W - 14).forEach((r, i) => { if (!i) c.fillText('•', X, y + 9); c.fillText(r, X + 12, y + 9); y += 14.5; });
         });
+        // Sin nadie certificado, a quién se está desarrollando: el plan, no sólo el hueco.
+        const plan = await planDe(d.supervisor_id).catch(() => ({}));
+        if (plan.fila) {
+            const s = plan.estados.get(plan.fila.empleado_id), h = Math.min(74, ALTO - 24 - FIRMAS - y - 8);
+            if (h >= 40) celda(X, y + 2, W, h, `En desarrollo como líder: ${nombre(plan.fila.empleado_id)}\nFecha compromiso: ${diaDe(plan.fila.fecha)}${plan.vencido ? ' (vencida)' : ''}${plan.fila.veces > 1 ? ` · compromiso número ${plan.fila.veces}` : ''}\nLe falta: ${s.falta.join(', ')}`, { px: 11.5, fondo: '#fff7ed', color: '#7c2d12' });
+        }
         y = ALTO - 24 - FIRMAS;
         [['Supervisor', d.supervisor_id, d.firma], ['Aprobó: jefe inmediato', (d.firma_jefe || {}).por, d.firma_jefe]].forEach(([rol, id, s], i) => {
             const w = W / 2, x = X + w * i, Q = 62;
@@ -189,7 +252,7 @@
         // El orden que ya tenía; los nuevos, al final. Los certificados van siempre delante.
         const antes = new Map(((a.d && a.d.lista) || []).map((p, i) => [String(p.id), { ...p, i }]));
         const l = suGente(a.sup).map(e => { const s = a.estados.get(String(e.id)), v = antes.get(String(e.id)); return { id: String(e.id), nombre: e.name, ...s, designado: s.certificado && (!v || !v.certificado || v.designado), i: v && !!v.certificado === s.certificado ? v.i : 999 }; });
-        return l.sort((x, y) => y.certificado - x.certificado || x.i - y.i || (y.practica || 0) - (x.practica || 0) || (y.teoria || 0) - (x.teoria || 0) || x.nombre.localeCompare(y.nombre)).map(({ i, ...p }) => p);
+        return l.sort((x, y) => y.certificado - x.certificado || x.i - y.i || (y.practica || 0) - (x.practica || 0) || (y.teoria || 0) - (x.teoria || 0) || x.nombre.localeCompare(y.nombre)).map(({ i, repetir, ...p }) => p);
     };
     const FLECHA = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
     const pintarEdicion = () => {
@@ -225,6 +288,7 @@
             <button type="button" class="observacion-miniatura" onclick="window.abrirVisorImagenes([this.firstElementChild.src])" aria-label="Ver la hoja en grande"><img src="${url}" alt="Ranking de líderes de trabajo"></button>
             ${porque ? `<div class="riesgo-aviso">${esc(porque)}${esMio ? ' Actualízalo.' : ''}</div>` : ''}
             ${esJefe && !d.firma_jefe ? '<button type="button" id="btn-aprobar-lideres" class="riesgo-boton" onclick="window.aprobarLideres()">Aprobar y firmar</button><div class="observacion-nota">Si algo no está bien, pídele que lo actualice antes de firmar.</div>' : ''}
+            ${esMio && a.estados.size && !hayLider(a.estados) ? '<button type="button" class="riesgo-boton" onclick="window.cerrarLideres(); window.abrirDesarrolloDeLider()">Desarrollar a un líder</button>' : ''}
             ${esMio ? '<button type="button" class="eval-accion-secundaria" onclick="window.editarLideres()">Actualizar ranking</button><div class="observacion-nota">Al actualizarlo se vuelve a firmar.</div>' : ''}`;
     };
     window.editarLideres = () => { if (!abierto || abierto.ocupado) return; abierto.lista = cambioDeLista(abierto); pintarEdicion(); el('cuerpo-modal-lideres').scrollTop = 0; };
@@ -278,6 +342,59 @@
     // Si lo cambió mientras se veía, esa firma no es de lo que hay ahora.
     window.aprobarLideres = () => firmar(String(usuario().id), (firma, a) =>
         sb.from('lideres_grupo').update({ firma_jefe: firma }).eq('supervisor_id', a.sup).eq('actualizado_en', a.d.actualizado_en).is('firma_jefe', null).select('*'));
+
+    // ---------- A quién desarrolla ----------
+    window.abrirPasoDeDesarrollo = async (evId, emp) => {
+        const ev = (await encuestasDeLider()).find(e => Number(e.id) === evId);
+        if (!ev) return alert('Esa encuesta ya no está activa.');
+        if (emp) window.confirmarEvaluacionSub(String(ev.id), ev.title, emp, nombre(emp), 'boss');
+        else window.responderDirecto(String(ev.id), ev.title);
+    };
+    let desarrollo = null;   // { sup, fila, ocupado }
+    window.abrirDesarrolloDeLider = async () => {
+        const u = usuario();
+        if (!u) return;
+        document.body.style.cursor = 'wait';
+        try {
+            await asegurarPlantilla();
+            const sup = String(u.id), p = await planDe(sup);
+            if (p.sobra) { alert('Tu grupo ya tiene a alguien certificado como líder.'); return refrescar(); }
+            encuestasContadas = (await encuestasDeLider()).length;
+            montar('modal-desarrollo-lider', 1000002, 'Desarrollar a un líder', `<button id="btn-guardar-desarrollo" type="button" onclick="window.guardarDesarrolloDeLider()" class="ios-boton-icono" title="Guardar" aria-label="Guardar">${PALOMITA}</button>`, 'window.cerrarDesarrolloDeLider()');
+            desarrollo = { sup, fila: p.fila, ocupado: false };
+            const gente = porCercania(sup, p.estados), elegido = p.fila ? p.fila.empleado_id : String(gente[0].e.id);
+            el('sub-modal-desarrollo-lider').innerText = p.vencido ? 'El compromiso venció' : p.fila ? `Compromiso: ${diaDe(p.fila.fecha)}` : 'Elige a quién y para cuándo';
+            el('cuerpo-modal-desarrollo-lider').innerHTML = `
+                <div class="riesgo-aviso">Nadie de tu grupo está certificado. A quien elijas le salen como pendiente los exámenes que le faltan; si es la práctica, te sale a ti. Van del más cercano al más lejano.</div>
+                <div class="hoja-grupo"><div class="form-group"><label>Fecha compromiso<input type="date" id="desarrollo-fecha" class="curso-fecha-campo" min="${enDias(0)}" max="${enDias(DIAS_DESARROLLO)}" value="${p.fila && !p.vencido ? esc(p.fila.fecha) : enDias(DIAS_DESARROLLO)}"></label></div>
+                    <div class="observacion-nota" style="text-align:left;">Como máximo, ${DIAS_DESARROLLO} días.</div></div>
+                <div class="lista-ios">${gente.map(({ e, s }) => `<label class="fila-ios desarrollo-fila">
+                    <input type="radio" name="desarrollo-quien" value="${esc(e.id)}" ${String(e.id) === elegido ? 'checked' : ''}>
+                    <span class="fila-ios-texto"><span class="fila-ios-titulo mejora-punto">${esc(e.name)}</span>
+                        <span class="fila-ios-detalle fila-ios-detalle--envuelve">Práctica ${pct(s.practica)} · Teoría ${pct(s.teoria)}<br>${esc(loQueFalta(s).replace(/^l/, 'L'))}</span></span></label>`).join('')}</div>`;
+            el('modal-desarrollo-lider').style.display = 'flex';
+        } catch (e) { alert('No se pudo abrir: ' + (e.message || e)); } finally { document.body.style.cursor = 'default'; }
+    };
+    window.cerrarDesarrolloDeLider = () => { if (desarrollo && desarrollo.ocupado) return; desarrollo = null; el('modal-desarrollo-lider').style.display = 'none'; };
+    window.guardarDesarrolloDeLider = async () => {
+        const a = desarrollo;
+        if (!a || a.ocupado) return;
+        const quien = document.querySelector('input[name="desarrollo-quien"]:checked'), dia = el('desarrollo-fecha').value;
+        // `min` y `max` no los respeta la rueda de iOS.
+        if (!quien || !dia) return alert('Elige a la persona y la fecha.');
+        if (dia < enDias(0) || dia > enDias(DIAS_DESARROLLO)) return alert(`La fecha va de hoy al ${diaDe(enDias(DIAS_DESARROLLO))}.`);
+        const misma = a.fila && a.fila.empleado_id === quien.value;
+        a.ocupado = true;
+        el('btn-guardar-desarrollo').disabled = true;
+        let bien = false;
+        try {
+            contar(await sb.from('lideres_desarrollo').upsert({ supervisor_id: a.sup, empleado_id: quien.value, fecha: dia, veces: !misma ? 1 : a.fila.veces + (dia !== a.fila.fecha ? 1 : 0), creado_en: new Date().toISOString() }, { onConflict: 'supervisor_id' }).select('*'));
+            bien = true;
+        } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); } finally { a.ocupado = false; el('btn-guardar-desarrollo').disabled = false; }
+        if (!bien) return;
+        window.cerrarDesarrolloDeLider();
+        refrescar();
+    };
 
     // ---------- En la hoja de la encuesta y en la carpeta ----------
     window.bloqueDeLideres = async (ev, imparte) => {

@@ -1729,6 +1729,12 @@ Las reglas para usarlo:
     fila guarda las cifras del día en que se firmó. Se pide actualizar si cambia el grupo, si
     un designado pierde la certificación o si alguien la obtiene. Badge y panel:
     `lideresPendientes`. En la carpeta va al frente de su clasificación.
+  - **Sin nadie certificado, el supervisor desarrolla a uno** (`lideres_desarrollo`,
+    `sql/lideres-desarrollo.sql`): elige a quién y una fecha, 30 días como mucho. Mientras
+    corre no le sale; vencida vuelve en rojo. Al elegido le salen los exámenes que reprobó
+    (`repetir`; lo nunca contestado, lo anulado y lo que vence ya son pendientes por su
+    cuenta) y al supervisor la práctica. Se acaba solo cuando alguien del grupo se
+    certifica (`planDe`). El plan sale en la hoja del ranking.
 
 - **Lo anual vale doce meses desde que se contestó** (`periodoDeDoceMeses`), a petición del
   usuario: por año calendario, el 1 de enero se volvían a pedir de golpe los 7 exámenes de

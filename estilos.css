@@ -8263,6 +8263,9 @@ body:has(#modal-carpeta[style*="flex"]) .carpeta-inicio { visibility: hidden; }
 /* El ranking de líderes de trabajo (`32-lideres.js`). */
 .lideres-fila { align-items: flex-start; }
 .lideres-numero { flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; color: #475569; font-weight: 700; }
+.desarrollo-fila { align-items: flex-start; cursor: pointer; }
+.desarrollo-fila input { flex-shrink: 0; width: 22px; height: 22px; margin: 2px 0 0; accent-color: #b45309; }
+#cuerpo-modal-desarrollo-lider .lista-ios { margin-top: 14px; }
 .lideres-numero.designado { background: #15803d; color: white; }
 .lideres-designar { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: #15803d; font-size: 0.9rem; font-weight: 600; }
 .lideres-designar input { width: 20px; height: 20px; margin: 0; }

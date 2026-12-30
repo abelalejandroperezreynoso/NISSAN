@@ -756,7 +756,7 @@ const activeEvals = activeEvalsDb ? activeEvalsDb : [];
                 date: window.diaLocal(new Date()), tipo: 'Estándar', grado: 'Pendiente', virtual_type: 'estandar_5s'
             }));
             (await window.lideresPendientes(user.id)).forEach(d => items.push({
-                id: `lideres_${d.paso}_${d.sup}`, title: 'Ranking de líderes', lideres: d,
+                id: `lideres_${d.paso}_${d.sup}_${d.ev ? d.ev.id : ''}`, title: 'Ranking de líderes', lideres: d,
                 date: window.diaLocal(new Date()), tipo: 'Ranking', grado: 'Pendiente', virtual_type: 'lideres'
             }));
             (await window.observacionesPorFirmar(user.id)).forEach(o => items.push({

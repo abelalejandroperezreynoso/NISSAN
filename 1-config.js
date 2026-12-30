@@ -30,7 +30,7 @@ window.PASSWORD_ADMIN = "ensamble";
 // permite que un dispositivo con el JavaScript viejo cargado se entere de que
 // hay una versión nueva; ver el bloque «Comprobación de versión» al final de
 // este archivo.
-window.VERSION_APP = '2026-12-30-4';
+window.VERSION_APP = '2026-12-30-5';
 
 // --- CONFIGURACIÓN DE CONSUMO DE DATOS (GLOBAL) ---
 // Valor inicial (se actualiza automáticamente al conectar con la BD)
@@ -4242,6 +4242,7 @@ window.RASTROS_DEL_EMPLEADO = [
     { tabla: 'mejoras_5s',            suyas: ['employee_id'], menciones: ['responsable_id'], que: 'mejoras de 5S' },
     { tabla: 'estandares_5s',         suyas: ['employee_id'],                                que: 'estándares de 5S' },
     { tabla: 'estandares_5s_personas', suyas: ['employee_id'], llave: 'estandar_id',         que: 'firmas de estándares de 5S' },
+    { tabla: 'lideres_desarrollo',    suyas: ['supervisor_id', 'empleado_id'], llave: 'supervisor_id', que: 'desarrollo de líderes' },
     { tabla: 'lideres_grupo',         suyas: ['supervisor_id'], llave: 'supervisor_id',      que: 'ranking de líderes' },
     { tabla: 'despliegue_horizontal', suyas: ['employee_id'], llave: 'evaluation_id',        que: 'despliegues de incidentes' },
     // Sus vacaciones son suyas; las de otro en las que era el relevo sólo se
